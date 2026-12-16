@@ -147,23 +147,27 @@ test("at night only the storyteller can talk in private with players", () => {
 });
 
 test("cameras in the Town Square are off at night", () => {
-  const { voice, clients, talk } = setup("host", "a", "b");
+  const { voice, clients, state, talk } = setup("host", "a", "b");
   const [host, a, b] = clients;
-  const camera = ws => voice.handle(ws, { action: "media", video: true });
-  clients.forEach(camera);
-  voice.handle(b, { action: "move", room: "north" });
-  voice.handle(host, { action: "night", isNight: true });
-  assert.deepEqual(clients.map(ws => ws.voice.video), [false, false, false]);
-  assert.equal(b.voice.room, "square");
-  camera(a);
-  assert.equal(a.voice.video, false);
-  talk(a, host);
-  camera(a);
-  assert.equal(a.voice.video, true);
-  voice.handle(host, { action: "night", isNight: false });
-  assert.equal(b.voice.video, false);
-  camera(b);
-  assert.equal(b.voice.video, true);
+  const night = isNight => voice.handle(host, { action: "night", isNight });
+  // what a client is told about the cameras of everybody
+  const cameras = ws => state(ws).users.map(({ video }) => video);
+  clients.forEach(ws => voice.handle(ws, { action: "media", video: true }));
+  assert.deepEqual(cameras(b), [true, true, true]);
+  night(true);
+  clients.forEach(ws => assert.deepEqual(cameras(ws), [false, false, false]));
+  // cannot be turned on either
+  voice.handle(a, { action: "media", video: true });
+  assert.deepEqual(cameras(b), [false, false, false]);
+  // returns in a talk and in the morning, without being reported again
+  talk(host, a);
+  assert.deepEqual(cameras(a), [true, true, false]);
+  assert.deepEqual(cameras(b), [false, false, false]);
+  voice.handle(host, { action: "move", room: "square" });
+  assert.deepEqual(cameras(a), [false, false, false]);
+  voice.handle(b, { action: "media", video: false });
+  night(false);
+  assert.deepEqual(cameras(b), [true, true, false]);
 });
 
 test("nobody can see who talks to the storyteller at night", () => {

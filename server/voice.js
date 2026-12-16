@@ -32,8 +32,8 @@ module.exports = function createVoice({
   const members = (session, room) =>
     [...session.clients].filter(ws => ws.voice && ws.voice.room === room);
 
-  // At night everybody is in the Town Square with their camera off, except for
-  // private talks with the storyteller. This is checked after every change, so it does not
+  // At night everybody is in the Town Square, except for private talks with the
+  // storyteller. This is checked after every change, so it does not
   // matter how somebody got there, e.g. because the storyteller left a talk.
   function enforceNight(session) {
     if (!session.isNight) return;
@@ -44,7 +44,6 @@ module.exports = function createVoice({
       if (isPublic(room) || !members(session, room).some(isHost)) {
         moveTo(ws, SQUARE);
       }
-      if (ws.voice.room === SQUARE) ws.voice.video = false;
     });
   }
 
@@ -59,6 +58,9 @@ module.exports = function createVoice({
 
   function describe(session, ws, viewer) {
     const user = { ...ws.voice, playerId: ws.playerId };
+    // There are no cameras in the Town Square at night. This is only hidden and
+    // not stored, otherwise a camera would still count as off in the morning.
+    if (session.isNight && user.room === SQUARE) user.video = false;
     return isHidden(session, ws, viewer)
       ? { ...user, room: SQUARE, peer: "", video: false }
       : user;

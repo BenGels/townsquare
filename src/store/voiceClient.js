@@ -83,6 +83,7 @@ export default class VoiceClient {
     this._wantsVideo = false; // the camera may be paused at night
     this._dayVideo = false; // what we wanted before the night
     this._isNight = false;
+    this._isCorrected = false; // the server was told about a wrong state
     this._room = "";
     this._iceServers = [];
   }
@@ -152,6 +153,17 @@ export default class VoiceClient {
   _sendMedia() {
     const { audio, video } = this._state;
     this._send({ action: "media", audio, video });
+  }
+
+  /**
+   * Others only see our camera if the server knows that it is on, so tell it
+   * again if it has a different opinion. Once is enough until both agree.
+   */
+  _checkMedia(me) {
+    const { audio, video } = this._state;
+    const isWrong = !!me && (me.audio !== audio || me.video !== video);
+    if (isWrong && !this._isCorrected) this._sendMedia();
+    this._isCorrected = isWrong;
   }
 
   async _getTrack(kind) {
@@ -313,6 +325,7 @@ export default class VoiceClient {
     if (ownPeer !== this._ownPeer) this._closePeers();
     this._ownPeer = ownPeer;
     this._room = me ? me.room : "";
+    this._checkMedia(me);
     const others = me
       ? users
           // there is no peer ID if somebody is actually in a secret talk

@@ -430,6 +430,10 @@ server.on("request", (req, res) => {
       "Content-Type",
       contentTypes[path.extname(file)] || "application/octet-stream"
     );
+    // everything else has a hash in its name, so a reload gets the new version
+    if (path.extname(file) === ".html") {
+      res.setHeader("Cache-Control", "no-cache");
+    }
     res.end(content);
   });
 });
