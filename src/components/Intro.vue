@@ -1,99 +1,69 @@
 <template>
-  <div class="intro">
-    <img src="static/apple-icon.png" alt="" class="logo" />
-    <div>
-      Welcome to the (unofficial)
-      <b>Virtual Town Square and Grimoire</b> for Blood on the Clocktower!
-      Please add more players through the
-      <span class="button" @click="toggleMenu">
-        <font-awesome-icon icon="cog" /> Menu
-      </span>
-      on the top right or by pressing <b>[A]</b>. You can also join a game
-      session by pressing <b>[J]</b>.<br />
-      <div class="footer">
-        This project is free and open source and can be found on
-        <a href="https://github.com/bra1n/townsquare" target="_blank">GitHub</a
-        >. It is not affiliated with The Pandemonium Institute. "Blood on the
-        Clocktower" is a trademark of Steven Medway and The Pandemonium
-        Institute.
-      </div>
+  <section class="intro">
+    <h1>Gather your town</h1>
+    <p>
+      Host a game as the Storyteller, or join your friends with the link they
+      sent you.
+    </p>
+    <div class="button-group">
+      <template v-if="!session.sessionId">
+        <button class="button townsfolk" @click="$emit('host')">
+          Host a game
+        </button>
+        <button class="button" @click="$emit('join')">Join a game</button>
+      </template>
+      <button
+        v-if="!session.isSpectator"
+        class="button"
+        :class="{ townsfolk: session.sessionId }"
+        @click="$emit('add')"
+      >
+        Add a player
+      </button>
     </div>
-    <a
-      class="redirect"
-      v-if="language === 'zh-CN'"
-      href="https://clocktower.gstonegames.com"
-    >
-      <img src="../assets/gstone.png" class="gstone" alt="" />
-      你想使用中文版魔典吗？
-    </a>
-  </div>
+    <small>
+      Free and open source on
+      <a href="https://github.com/BenGels/townsquare" target="_blank">GitHub</a
+      >, based on
+      <a href="https://github.com/bra1n/townsquare" target="_blank"
+        >bra1n/townsquare</a
+      >. Not affiliated with The Pandemonium Institute. "Blood on the
+      Clocktower" is a trademark of Steven Medway and The Pandemonium Institute.
+    </small>
+  </section>
 </template>
 
 <script>
-import { mapMutations } from "vuex";
+import { mapState } from "vuex";
 
 export default {
-  data() {
-    return {
-      language: window.navigator.userLanguage || window.navigator.language
-    };
-  },
-  methods: mapMutations(["toggleMenu"])
+  computed: mapState(["session"])
 };
 </script>
 
 <style scoped lang="scss">
-// Intro
 .intro {
-  text-align: center;
-  width: 50%;
-  font-size: 120%;
   position: absolute;
-  padding: 10px;
-  background: rgba(0, 0, 0, 0.5);
-  border: 3px solid black;
-  border-radius: 10px;
+  width: min(520px, calc(100% - 32px));
+  padding: 32px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
   z-index: 3;
-  display: flex;
-  justify-content: center;
-  a {
-    color: white;
-  }
-  a.redirect {
-    display: block;
-    text-decoration: none;
-    position: absolute;
-    top: 100%;
-    margin-top: 2vh;
-    padding: 10px;
-    background: rgba(0, 0, 0, 0.5);
-    border: 3px solid black;
-    border-radius: 10px;
-
-    &:hover {
-      color: red;
-    }
-    img {
-      width: 120px;
-      display: block;
-      margin: auto;
-      margin-bottom: 1vh;
-    }
-  }
-
-  img.logo {
-    position: absolute;
-    bottom: 100%;
-    width: 25vh;
-    margin-bottom: 2vh;
-    max-width: 192px;
-    border-radius: 50%;
-    box-shadow: 0 0 10px black;
-    border: 3px solid black;
-  }
-  .footer {
-    font-size: 60%;
-    opacity: 0.75;
-  }
+}
+h1 {
+  font-size: 2.4rem;
+}
+p {
+  margin: 10px auto 18px;
+  max-width: 24em;
+  font-size: 1.1rem;
+}
+small {
+  display: block;
+  margin-top: 22px;
+  color: var(--muted);
 }
 </style>

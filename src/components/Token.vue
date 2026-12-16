@@ -84,10 +84,9 @@ export default {
 .token {
   border-radius: 50%;
   width: 100%;
-  background: url("../assets/token.png") center center;
-  background-size: 100%;
+  background: radial-gradient(circle, #fbf4e4 35%, var(--card) 75%);
   text-align: center;
-  border: 3px solid black;
+  border: 1px solid var(--line);
   box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
   cursor: pointer;
   display: flex;
@@ -165,13 +164,13 @@ export default {
     font-size: 24px; // svg fonts are relative to document font size
     .label {
       fill: black;
-      stroke: white;
-      stroke-width: 2px;
+      stroke: #fbf4e4;
+      stroke-width: 3px;
       paint-order: stroke;
-      font-family: "Papyrus", serif;
+      font-family: inherit;
       font-weight: bold;
       text-shadow: 0 2px 2px rgba(0, 0, 0, 0.2);
-      letter-spacing: 1px;
+      
 
       @-moz-document url-prefix() {
         &.mozilla {
@@ -204,9 +203,9 @@ export default {
     width: 250px;
     z-index: 25;
     font-size: 80%;
-    background: rgba(0, 0, 0, 0.5);
+    background: var(--surface);
     border-radius: 10px;
-    border: 3px solid black;
+    border: 1px solid var(--line);
     filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5));
     text-align: left;
     justify-items: center;
@@ -221,7 +220,7 @@ export default {
       border: 10px solid transparent;
       width: 0;
       height: 0;
-      border-right-color: black;
+      border-right-color: var(--line);
       position: absolute;
       margin-right: 2px;
       right: 100%;

@@ -1,10 +1,6 @@
 /*** Media queries ***/
 // Large devices (desktops, less than 1200px)
 @media screen and (max-width: 1199.98px) {
-  html,
-  body {
-    font-size: 1.1em;
-  }
   .night-order em {
     width: 30px;
     height: 30px;
@@ -16,10 +12,6 @@
 
 // Medium devices (tablets, less than 992px)
 @media screen and (max-width: 991.98px) {
-  html,
-  body {
-    font-size: 1em;
-  }
   #controls svg {
     font-size: 20px;
   }
@@ -37,10 +29,6 @@
 
 // Small devices (landscape phones, less than 768px)
 @media screen and (max-width: 767.98px) {
-  html,
-  body {
-    font-size: 0.9em;
-  }
   .player > .name {
     top: 0;
   }
@@ -54,10 +42,6 @@
 
 // Old phones
 @media screen and (max-width: 575.98px) {
-  html,
-  body {
-    font-size: 0.8em;
-  }
 }
 
 // odd aspect ratio

@@ -200,8 +200,8 @@ export default {
 
 <style scoped lang="scss">
 ul.editions .edition {
-  font-family: PiratesBay, sans-serif;
-  letter-spacing: 1px;
+  font-weight: 700;
+  
   text-align: center;
   padding-top: 15%;
   background-position: center center;
@@ -214,7 +214,7 @@ ul.editions .edition {
     1px 1px 0 #000, 0 0 5px rgba(0, 0, 0, 0.75);
   cursor: pointer;
   &:hover {
-    color: red;
+    color: var(--accent);
   }
 }
 
@@ -232,7 +232,7 @@ ul.editions .edition {
     text-align: left;
     margin: 10px auto;
     li:hover {
-      color: red;
+      color: var(--accent);
     }
   }
 }

@@ -5,6 +5,7 @@
     tabindex="-1"
     :class="{
       night: grimoire.isNight,
+      'is-public': grimoire.isPublic,
       static: grimoire.isStatic
     }"
     :style="{
@@ -20,15 +21,29 @@
       autoplay
       loop
     ></video>
-    <div class="backdrop"></div>
-    <transition name="blur">
-      <Intro v-if="!players.length"></Intro>
-      <TownInfo v-if="players.length && !session.nomination"></TownInfo>
-      <Vote v-if="session.nomination"></Vote>
-    </transition>
-    <TownSquare></TownSquare>
+    <header id="bar">
+      <img src="static/logo.svg" alt="" />
+      <strong>Town Square</strong>
+      <span class="phase" v-if="players.length">
+        {{ grimoire.isNight ? "Night" : "Day" }}
+      </span>
+      <Menu ref="menu"></Menu>
+    </header>
+    <main id="stage">
+      <div class="backdrop"></div>
+      <transition name="blur">
+        <Intro
+          v-if="!players.length"
+          @host="$refs.menu.hostSession()"
+          @join="$refs.menu.joinSession()"
+          @add="$refs.menu.addPlayer()"
+        ></Intro>
+        <TownInfo v-if="players.length && !session.nomination"></TownInfo>
+        <Vote v-if="session.nomination"></Vote>
+      </transition>
+      <TownSquare></TownSquare>
+    </main>
     <Voice></Voice>
-    <Menu ref="menu"></Menu>
     <EditionModal />
     <FabledModal />
     <RolesModal />
@@ -145,39 +160,36 @@ export default {
 </script>
 
 <style lang="scss">
+@import "~@fontsource-variable/bricolage-grotesque/index.css";
 @import "vars";
 
-@font-face {
-  font-family: "Papyrus";
-  src: url("assets/fonts/papyrus.eot"); /* IE9*/
-  src: url("assets/fonts/papyrus.eot?#iefix") format("embedded-opentype"),
-    /* IE6-IE8 */ url("assets/fonts/papyrus.woff2") format("woff2"),
-    /* chrome firefox */ url("assets/fonts/papyrus.woff") format("woff"),
-    /* chrome firefox */ url("assets/fonts/papyrus.ttf") format("truetype"),
-    /* chrome firefox opera Safari, Android, iOS 4.2+*/
-      url("assets/fonts/papyrus.svg#PapyrusW01") format("svg"); /* iOS 4.1- */
-}
-
-@font-face {
-  font-family: PiratesBay;
-  src: url("assets/fonts/piratesbay.ttf");
-  font-display: swap;
+:root {
+  --ground: #14212b;
+  --surface: #1c2e3a;
+  --raised: #294252;
+  --line: #3d5a6b;
+  --text: #f3ede2;
+  --muted: #a9bcc6;
+  --accent: #f4b350;
+  --on-accent: #22190a;
+  --danger: #f0645f;
+  --card: #efe4cf; // face of character and reminder tokens
+  --shadow: 0 6px 20px rgba(6, 14, 20, 0.45);
+  --bar: 56px;
+  --side: 320px;
 }
 
 html,
 body {
-  font-size: 1.2em;
-  line-height: 1.4;
-  background: url("assets/background.jpg") center center;
-  background-size: cover;
-  color: white;
   height: 100%;
-  font-family: "Roboto Condensed", sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  padding: 0;
   margin: 0;
+  padding: 0;
   overflow: hidden;
+  font-family: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+  background: var(--ground);
+  color: var(--text);
 }
 
 @import "media";
@@ -188,9 +200,9 @@ body {
 }
 
 a {
-  color: $townsfolk;
+  color: var(--accent);
   &:hover {
-    color: $demon;
+    color: var(--text);
   }
 }
 
@@ -201,9 +213,8 @@ h4,
 h5 {
   margin: 0;
   text-align: center;
-  font-family: PiratesBay, sans-serif;
-  letter-spacing: 1px;
-  font-weight: normal;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 ul {
@@ -212,14 +223,23 @@ ul {
   padding: 0;
 }
 
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 #app {
   height: 100%;
   background-position: center center;
   background-size: cover;
-  display: flex;
-  align-items: center;
-  align-content: center;
-  justify-content: center;
+  outline: none;
 
   // disable all animations
   &.static *,
@@ -230,121 +250,76 @@ ul {
   }
 }
 
-#waiting {
+/* Header */
+#bar {
   position: absolute;
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 5px 15px;
-  background: rgba(0, 0, 0, 0.85);
-  border: 3px solid $townsfolk;
-  border-radius: 10px;
-  z-index: 70;
+  inset: 0 0 auto;
+  height: var(--bar);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  z-index: 80;
+  > img {
+    width: 32px;
+    height: 32px;
+  }
+  .phase {
+    padding: 2px 12px;
+    border-radius: 99px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 0.875rem;
+    font-weight: 600;
+    transition:
+      background 1s,
+      color 1s;
+  }
+}
+#app.night #bar .phase {
+  background: #30507c;
+  color: var(--text);
 }
 
-#version {
+/* Playing area */
+#stage {
   position: absolute;
-  text-align: right;
-  right: 10px;
-  bottom: 10px;
-  font-size: 60%;
-  opacity: 0.5;
-}
-
-.blur-enter-active,
-.blur-leave-active {
-  transition: all 250ms;
-  filter: blur(0);
-}
-.blur-enter,
-.blur-leave-to {
-  opacity: 0;
-  filter: blur(20px);
-}
-
-// Buttons
-.button-group {
+  inset: var(--bar) var(--side) 0 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  align-content: center;
-  .button {
-    margin: 5px 0;
-    border-radius: 0;
-    &:first-child {
-      border-top-left-radius: 15px;
-      border-bottom-left-radius: 15px;
-    }
-    &:last-child {
-      border-top-right-radius: 15px;
-      border-bottom-right-radius: 15px;
+  background: url("assets/paving.svg") center / cover;
+  > .backdrop {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    // lantern light in the middle of the square
+    background: radial-gradient(
+      circle,
+      rgba(244, 179, 80, 0.2),
+      rgba(20, 33, 43, 0.25) 45%,
+      rgba(20, 33, 43, 0.85) 100%
+    );
+    &:after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 18, 38, 0.72);
+      opacity: 0;
+      transition: opacity 1s ease-in-out;
     }
   }
 }
-.button {
-  padding: 0;
-  border: solid 0.125em transparent;
-  border-radius: 15px;
-  box-shadow: inset 0 1px 1px #9c9c9c, 0 0 10px #000;
-  background: radial-gradient(
-        at 0 -15%,
-        rgba(#fff, 0.07) 70%,
-        rgba(#fff, 0) 71%
-      )
-      0 0/ 80% 90% no-repeat content-box,
-    linear-gradient(#4e4e4e, #040404) content-box,
-    linear-gradient(#292929, #010101) border-box;
-  color: white;
-  font-weight: bold;
-  text-shadow: 1px 1px rgba(0, 0, 0, 0.5);
-  line-height: 170%;
-  margin: 5px auto;
-  cursor: pointer;
-  transition: all 200ms;
-  white-space: nowrap;
-  &:hover {
-    color: red;
-  }
-  &.disabled {
-    color: gray;
-    cursor: default;
-    opacity: 0.75;
-  }
-  &:before,
-  &:after {
-    content: " ";
-    display: inline-block;
-    width: 10px;
-    height: 10px;
-  }
-  &.townsfolk {
-    background: radial-gradient(
-          at 0 -15%,
-          rgba(255, 255, 255, 0.07) 70%,
-          rgba(255, 255, 255, 0) 71%
-        )
-        0 0/80% 90% no-repeat content-box,
-      linear-gradient(#0031ad, rgba(5, 0, 0, 0.22)) content-box,
-      linear-gradient(#292929, #001142) border-box;
-    box-shadow: inset 0 1px 1px #002c9c, 0 0 10px #000;
-    &:hover:not(.disabled) {
-      color: #008cf7;
-    }
-  }
-  &.demon {
-    background: radial-gradient(
-          at 0 -15%,
-          rgba(255, 255, 255, 0.07) 70%,
-          rgba(255, 255, 255, 0) 71%
-        )
-        0 0/80% 90% no-repeat content-box,
-      linear-gradient(#ad0000, rgba(5, 0, 0, 0.22)) content-box,
-      linear-gradient(#292929, #420000) border-box;
-    box-shadow: inset 0 1px 1px #9c0000, 0 0 10px #000;
-  }
+#app.night #stage > .backdrop:after {
+  opacity: 1;
 }
-
-/* video background */
+// show custom backgrounds instead of the paving
+#app[style*="url"] #stage,
+video#background ~ #stage {
+  background: none;
+}
 video#background {
   position: absolute;
   width: 100%;
@@ -352,46 +327,103 @@ video#background {
   object-fit: cover;
 }
 
-/* Night phase backdrop */
-#app > .backdrop {
+#waiting {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  top: 0;
-  pointer-events: none;
-  background: black;
-  background: linear-gradient(
-    180deg,
-    rgba(0, 0, 0, 1) 0%,
-    rgba(1, 22, 46, 1) 50%,
-    rgba(0, 39, 70, 1) 100%
-  );
+  top: calc(var(--bar) + 12px);
+  left: calc(50% - var(--side) / 2);
+  transform: translateX(-50%);
+  padding: 8px 18px;
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: 99px;
+  font-weight: 600;
+  z-index: 70;
+}
+
+#version {
+  position: absolute;
+  right: calc(var(--side) + 10px);
+  bottom: 8px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.blur-enter-active,
+.blur-leave-active {
+  transition: opacity 250ms;
+}
+.blur-enter,
+.blur-leave-to {
   opacity: 0;
-  transition: opacity 1s ease-in-out;
-  &:after {
-    content: " ";
-    display: block;
-    width: 100%;
-    padding-right: 2000px;
-    height: 100%;
-    background: url("assets/clouds.png") repeat;
-    background-size: 2000px auto;
-    animation: move-background 120s linear infinite;
-    opacity: 0.3;
+}
+
+// Buttons
+.button-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  .button {
+    margin: 4px 0;
+  }
+}
+.button {
+  display: inline-block;
+  padding: 7px 14px;
+  margin: 5px auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--raised);
+  color: var(--text);
+  font-weight: 600;
+  line-height: 1.4;
+  text-shadow: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 150ms,
+    background 150ms;
+  &:hover {
+    border-color: var(--accent);
+  }
+  &.townsfolk {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+    &:hover {
+      background: #ffc670;
+    }
+  }
+  &.demon {
+    background: transparent;
+    border-color: var(--danger);
+    color: #ffaca8;
+    &:hover {
+      background: var(--danger);
+      color: #2b0908;
+    }
+  }
+  &.disabled,
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
   }
 }
 
-@keyframes move-background {
-  from {
-    transform: translate3d(-2000px, 0px, 0px);
-  }
-  to {
-    transform: translate3d(0px, 0px, 0px);
+@media (max-width: 900px) {
+  :root {
+    --side: 0px;
+    --bar: 50px;
   }
 }
 
-#app.night > .backdrop {
-  opacity: 0.5;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *:before,
+  *:after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
 }
 </style>

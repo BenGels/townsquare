@@ -259,17 +259,22 @@ export default {
 
 #vote {
   position: absolute;
-  width: 20%;
+  width: min(330px, 46vmin);
   z-index: 20;
   display: flex;
   align-items: center;
-  align-content: center;
   justify-content: center;
-  background: url("../assets/demon-head.png") center center no-repeat;
-  background-size: auto 75%;
   text-align: center;
-  text-shadow: 0 1px 2px #000000, 0 -1px 2px #000000, 1px 0 2px #000000,
-    -1px 0 2px #000000;
+
+  .overlay {
+    position: absolute;
+    width: 100%;
+    padding: 14px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+  }
 
   .mark .button {
     font-size: 75%;
@@ -323,36 +328,32 @@ export default {
   }
 }
 
+// hands that point from the middle to the two players
 .arrows {
   position: absolute;
-  display: flex;
-  height: 150%;
-  width: 25%;
+  width: 100%;
+  height: 135%;
   pointer-events: none;
   span {
     position: absolute;
-    width: 100%;
-    height: 100%;
+    inset: 0;
     transition: transform 2.9s ease-in-out;
   }
   span:before {
     content: " ";
-    width: 100%;
-    height: 100%;
-    display: block;
-    background-size: auto 100%;
-    background-repeat: no-repeat;
-    background-position: center center;
     position: absolute;
-    filter: drop-shadow(0px 0px 3px #000);
-  }
-  .nominator:before {
-    background-image: url("../assets/clock-small.png");
+    left: calc(50% - 4px);
+    top: 0;
+    width: 8px;
+    height: 50%;
+    border-radius: 99px;
+    background: $townsfolk;
+    transform-origin: bottom center;
     animation: arrow-ccw 1s ease-out;
   }
   .nominee:before {
-    background-image: url("../assets/clock-big.png");
-    animation: arrow-cw 1s ease-out;
+    background: $demon;
+    animation-name: arrow-cw;
   }
 }
 

@@ -26,9 +26,9 @@ export default {
   data() {
     return {
       gradients: [
-        ["demon", "#ce0100", "#000"],
-        ["townsfolk", "#1f65ff", "#000"],
-        ["default", "#4E4E4E", "#000"]
+        ["demon", "#f0645f", "#c9443f"],
+        ["townsfolk", "#5b9dff", "#3a78d6"],
+        ["default", "#3b5566", "#22394a"]
       ]
     };
   }

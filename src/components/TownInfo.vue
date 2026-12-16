@@ -1,22 +1,14 @@
 <template>
   <ul class="info">
-    <li
-      class="edition"
-      :class="['edition-' + edition.id]"
-      :style="{
-        backgroundImage: `url(${
-          edition.logo && grimoire.isImageOptIn
-            ? edition.logo
-            : require('../assets/editions/' + edition.id + '.png')
-        })`
-      }"
-    ></li>
+    <li class="edition">
+      <img v-if="edition.logo && grimoire.isImageOptIn" :src="edition.logo" />
+      <strong>{{ edition.name }}</strong>
+    </li>
     <li v-if="players.length - teams.traveler < 5">
       Please add more players!
     </li>
     <li>
       <span class="meta" v-if="!edition.isOfficial">
-        {{ edition.name }}
         {{ edition.author ? "by " + edition.author : "" }}
       </span>
       <span>
@@ -103,78 +95,52 @@ export default {
 
 .info {
   position: absolute;
-  display: flex;
-  width: 20%;
-  height: 20%;
-  padding: 50px 0 0;
-  align-items: center;
-  align-content: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  background: url("../assets/demon-head.png") center center no-repeat;
-  background-size: auto 100%;
+  width: min(280px, 38vmin);
+  text-align: center;
 
   li {
-    font-weight: bold;
-    width: 100%;
-    filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.7));
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    text-shadow: 0 2px 1px black, 0 -2px 1px black, 2px 0 1px black,
-      -2px 0 1px black;
-
-    span {
-      white-space: nowrap;
-    }
-
-    .meta {
-      text-align: center;
-      flex-basis: 100%;
-      font-family: PiratesBay, sans-serif;
-      font-weight: normal;
-    }
-
-    svg {
-      margin-right: 10px;
-    }
-
-    .players {
-      color: #00f700;
-    }
-    .alive {
-      color: #ff4a50;
-    }
-    .votes {
-      color: #fff;
-    }
-    .townsfolk {
-      color: $townsfolk;
-    }
-    .outsider {
-      color: $outsider;
-    }
-    .minion {
-      color: $minion;
-    }
-    .demon {
-      color: $demon;
-    }
-    .traveler {
-      color: $traveler;
+    gap: 2px 14px;
+    margin: 6px 0;
+    font-weight: 600;
+    text-shadow: 0 1px 4px var(--ground);
+  }
+  span {
+    white-space: nowrap;
+  }
+  .edition {
+    font-size: clamp(1.1rem, 4vmin, 1.7rem);
+    line-height: 1.15;
+    img {
+      max-width: 100%;
+      max-height: 120px;
     }
   }
-
-  li.edition {
-    width: 220px;
-    height: 200px;
-    max-width: 100%;
-    max-height: 100%;
-    background-position: 0 center;
-    background-repeat: no-repeat;
-    background-size: 100% auto;
-    position: absolute;
-    top: -25%;
+  .meta {
+    flex-basis: 100%;
+    font-weight: 400;
+  }
+  .alive {
+    color: $demon;
+  }
+  .votes {
+    color: var(--accent);
+  }
+  @each $team,
+    $color
+      in (
+        townsfolk: $townsfolk,
+        outsider: $outsider,
+        minion: $minion,
+        demon: $demon,
+        traveler: $traveler
+      )
+  {
+    .#{$team} {
+      color: $color;
+    }
   }
 }
 </style>

@@ -183,7 +183,7 @@ export default {
   top: 15px;
   cursor: pointer;
   &:hover {
-    color: red;
+    color: var(--accent);
   }
 }
 
@@ -297,9 +297,9 @@ ul {
       bottom: 10%;
       width: 500px;
       z-index: 25;
-      background: rgba(0, 0, 0, 0.75);
+      background: var(--surface);
       border-radius: 10px;
-      border: 3px solid black;
+      border: 1px solid var(--line);
       filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5));
       text-align: left;
       pointer-events: none;
@@ -364,7 +364,7 @@ ul {
 }
 
 /** hide players when town square is set to "public" **/
-#townsquare.public ~ .night-reference .modal .player {
+#app.is-public .night-reference .modal .player {
   display: none;
 }
 </style>

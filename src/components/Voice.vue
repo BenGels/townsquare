@@ -64,7 +64,7 @@
           class="stream"
           v-for="user in roomMates"
           :key="user.peer"
-          :class="{ 'no-video': !user.video }"
+          :class="{ 'no-video': !user.video, 'sound-only': isSeated(user) }"
         >
           <VoiceStream
             v-if="user === me ? voice.localStream : voice.streams[user.peer]"
@@ -152,7 +152,7 @@ export default {
   },
   data() {
     return {
-      isOpen: window.innerWidth > window.innerHeight,
+      isOpen: window.innerWidth > 900, // always open on large screens
       secondsLeft: 0,
     };
   },
@@ -179,6 +179,13 @@ export default {
       const player = this.players.find(({ id }) => id === playerId);
       return player ? player.name : "Guest";
     },
+    // players see each other at their seats, so only the sound is needed here
+    isSeated({ playerId }) {
+      return (
+        this.session.isSpectator &&
+        this.players.some(({ id }) => id === playerId)
+      );
+    },
     nameOfUser(id) {
       const user = this.voice.users.find(({ user }) => user === id);
       return user ? this.nameOf(user) : "Somebody";
@@ -197,60 +204,58 @@ export default {
 
 #voice {
   position: absolute;
-  right: 10px;
-  top: 60px;
-  width: 280px;
-  max-width: calc(100% - 20px);
-  max-height: calc(100% - 100px);
+  right: 0;
+  top: var(--bar);
+  bottom: 0;
+  width: var(--side);
   overflow-y: auto;
-  padding: 8px;
-  font-size: 75%;
-  background: rgba(0, 0, 0, 0.7);
-  border: 3px solid black;
-  border-radius: 10px;
+  padding: 16px;
+  font-size: 0.95rem;
+  background: var(--surface);
+  border-left: 1px solid var(--line);
   z-index: 60;
-  &.closed {
-    width: 190px;
-  }
 }
 
 h3,
 h4 {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   span {
     flex-grow: 1;
     text-align: left;
   }
 }
 h3 {
-  cursor: pointer;
-  &:hover {
-    color: red;
-  }
+  margin-bottom: 10px;
+  font-size: 1.25rem;
   em {
     font-style: normal;
+    color: var(--muted);
+  }
+  > svg:last-child {
+    display: none;
   }
 }
 
 button {
   font: inherit;
-  color: white;
-  background: #333;
-  border: 1px solid #777;
-  border-radius: 6px;
+  color: var(--text);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 8px;
   padding: 2px 8px;
   cursor: pointer;
   &:hover:not(:disabled) {
-    border-color: white;
+    border-color: var(--accent);
   }
   &:disabled {
     opacity: 0.6;
     cursor: default;
   }
   &.off {
-    background: #6b1111;
+    background: #7a2d31;
+    border-color: var(--danger);
   }
 }
 .buttons {
@@ -262,7 +267,9 @@ button {
     padding: 5px 8px;
   }
   .recall {
-    background: $townsfolk;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
   }
 }
 p {
@@ -274,7 +281,7 @@ p {
 .invite {
   margin: 6px 0;
   padding: 6px;
-  border: 2px solid $townsfolk;
+  border: 2px solid var(--accent);
   border-radius: 6px;
 }
 
@@ -287,7 +294,7 @@ p {
 .stream {
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  background: #222;
+  background: var(--ground);
   border-radius: 6px;
   video {
     width: 100%;
@@ -303,7 +310,7 @@ p {
     right: 0;
     bottom: 0;
     padding: 1px 5px;
-    background: rgba(0, 0, 0, 0.6);
+    background: rgba(20, 33, 43, 0.75);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -311,10 +318,11 @@ p {
 }
 
 .room {
-  padding: 5px;
-  border-top: 1px solid #555;
+  padding: 8px;
+  border-top: 1px solid var(--line);
   &.active {
-    background: rgba(255, 255, 255, 0.12);
+    background: var(--raised);
+    border-radius: 8px;
   }
   h4 {
     font-family: inherit;
@@ -335,20 +343,56 @@ p {
 
 .countdown {
   position: fixed;
-  left: 50%;
+  left: calc(50% - var(--side) / 2); // middle of the square
   top: 50%;
   transform: translate(-50%, -50%);
   padding: 15px 35px;
   text-align: center;
   font-size: 1.5rem;
-  background: rgba(0, 0, 0, 0.85);
-  border: 3px solid $townsfolk;
+  background: var(--surface);
+  border: 3px solid var(--accent);
   border-radius: 15px;
   pointer-events: none;
   strong {
     display: block;
     font-size: 5rem;
     line-height: 1.1;
+  }
+}
+
+// hidden without "display: none", which could stop the sound
+.stream.sound-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (min-width: 901px) {
+  .content {
+    display: block !important;
+  }
+}
+
+// small screens: a drawer at the bottom
+@media (max-width: 900px) {
+  #voice {
+    left: 0;
+    top: auto;
+    width: auto;
+    max-height: 65%;
+    padding: 10px 14px;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 14px 14px 0 0;
+  }
+  h3 {
+    cursor: pointer;
+    margin-bottom: 4px;
+    > svg:last-child {
+      display: block;
+    }
   }
 }
 </style>

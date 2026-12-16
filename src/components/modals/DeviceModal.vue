@@ -161,9 +161,9 @@ select {
   display: block;
   width: 100%;
   font: inherit;
-  color: white;
-  background: #222;
-  border: 1px solid #777;
+  color: var(--text);
+  background: var(--ground);
+  border: 1px solid var(--line);
   border-radius: 5px;
   padding: 5px;
 }
@@ -177,7 +177,7 @@ p {
 .meter {
   height: 10px;
   margin-top: 8px;
-  background: #333;
+  background: var(--raised);
   border-radius: 5px;
   overflow: hidden;
   div {

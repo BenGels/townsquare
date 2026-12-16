@@ -183,19 +183,19 @@ ul.tokens {
       }
     }
     &.townsfolk {
-      box-shadow: 0 0 10px $townsfolk, 0 0 10px #004cff;
+      box-shadow: 0 0 0 3px $townsfolk;
     }
     &.outsider {
-      box-shadow: 0 0 10px $outsider, 0 0 10px $outsider;
+      box-shadow: 0 0 0 3px $outsider;
     }
     &.minion {
-      box-shadow: 0 0 10px $minion, 0 0 10px $minion;
+      box-shadow: 0 0 0 3px $minion;
     }
     &.demon {
-      box-shadow: 0 0 10px $demon, 0 0 10px $demon;
+      box-shadow: 0 0 0 3px $demon;
     }
     &.traveler {
-      box-shadow: 0 0 10px $traveler, 0 0 10px $traveler;
+      box-shadow: 0 0 0 3px $traveler;
     }
     &:hover {
       transform: scale(1.2);
@@ -203,7 +203,7 @@ ul.tokens {
     }
     .fa-exclamation-triangle {
       position: absolute;
-      color: red;
+      color: var(--accent);
       filter: drop-shadow(0 0 3px black) drop-shadow(0 0 3px black);
       top: 5px;
       right: -5px;
@@ -227,7 +227,7 @@ ul.tokens {
         cursor: pointer;
         &:hover {
           opacity: 1;
-          color: red;
+          color: var(--accent);
         }
       }
     }
@@ -269,7 +269,7 @@ ul.tokens {
     cursor: pointer;
     &.checked,
     &:hover {
-      color: red;
+      color: var(--accent);
     }
     &.checked {
       margin-top: 10px;
@@ -283,7 +283,7 @@ ul.tokens {
   }
 
   .warning {
-    color: red;
+    color: var(--accent);
     position: absolute;
     bottom: 20px;
     right: 20px;
@@ -299,10 +299,10 @@ ul.tokens {
       right: -20px;
       bottom: 30px;
       width: 420px;
-      background: rgba(0, 0, 0, 0.75);
+      background: var(--surface);
       padding: 5px;
       border-radius: 10px;
-      border: 2px solid black;
+      border: 1px solid var(--line);
     }
     &:hover span {
       display: block;

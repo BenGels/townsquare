@@ -377,49 +377,23 @@ export default {
 <style scoped lang="scss">
 @import "../vars.scss";
 
-// success animation
-@keyframes greenToWhite {
-  from {
-    color: green;
-  }
-  to {
-    color: white;
-  }
-}
-
-// Controls
 #controls {
-  position: absolute;
-  right: 3px;
-  top: 3px;
-  text-align: right;
-  padding-right: 50px;
-  z-index: 75;
-
-  svg {
-    filter: drop-shadow(0 0 5px rgba(0, 0, 0, 1));
-    &.success {
-      animation: greenToWhite 1s normal forwards;
-      animation-iteration-count: 1;
-    }
-  }
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
 
   > span {
-    display: inline-block;
     cursor: pointer;
-    z-index: 5;
-    margin-top: 7px;
-    margin-left: 10px;
+    white-space: nowrap;
+    &:hover {
+      color: var(--accent);
+    }
   }
-
-  span.nomlog-summary {
-    color: $townsfolk;
-  }
-
   span.session {
-    color: $demon;
+    color: var(--accent);
     &.spectator {
-      color: $townsfolk;
+      color: $outsider;
     }
     &.reconnecting {
       animation: blink 1s infinite;
@@ -429,124 +403,100 @@ export default {
 
 @keyframes blink {
   50% {
-    opacity: 0.5;
-    color: gray;
+    opacity: 0.4;
   }
 }
 
 .menu {
-  width: 220px;
-  transform-origin: 200px 22px;
-  transition: transform 500ms cubic-bezier(0.68, -0.55, 0.27, 1.55);
-  transform: rotate(-90deg);
-  position: absolute;
-  right: 0;
-  top: 0;
-
-  &.open {
-    transform: rotate(0deg);
-  }
-
   > svg {
-    cursor: pointer;
-    background: rgba(0, 0, 0, 0.5);
-    border: 3px solid black;
+    display: block;
     width: 40px;
-    height: 50px;
-    margin-bottom: -8px;
-    border-bottom: 0;
-    border-radius: 10px 10px 0 0;
-    padding: 5px 5px 15px;
-  }
-
-  a {
-    color: white;
-    text-decoration: none;
+    height: 40px;
+    padding: 10px;
+    border-radius: 8px;
+    background: var(--raised);
+    cursor: pointer;
     &:hover {
-      color: red;
+      color: var(--accent);
     }
   }
 
   ul {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 10px);
+    width: 270px;
+    padding: 6px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-8px);
+    transition: opacity 150ms, transform 150ms, visibility 150ms;
+  }
+  &.open ul {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  li {
     display: flex;
-    list-style-type: none;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 38px;
+    padding: 4px 10px;
+    border-radius: 7px;
+
+    &:not(.headline):not(.tabs):hover {
+      cursor: pointer;
+      background: var(--raised);
+    }
+
+    em {
+      margin-left: 10px;
+      font-style: normal;
+      font-size: 0.85rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+  }
+
+  .tabs {
+    gap: 4px;
     padding: 0;
-    margin: 0;
-    flex-direction: column;
-    overflow: hidden;
-    box-shadow: 0 0 10px black;
-    border: 3px solid black;
-    border-radius: 10px 0 10px 10px;
-
-    li {
-      padding: 2px 5px;
-      color: white;
-      text-align: left;
-      background: rgba(0, 0, 0, 0.7);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      min-height: 30px;
-
-      &.tabs {
-        display: flex;
-        padding: 0;
-        svg {
-          flex-grow: 1;
-          flex-shrink: 0;
-          height: 35px;
-          border-bottom: 3px solid black;
-          border-right: 3px solid black;
-          padding: 5px 0;
-          cursor: pointer;
-          transition: color 250ms;
-          &:hover {
-            color: red;
-          }
-          &:last-child {
-            border-right: 0;
-          }
-        }
-        &.grimoire .fa-book-open,
-        &.players .fa-users,
-        &.characters .fa-theater-masks,
-        &.session .fa-broadcast-tower,
-        &.help .fa-question {
-          background: linear-gradient(
-            to bottom,
-            $townsfolk 0%,
-            rgba(0, 0, 0, 0.5) 100%
-          );
-        }
-      }
-
-      &:not(.headline):not(.tabs):hover {
-        cursor: pointer;
-        color: red;
-      }
-
-      em {
-        flex-grow: 0;
-        font-style: normal;
-        margin-left: 10px;
-        font-size: 80%;
+    svg {
+      flex: 1 1 0;
+      height: 38px;
+      padding: 10px 0;
+      border-radius: 7px;
+      color: var(--muted);
+      cursor: pointer;
+      &:hover {
+        color: var(--text);
       }
     }
-
-    .headline {
-      font-family: PiratesBay, sans-serif;
-      letter-spacing: 1px;
-      padding: 0 10px;
-      text-align: center;
-      justify-content: center;
-      background: linear-gradient(
-        to right,
-        $townsfolk 0%,
-        rgba(0, 0, 0, 0.5) 20%,
-        rgba(0, 0, 0, 0.5) 80%,
-        $demon 100%
-      );
+    &.grimoire .fa-book-open,
+    &.players .fa-users,
+    &.characters .fa-theater-masks,
+    &.session .fa-broadcast-tower,
+    &.help .fa-question {
+      background: var(--raised);
+      color: var(--accent);
     }
+  }
+
+  .headline {
+    padding-top: 10px;
+    font-size: 1.1rem;
+    font-weight: 700;
   }
 }
 </style>

@@ -115,8 +115,7 @@ export default {
 
 <style scoped lang="scss">
 ul.reminders .reminder {
-  background: url("../../assets/reminder.png") center center;
-  background-size: 100%;
+  background: var(--card);
   width: 14vh;
   height: 14vh;
   max-width: 100px;
@@ -127,7 +126,7 @@ ul.reminders .reminder {
   margin: 1%;
 
   border-radius: 50%;
-  border: 3px solid black;
+  border: 1px solid var(--line);
   box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
   cursor: pointer;
   line-height: 100%;

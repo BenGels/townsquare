@@ -8,20 +8,22 @@
       vote: session.nomination
     }"
   >
-    <ul class="circle" :class="['size-' + players.length]">
-      <Player
-        v-for="(player, index) in players"
-        :key="index"
-        :player="player"
-        @trigger="handleTrigger(index, $event)"
-        :class="{
-          from: Math.max(swap, move, nominate) === index,
-          swap: swap > -1,
-          move: move > -1,
-          nominate: nominate > -1
-        }"
-      ></Player>
-    </ul>
+    <div class="ring">
+      <ul class="circle" :class="['size-' + players.length]">
+        <Player
+          v-for="(player, index) in players"
+          :key="index"
+          :player="player"
+          @trigger="handleTrigger(index, $event)"
+          :class="{
+            from: Math.max(swap, move, nominate) === index,
+            swap: swap > -1,
+            move: move > -1,
+            nominate: nominate > -1
+          }"
+        ></Player>
+      </ul>
+    </div>
 
     <div
       class="bluffs"
@@ -112,7 +114,7 @@ export default {
       swap: -1,
       move: -1,
       nominate: -1,
-      isBluffsOpen: true,
+      isBluffsOpen: window.innerWidth > 1200,
       isFabledOpen: true
     };
   },
@@ -270,10 +272,22 @@ export default {
   justify-content: center;
 }
 
+.ring {
+  position: absolute;
+  inset: 14px 14px 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  container-type: size;
+  pointer-events: none;
+  z-index: 21;
+}
+
 .circle {
   padding: 0;
-  width: 100%;
-  height: 100%;
+  flex-shrink: 0;
+  width: 100cqmin;
+  height: 100cqmin;
   list-style: none;
   margin: 0;
 
@@ -318,7 +332,7 @@ export default {
           right: 110%;
           margin-right: 15px;
           &:before {
-            border-left-color: black;
+            border-left-color: var(--line);
             border-right-color: transparent;
             right: auto;
             left: 100%;
@@ -338,7 +352,7 @@ export default {
           left: auto;
           &:before {
             border-right-color: transparent;
-            border-left-color: black;
+            border-left-color: var(--line);
             right: auto;
             left: 100%;
           }
@@ -348,7 +362,7 @@ export default {
           right: auto;
           &:before {
             border-left-color: transparent;
-            border-right-color: black;
+            border-right-color: var(--line);
             left: auto;
             right: 100%;
           }
@@ -406,9 +420,9 @@ export default {
     top: 10px;
   }
   left: 10px;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--surface);
   border-radius: 10px;
-  border: 3px solid black;
+  border: 1px solid var(--line);
   filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5));
   transform-origin: bottom left;
   transform: scale(1);
@@ -422,7 +436,7 @@ export default {
     right: 10px;
     cursor: pointer;
     &:hover {
-      color: red;
+      color: var(--accent);
     }
   }
   h3 {
@@ -459,8 +473,8 @@ export default {
     align-items: center;
     justify-content: center;
     li {
-      width: 14vh;
-      height: 14vh;
+      width: 10vh;
+      height: 10vh;
       margin: 0 0.5%;
       display: inline-block;
       transition: all 250ms;
@@ -533,9 +547,9 @@ export default {
     width: 350px;
     z-index: 25;
     font-size: 70%;
-    background: rgba(0, 0, 0, 0.5);
+    background: var(--surface);
     border-radius: 10px;
-    border: 3px solid black;
+    border: 1px solid var(--line);
     filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5));
     text-align: left;
     align-items: center;
@@ -565,11 +579,7 @@ export default {
 
   &.first span {
     right: 120%;
-    background: linear-gradient(
-      to right,
-      $townsfolk 0%,
-      rgba(0, 0, 0, 0.5) 20%
-    );
+    background: var(--surface);
     &:before {
       content: "First Night";
     }
@@ -582,7 +592,7 @@ export default {
 
   &.other span {
     left: 120%;
-    background: linear-gradient(to right, $demon 0%, rgba(0, 0, 0, 0.5) 20%);
+    background: var(--surface);
     &:before {
       content: "Other Nights";
     }
@@ -599,7 +609,7 @@ export default {
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    border: 3px solid black;
+    border: 1px solid var(--line);
     filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.5));
     font-weight: bold;
     opacity: 1;
@@ -613,12 +623,12 @@ export default {
 
   &.first em {
     left: -10%;
-    background: linear-gradient(180deg, rgba(0, 0, 0, 1) 0%, $townsfolk 100%);
+    background: $townsfolk;
   }
 
   &.other em {
     right: -10%;
-    background: linear-gradient(180deg, rgba(0, 0, 0, 1) 0%, $demon 100%);
+    background: $demon;
   }
 
   em:hover + span {

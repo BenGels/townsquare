@@ -51,7 +51,7 @@ export default {
   bottom: 0;
   left: 0;
   right: 0;
-  background-color: rgba(0, 0, 0, 0.3);
+  background-color: rgba(8, 16, 22, 0.65);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -59,14 +59,19 @@ export default {
 }
 
 .modal {
-  background: rgba(0, 0, 0, 0.8);
-  padding: 10px 20px;
-  border-radius: 10px;
-  box-shadow: 2px 2px 20px 1px #000;
+  background: var(--surface);
+  padding: 20px 24px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
   display: flex;
   flex-direction: column;
   max-height: 80%;
   max-width: 80%;
+
+  h3 {
+    font-size: 1.35rem;
+  }
 
   .vote-history &,
   .night-reference &,
@@ -76,8 +81,8 @@ export default {
 
   .roles &,
   .characters & {
-    max-height: 100%;
-    max-width: 60%;
+    max-height: 94%;
+    max-width: min(900px, 94%);
   }
 
   ul {
@@ -101,7 +106,7 @@ export default {
       cursor: pointer;
       width: 28px;
       &:hover {
-        color: red;
+        color: var(--accent);
       }
     }
   }
@@ -113,7 +118,7 @@ export default {
 }
 
 .maximized {
-  background: rgba(0, 0, 0, 0.95);
+  background: var(--surface);
   padding: 0;
   border-radius: 0;
   height: 100%;

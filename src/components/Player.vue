@@ -42,6 +42,15 @@
         @set-role="$emit('trigger', ['openRoleModal'])"
       />
 
+      <!-- Camera, small if it would cover a visible character -->
+      <VoiceStream
+        v-if="stream"
+        :stream="stream"
+        muted
+        class="face"
+        :class="{ small: player.role.id && !grimoire.isPublic }"
+      />
+
       <!-- Overlay icons -->
       <div class="overlay">
         <font-awesome-icon
@@ -206,11 +215,13 @@
 
 <script>
 import Token from "./Token";
+import VoiceStream from "./VoiceStream";
 import { mapGetters, mapState } from "vuex";
 
 export default {
   components: {
-    Token
+    Token,
+    VoiceStream
   },
   props: {
     player: {
@@ -220,10 +231,17 @@ export default {
   },
   computed: {
     ...mapState("players", ["players"]),
-    ...mapState(["grimoire", "session"]),
+    ...mapState(["grimoire", "session", "voice"]),
     ...mapGetters({ nightOrder: "players/nightOrder" }),
     index: function() {
       return this.players.indexOf(this.player);
+    },
+    // sound is played by the voice panel, this is only the picture
+    stream: function() {
+      const { users, streams, self, localStream } = this.voice;
+      const user = users.find(({ playerId }) => playerId === this.player.id);
+      if (!this.player.id || !user || !user.video) return null;
+      return user.user === self ? localStream : streams[user.peer];
     },
     voteLocked: function() {
       const session = this.session;
@@ -234,7 +252,7 @@ export default {
       return indexAdjusted < session.lockedVote - 1;
     },
     zoom: function() {
-      const unit = window.innerWidth > window.innerHeight ? "vh" : "vw";
+      const unit = "cqmin"; // relative to the size of the circle
       if (this.players.length < 7) {
         return { width: 18 + this.grimoire.zoom + unit };
       } else if (this.players.length <= 10) {
@@ -388,8 +406,14 @@ export default {
 
     &:before {
       content: " ";
-      background: url("../assets/shroud.png") center -10px no-repeat;
-      background-size: auto 110%;
+      // a ribbon across the seat
+      background: linear-gradient(
+          transparent 30%,
+          #0d161d 30%,
+          #0d161d 62%,
+          transparent 62%
+        )
+        center / 100% no-repeat;
       position: absolute;
       margin-left: -50%;
       width: 100%;
@@ -425,15 +449,37 @@ export default {
   }
 }
 
+/****** Camera *******/
+.player .face {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 3px solid var(--accent);
+  pointer-events: none;
+  z-index: 1;
+  &.small {
+    left: auto;
+    right: -12%;
+    top: -8%;
+    width: 48%;
+  }
+}
+.player.dead .face {
+  filter: grayscale(1) brightness(0.65);
+}
+
 /****** Life token *******/
 .player {
   z-index: 2;
   .life {
     border-radius: 50%;
     width: 100%;
-    background: url("../assets/life.png") center center;
-    background-size: 100%;
-    border: 3px solid black;
+    background: radial-gradient(circle at 50% 35%, #3a586a, #22394a 70%);
+    border: 1px solid var(--line);
     box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
     cursor: pointer;
     transition: transform 200ms ease-in-out;
@@ -456,17 +502,14 @@ export default {
     }
 
     .life {
-      background-image: url("../assets/death.png");
+      background: #18232b;
 
       &:after {
         content: " ";
         position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
-        background: url("../assets/vote.png") center center no-repeat;
-        background-size: 50%;
-        height: 100%;
+        inset: 34%;
+        border-radius: 50%;
+        background: var(--accent);
         pointer-events: none;
       }
     }
@@ -619,7 +662,7 @@ li.move:not(.from) .player .overlay svg.move {
       border-color: $color;
     }
     50% {
-      border-color: black;
+      border-color: var(--line);
     }
     100% {
       box-shadow: 0 0 20px 16px transparent;
@@ -706,19 +749,19 @@ li.move:not(.from) .player .overlay svg.move {
 /***** Player name *****/
 .player > .name {
   right: 10%;
+  top: 6px;
+  width: 120%;
   display: flex;
   justify-content: center;
-  font-size: 120%;
-  line-height: 120%;
+  padding: 3px 10px;
+  font-weight: 600;
+  line-height: 1.3;
   cursor: pointer;
   white-space: nowrap;
-  width: 120%;
-  background: rgba(0, 0, 0, 0.5);
-  border: 3px solid black;
-  border-radius: 10px;
-  top: 5px;
-  box-shadow: 0 0 5px black;
-  padding: 0 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  z-index: 2;
 
   svg {
     top: 3px;
@@ -735,7 +778,7 @@ li.move:not(.from) .player .overlay svg.move {
 
   #townsquare:not(.spectator) &:hover,
   &.active {
-    color: red;
+    color: var(--accent);
   }
 
   &:hover .pronouns {
@@ -749,9 +792,9 @@ li.move:not(.from) .player .overlay svg.move {
     right: 110%;
     max-width: 250px;
     z-index: 25;
-    background: rgba(0, 0, 0, 0.5);
+    background: var(--surface);
     border-radius: 10px;
-    border: 3px solid black;
+    border: 1px solid var(--line);
     filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5));
     align-items: center;
     pointer-events: none;
@@ -765,7 +808,7 @@ li.move:not(.from) .player .overlay svg.move {
       border: 10px solid transparent;
       width: 0;
       height: 0;
-      border-left-color: black;
+      border-left-color: var(--line);
       position: absolute;
       margin-left: 2px;
       left: 100%;
@@ -773,8 +816,11 @@ li.move:not(.from) .player .overlay svg.move {
   }
 }
 
+.player.you > .name {
+  border-color: var(--accent);
+}
 .player.dead > .name {
-  opacity: 0.5;
+  color: var(--muted);
 }
 
 /***** Player menu *****/
@@ -784,11 +830,16 @@ li.move:not(.from) .player .overlay svg.move {
   bottom: -5px;
   text-align: left;
   white-space: nowrap;
-  background: rgba(0, 0, 0, 0.5);
-  padding: 2px 5px;
+  background: var(--surface);
+  padding: 6px;
   border-radius: 10px;
-  border: 3px solid #000;
+  border: 1px solid var(--line);
   margin-left: 15px;
+  z-index: 30;
+  li {
+    padding: 5px 10px;
+    border-radius: 6px;
+  }
   cursor: pointer;
   box-shadow: 0 0 5px rgba(0, 0, 0, 0.5);
 
@@ -798,14 +849,14 @@ li.move:not(.from) .player .overlay svg.move {
     height: 0;
     position: absolute;
     border: 10px solid transparent;
-    border-right-color: black;
+    border-right-color: var(--line);
     right: 100%;
     bottom: 5px;
     margin-right: 2px;
   }
 
   li:hover {
-    color: red;
+    color: var(--accent);
   }
 
   li.disabled {
@@ -837,13 +888,12 @@ li.move:not(.from) .player .overlay svg.move {
 
 .player.dead .night-order em {
   color: #ddd;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 1) 0%, gray 100%);
+  background: #51626c;
 }
 
 /***** Reminder token *****/
 .circle .reminder {
-  background: url("../assets/reminder.png") center center;
-  background-size: 100%;
+  background: var(--card);
   width: 50%;
   height: 0;
   padding-bottom: 50%;
@@ -853,7 +903,7 @@ li.move:not(.from) .player .overlay svg.move {
   justify-content: center;
   margin: 5px 0 0 -25%;
   border-radius: 50%;
-  border: 3px solid black;
+  border: 1px solid var(--line);
   box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
   transition: all 200ms;
   cursor: pointer;
@@ -869,8 +919,7 @@ li.move:not(.from) .player .overlay svg.move {
     width: 100%;
     position: absolute;
     top: 15%;
-    text-shadow: 0 1px 1px #f6dfbd, 0 -1px 1px #f6dfbd, 1px 0 1px #f6dfbd,
-      -1px 0 1px #f6dfbd;
+    
   }
 
   .icon,

@@ -159,9 +159,9 @@ label {
 }
 input {
   font: inherit;
-  color: white;
-  background: #222;
-  border: 1px solid #777;
+  color: var(--text);
+  background: var(--ground);
+  border: 1px solid var(--line);
   border-radius: 5px;
   padding: 5px 8px;
   margin-bottom: 8px;
@@ -187,9 +187,9 @@ td {
 }
 td button {
   font: inherit;
-  color: white;
-  background: #333;
-  border: 1px solid #777;
+  color: var(--text);
+  background: var(--raised);
+  border: 1px solid var(--line);
   border-radius: 5px;
   margin-left: 5px;
   cursor: pointer;

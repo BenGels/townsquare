@@ -158,7 +158,7 @@ export default {
   top: 15px;
   cursor: pointer;
   &:hover {
-    color: red;
+    color: var(--accent);
   }
 }
 
@@ -328,7 +328,7 @@ ul {
 }
 
 /** hide players when town square is set to "public" **/
-#townsquare.public ~ .characters .modal .player {
+#app.is-public .characters .modal .player {
   display: none;
 }
 </style>

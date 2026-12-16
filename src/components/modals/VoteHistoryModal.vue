@@ -121,7 +121,7 @@ export default {
   top: 15px;
   cursor: pointer;
   &:hover {
-    color: red;
+    color: var(--accent);
   }
 }
 
@@ -138,7 +138,7 @@ export default {
   text-decoration: none;
   margin: 0 15px;
   &:hover {
-    color: red;
+    color: var(--accent);
     cursor: pointer;
   }
 }
