@@ -29,7 +29,7 @@
       </span>
       <Menu ref="menu"></Menu>
     </header>
-    <main id="stage">
+    <main id="stage" :class="{ cameras: hasCameras }">
       <div class="backdrop"></div>
       <transition name="blur">
         <Intro
@@ -101,7 +101,19 @@ export default {
     Gradients
   },
   computed: {
-    ...mapState(["grimoire", "session"]),
+    ...mapState(["grimoire", "session", "voice"]),
+    // whether the camera of a seated player can be seen from our voice room
+    hasCameras() {
+      const { users, self } = this.voice;
+      const me = users.find(({ user }) => user === self);
+      if (!me) return false;
+      return users.some(
+        ({ room, video, playerId }) =>
+          video &&
+          room === me.room &&
+          this.players.some(({ id }) => id === playerId)
+      );
+    },
     ...mapState("players", ["players"])
   },
   created() {
@@ -285,6 +297,12 @@ textarea {
 
 /* Playing area */
 #stage {
+  --camera: 0px;
+  --seat-scale: 1;
+  &.cameras {
+    --camera: 12cqmin;
+    --seat-scale: 0.85;
+  }
   position: absolute;
   inset: var(--bar) var(--side) 0 0;
   display: flex;

@@ -286,8 +286,8 @@ export default {
 .circle {
   padding: 0;
   flex-shrink: 0;
-  width: 100cqmin;
-  height: 100cqmin;
+  width: calc(100cqmin - 2 * var(--camera));
+  height: calc(100cqmin - 2 * var(--camera));
   list-style: none;
   margin: 0;
 

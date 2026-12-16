@@ -259,7 +259,7 @@ export default {
 
 #vote {
   position: absolute;
-  width: min(330px, 46vmin);
+  width: min(300px, 40vmin);
   z-index: 20;
   display: flex;
   align-items: center;
@@ -274,6 +274,11 @@ export default {
     border: 1px solid var(--line);
     border-radius: 16px;
     box-shadow: var(--shadow);
+  }
+
+  .button {
+    padding: 5px 9px;
+    font-size: 0.9rem;
   }
 
   .mark .button {

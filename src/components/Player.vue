@@ -42,15 +42,6 @@
         @set-role="$emit('trigger', ['openRoleModal'])"
       />
 
-      <!-- Camera, small if it would cover a visible character -->
-      <VoiceStream
-        v-if="stream"
-        :stream="stream"
-        muted
-        class="face"
-        :class="{ small: player.role.id && !grimoire.isPublic }"
-      />
-
       <!-- Overlay icons -->
       <div class="overlay">
         <font-awesome-icon
@@ -210,6 +201,15 @@
       <span class="icon"></span>
     </div>
     <div class="reminderHoverTarget"></div>
+
+    <!-- Camera, on the outside of the circle next to the seat -->
+    <VoiceStream
+      v-if="stream"
+      :stream="stream"
+      muted
+      class="camera"
+      :class="{ dead: player.isDead }"
+    />
   </li>
 </template>
 
@@ -252,15 +252,17 @@ export default {
       return indexAdjusted < session.lockedVote - 1;
     },
     zoom: function() {
-      const unit = "cqmin"; // relative to the size of the circle
+      // relative to the available space, smaller while cameras are visible
+      const size = base =>
+        `calc(${base + this.grimoire.zoom}cqmin * var(--seat-scale))`;
       if (this.players.length < 7) {
-        return { width: 18 + this.grimoire.zoom + unit };
+        return { width: size(18) };
       } else if (this.players.length <= 10) {
-        return { width: 16 + this.grimoire.zoom + unit };
+        return { width: size(16) };
       } else if (this.players.length <= 15) {
-        return { width: 14 + this.grimoire.zoom + unit };
+        return { width: size(14) };
       } else {
-        return { width: 12 + this.grimoire.zoom + unit };
+        return { width: size(12) };
       }
     }
   },
@@ -450,26 +452,23 @@ export default {
 }
 
 /****** Camera *******/
-.player .face {
+// The seat is rotated around the middle of the circle, so "above" the seat is
+// always the outside. The size is set in App.vue, the circle leaves room for it.
+.circle > li > .camera {
   position: absolute;
   left: 0;
-  top: 0;
-  width: 100%;
-  aspect-ratio: 1;
+  top: calc(-8px - var(--camera));
+  width: var(--camera);
+  height: var(--camera);
+  margin-left: calc(var(--camera) / -2);
   object-fit: cover;
-  border-radius: 50%;
-  border: 3px solid var(--accent);
-  pointer-events: none;
-  z-index: 1;
-  &.small {
-    left: auto;
-    right: -12%;
-    top: -8%;
-    width: 48%;
+  border: 2px solid var(--accent);
+  border-radius: 22%;
+  background: var(--ground);
+  &.dead {
+    border-color: var(--line);
+    filter: grayscale(1) brightness(0.7);
   }
-}
-.player.dead .face {
-  filter: grayscale(1) brightness(0.65);
 }
 
 /****** Life token *******/
