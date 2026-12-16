@@ -126,11 +126,12 @@
 <script>
 import { mapGetters, mapState } from "vuex";
 import VoiceStream from "./VoiceStream";
+import playChime from "../chime";
 
 export default {
   components: { VoiceStream },
   computed: {
-    ...mapState(["session", "voice"]),
+    ...mapState(["grimoire", "session", "voice"]),
     ...mapState("players", ["players"]),
     ...mapGetters("voice", ["me", "roomMates", "nameOf"]),
     rooms() {
@@ -152,6 +153,11 @@ export default {
     };
   },
   watch: {
+    // the list is sent again with every change, so look for new invitations
+    "voice.invites"(invites, previous) {
+      const isNew = ({ id }) => !previous.some((invite) => invite.id === id);
+      if (!this.grimoire.isMuted && invites.some(isNew)) playChime();
+    },
     "voice.recallEnd"(end) {
       clearInterval(this.timer);
       if (!end) return;

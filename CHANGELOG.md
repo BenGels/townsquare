@@ -2,6 +2,7 @@
 
 ### Version 2.17.0
 - new design with its own colors, background and logo, cameras are shown next to the seats
+- soft sound when somebody asks for a private talk
 - large cameras while talking outside of the Town Square, a click moves them to the header
 - added voice and video chat with public rooms and private talks by invitation
 - camera and microphone can be selected and tested before joining
