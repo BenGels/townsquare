@@ -35,6 +35,7 @@ const faIcons = [
   "MicrophoneSlash",
   "MinusCircle",
   "PeopleArrows",
+  "Phone",
   "PhoneSlash",
   "PlusCircle",
   "Question",

@@ -3,8 +3,10 @@ const initialState = () => ({
   isJoining: false,
   audio: false,
   video: false,
+  isVideoPaused: false, // turns on again in the morning
   error: "",
   rooms: [],
+  isNight: false, // as enforced by the server
   users: [],
   invites: [],
   invited: [],
@@ -19,9 +21,25 @@ const initialState = () => ({
 const getters = {
   // own entry in the list of users, undefined while not connected to voice
   me: ({ users, self }) => users.find(({ user }) => user === self),
+  // all cameras in the Town Square stay off at night
+  isCameraBlocked: ({ isNight }, { me }) =>
+    isNight && !!me && me.room === "square",
   // everybody in the same room, including ourselves
   roomMates: ({ users }, { me }) =>
     me ? users.filter(({ room }) => room === me.room) : [],
+  // talking to somebody outside of the Town Square
+  isTalking: (state, { me, roomMates }) =>
+    !!me && me.room !== "square" && roomMates.length > 1,
+  // whether we can ask somebody for a private talk, also checked by the server
+  canInvite:
+    ({ rooms, isNight }, { me }) =>
+    (user) => {
+      if (!me || user === me) return false;
+      const isWithHost = [me, user].some((u) => u.playerId === "host");
+      if (isNight && !isWithHost) return false;
+      const isPublic = rooms.some(({ id }) => id === me.room);
+      return isPublic || user.room !== me.room;
+    },
   nameOf:
     (state, getters, { players }) =>
     ({ playerId }) => {

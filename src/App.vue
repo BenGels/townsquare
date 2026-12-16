@@ -1,7 +1,6 @@
 <template>
   <div
     id="app"
-    @keyup="keyup"
     tabindex="-1"
     :class="{
       night: grimoire.isNight,
@@ -38,10 +37,10 @@
           @join="$refs.menu.joinSession()"
           @add="$refs.menu.addPlayer()"
         ></Intro>
-        <TownInfo v-if="players.length && !session.nomination"></TownInfo>
         <Vote v-if="session.nomination"></Vote>
       </transition>
       <TownSquare></TownSquare>
+      <TownInfo v-if="players.length"></TownInfo>
     </main>
     <Voice></Voice>
     <Conversation></Conversation>
@@ -126,6 +125,13 @@ export default {
     return {
       version
     };
+  },
+  // on the window, as the focus is often lost when a clicked button vanishes
+  mounted() {
+    window.addEventListener("keyup", this.keyup);
+  },
+  beforeDestroy() {
+    window.removeEventListener("keyup", this.keyup);
   },
   methods: {
     keyup({ key, ctrlKey, metaKey }) {
@@ -441,6 +447,12 @@ video#background {
   :root {
     --side: 0px;
     --bar: 50px;
+  }
+  #stage {
+    bottom: 130px; // closed voice panel
+  }
+  #version {
+    display: none;
   }
 }
 

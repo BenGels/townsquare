@@ -105,6 +105,7 @@ class LiveSession {
       );
     } else {
       this.sendGamestate();
+      this.setIsNight();
     }
     this._ping();
     this.voice.onOpen();
@@ -723,7 +724,9 @@ class LiveSession {
    */
   setIsNight() {
     if (this._isSpectator) return;
-    this._send("isNight", this._store.state.grimoire.isNight);
+    const { isNight } = this._store.state.grimoire;
+    this._send("isNight", isNight);
+    this.voice.command({ action: "night", isNight });
   }
 
   /**

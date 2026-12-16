@@ -114,3 +114,88 @@ test("disconnecting cleans up and malformed input is ignored", () => {
   assert.equal(state(b).users.length, 1);
   assert.equal(state(b).invites.length, 0);
 });
+
+test("at night only the storyteller can talk in private with players", () => {
+  const { voice, clients, state, talk } = setup("host", "a", "b", "c");
+  const [host, a, b, c] = clients;
+  const night = (ws, isNight) => voice.handle(ws, { action: "night", isNight });
+  talk(a, b);
+  voice.handle(c, { action: "invite", user: a.voice.user });
+  night(a, true);
+  assert.equal(state(a).isNight, false);
+  assert.notEqual(a.voice.room, "square");
+  night(host, true);
+  assert.equal(state(a).isNight, true);
+  // talks and invitations between players end
+  assert.equal(a.voice.room, "square");
+  assert.equal(b.voice.room, "square");
+  assert.equal(state(a).invites.length, 0);
+  voice.handle(a, { action: "invite", user: b.voice.user });
+  assert.equal(state(b).invites.length, 0);
+  // both directions work with the storyteller
+  talk(a, host);
+  assert.equal(a.voice.room, host.voice.room);
+  talk(host, b);
+  assert.equal(b.voice.room, a.voice.room);
+  // players don't stay behind on their own
+  voice.handle(host, { action: "move", room: "square" });
+  assert.equal(a.voice.room, "square");
+  assert.equal(b.voice.room, "square");
+  night(host, false);
+  talk(a, b);
+  assert.notEqual(a.voice.room, "square");
+});
+
+test("cameras in the Town Square are off at night", () => {
+  const { voice, clients, talk } = setup("host", "a", "b");
+  const [host, a, b] = clients;
+  const camera = ws => voice.handle(ws, { action: "media", video: true });
+  clients.forEach(camera);
+  voice.handle(b, { action: "move", room: "north" });
+  voice.handle(host, { action: "night", isNight: true });
+  assert.deepEqual(clients.map(ws => ws.voice.video), [false, false, true]);
+  camera(a);
+  assert.equal(a.voice.video, false);
+  voice.handle(b, { action: "move", room: "square" });
+  assert.equal(b.voice.video, false);
+  talk(a, host);
+  camera(a);
+  assert.equal(a.voice.video, true);
+  voice.handle(host, { action: "night", isNight: false });
+  assert.equal(b.voice.video, false);
+  camera(b);
+  assert.equal(b.voice.video, true);
+});
+
+test("nobody can see who talks to the storyteller at night", () => {
+  const { voice, clients, state, talk } = setup("host", "a", "b", "c");
+  const [host, a, b, c] = clients;
+  voice.handle(c, { action: "leave" });
+  voice.handle(host, { action: "night", isNight: true });
+  const before = state(b).users.map(({ playerId, room }) => [playerId, room]);
+  talk(a, host);
+  voice.handle(a, { action: "media", audio: true, video: true });
+  const { room, peer } = a.voice;
+  [b, c].forEach(ws => {
+    const { users } = state(ws);
+    assert.deepEqual(users.map(u => [u.playerId, u.room]), before);
+    assert.ok(users.every(({ video }) => !video));
+    const text = JSON.stringify(state(ws));
+    [room, peer, host.voice.peer].forEach(id => assert.ok(!text.includes(id)));
+  });
+  // the ones involved know where they are
+  [host, a].forEach(ws => {
+    const rooms = state(ws).users.map(user => user.room);
+    assert.deepEqual(rooms, [room, room, "square"]);
+  });
+  // no connection to somebody in another room
+  voice.handle(a, { action: "signal", from: peer, to: b.voice.peer, data: 1 });
+  assert.ok(!b.sent.some(([command]) => command === "voiceSignal"));
+  // the morning does not reveal it either
+  b.sent.length = 0;
+  voice.handle(host, { action: "night", isNight: false });
+  b.sent.forEach(([, { users }]) =>
+    assert.ok(users.every(user => user.room === "square"))
+  );
+  assert.equal(a.voice.room, "square");
+});

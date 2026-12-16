@@ -12,6 +12,7 @@ const PUBLIC_ROOMS = [
 const MAX_VOICE_USERS = 21; // 20 seats + storyteller
 
 const newId = () => randomBytes(9).toString("base64url");
+const isHost = ws => ws.playerId === "host";
 const isPublic = room => PUBLIC_ROOMS.some(({ id }) => id === room);
 
 /**
@@ -31,15 +32,47 @@ module.exports = function createVoice({
   const members = (session, room) =>
     [...session.clients].filter(ws => ws.voice && ws.voice.room === room);
 
+  // At night only talks with the storyteller are private, and all cameras in
+  // the Town Square are off. This is checked after every change, so it does not
+  // matter how somebody got there, e.g. because the storyteller left a talk.
+  function enforceNight(session) {
+    if (!session.isNight) return;
+    removeInvites(session, ({ from, to }) => !isHost(from) && !isHost(to));
+    session.clients.forEach(ws => {
+      if (!ws.voice) return;
+      const { room } = ws.voice;
+      if (!isPublic(room) && !members(session, room).some(isHost)) {
+        moveTo(ws, SQUARE);
+      }
+      if (ws.voice.room === SQUARE) ws.voice.video = false;
+    });
+  }
+
+  // Nobody may find out who the storyteller is talking to at night. For others,
+  // both still seem to be in the Town Square, but without a peer to connect to.
+  function isHidden(session, ws, viewer) {
+    if (!session.isNight || isHost(viewer) || isPublic(ws.voice.room)) {
+      return false;
+    }
+    return !viewer.voice || viewer.voice.room !== ws.voice.room;
+  }
+
+  function describe(session, ws, viewer) {
+    const user = { ...ws.voice, playerId: ws.playerId };
+    return isHidden(session, ws, viewer)
+      ? { ...user, room: SQUARE, peer: "", video: false }
+      : user;
+  }
+
   function sendState(session) {
-    const users = [...session.clients]
-      .filter(ws => ws.voice)
-      .map(ws => ({ ...ws.voice, playerId: ws.playerId }));
+    enforceNight(session);
+    const speakers = [...session.clients].filter(ws => ws.voice);
     session.clients.forEach(ws => {
       send(ws, "voiceState", {
         self: ws.voice ? ws.voice.user : "",
         rooms: PUBLIC_ROOMS,
-        users,
+        isNight: session.isNight,
+        users: speakers.map(speaker => describe(session, speaker, ws)),
         iceServers,
         recallIn: session.recall
           ? Math.max(0, session.recall.at - Date.now())
@@ -114,6 +147,7 @@ module.exports = function createVoice({
         ({ voice }) => voice && voice.user === user
       );
       if (!to || to === ws) return;
+      if (session.isNight && !isHost(ws) && !isHost(to)) return;
       if (to.voice.room === ws.voice.room && !isPublic(ws.voice.room)) return;
       const invites = [...session.invites.values()];
       if (invites.some(i => i.from === ws && i.to === to)) return;
@@ -138,6 +172,18 @@ module.exports = function createVoice({
       if (!invite || invite.to !== ws) return;
       removeInvites(session, i => i === invite);
     },
+    night(session, ws, { isNight }) {
+      if (!isHost(ws)) return;
+      // a talk that lasts until the morning must not be revealed either
+      if (session.isNight && isNight !== true) {
+        session.clients.forEach(client => {
+          if (client.voice && !isPublic(client.voice.room)) {
+            moveTo(client, SQUARE);
+          }
+        });
+      }
+      session.isNight = isNight === true;
+    },
     recall(session, ws) {
       if (ws.playerId !== "host" || session.recall) return;
       session.recall = {
@@ -151,7 +197,7 @@ module.exports = function createVoice({
       session.recall = null;
     }
   };
-  const withoutVoice = ["join", "recall", "cancelRecall"];
+  const withoutVoice = ["join", "night", "recall", "cancelRecall"];
 
   return {
     connect(ws) {
@@ -159,7 +205,8 @@ module.exports = function createVoice({
         sessions.set(ws.channel, {
           clients: new Set(),
           invites: new Map(),
-          recall: null
+          recall: null,
+          isNight: false
         });
       }
       const session = sessions.get(ws.channel);
@@ -183,7 +230,8 @@ module.exports = function createVoice({
       if (!ws.voice && !withoutVoice.includes(action)) return;
       if (action === "signal") {
         // Both sides need to be in the same room right now, or one of them in
-        // the Town Square, which can be seen (but not heard) from everywhere.
+        // the Town Square, which can be seen (but not heard) from everywhere
+        // by day.
         const { to, from, data } = params;
         if (from !== ws.voice.peer) return;
         const target = [...session.clients].find(
@@ -191,7 +239,12 @@ module.exports = function createVoice({
         );
         if (!target) return;
         const rooms = [ws.voice.room, target.voice.room];
-        if (rooms[0] === rooms[1] || rooms.includes(SQUARE)) send(target, "voiceSignal", { from, data });
+        if (
+          rooms[0] === rooms[1] ||
+          (!session.isNight && rooms.includes(SQUARE))
+        ) {
+          send(target, "voiceSignal", { from, data });
+        }
         return;
       }
       if (!Object.prototype.hasOwnProperty.call(actions, action)) return;

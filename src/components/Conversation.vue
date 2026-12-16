@@ -1,21 +1,27 @@
 <template>
   <transition name="blur">
     <button
-      v-if="isVisible"
+      v-if="isTalking"
       id="conversation"
       type="button"
       :class="{ small: isSmall }"
-      :style="{ '--columns': columns }"
+      :style="{ '--tile-height': tileHeight }"
       :title="isSmall ? 'Enlarge cameras' : 'Show the Town Square'"
       @click="isSmall = !isSmall"
     >
       <span class="tiles">
-        <span class="tile" v-for="user in roomMates" :key="user.peer">
+        <span
+          class="tile"
+          v-for="user in roomMates"
+          :key="user.peer"
+          :style="{ '--ratio': ratioOf(user) }"
+        >
           <!-- only the picture, sound is played by the voice panel -->
           <VoiceStream
             v-if="user.video && streamOf(user)"
             :stream="streamOf(user)"
             muted
+            @ratio="$set(ratios, user.peer, $event)"
           />
           <span class="initial" v-else>{{ nameOf(user).charAt(0) }}</span>
           <span class="name">
@@ -24,7 +30,7 @@
           </span>
         </span>
       </span>
-      <span class="hint">Click to show the Town Square</span>
+      <span class="hint">Click to show the Town Square, Backspace to leave</span>
     </button>
   </transition>
 </template>
@@ -38,25 +44,32 @@ export default {
   components: { VoiceStream },
   computed: {
     ...mapState(["session", "voice"]),
-    ...mapGetters("voice", ["me", "roomMates", "nameOf"]),
-    isVisible() {
-      return (
-        !!this.me && this.me.room !== "square" && this.roomMates.length > 1
-      );
-    },
-    columns() {
-      return Math.ceil(Math.sqrt(this.roomMates.length));
+    ...mapGetters("voice", ["me", "roomMates", "nameOf", "isTalking"]),
+    // The largest height at which all tiles fit, trying every number of columns.
+    // All tiles are equally high and as wide as their picture.
+    tileHeight() {
+      const count = this.roomMates.length;
+      const widest = Math.max(...this.roomMates.map(this.ratioOf));
+      const sizes = this.roomMates.map((user, index) => {
+        const columns = index + 1;
+        const rows = Math.ceil(count / columns);
+        const width = `(100cqw - ${columns - 1} * var(--gap)) / ${columns}`;
+        const height = `(100cqh - ${rows - 1} * var(--gap)) / ${rows}`;
+        return `min((${width} - 1px) / ${widest}, ${height} - 1px)`;
+      });
+      return `max(${sizes.join(", ")})`;
     }
   },
   data() {
     return {
-      isSmall: false
+      isSmall: false,
+      ratios: {} // map of peer ID to the format of their camera
     };
   },
   watch: {
     // every new conversation starts large
-    isVisible(isVisible) {
-      if (isVisible) this.isSmall = !!this.session.nomination;
+    isTalking(isTalking) {
+      if (isTalking) this.isSmall = !!this.session.nomination;
     },
     "me.room"() {
       this.isSmall = !!this.session.nomination;
@@ -66,7 +79,25 @@ export default {
       if (nomination) this.isSmall = true;
     }
   },
+  mounted() {
+    window.addEventListener("keydown", this.keydown);
+  },
+  beforeDestroy() {
+    window.removeEventListener("keydown", this.keydown);
+  },
   methods: {
+    // on the window, as the focus is often lost when a clicked button vanishes
+    keydown(event) {
+      if (event.key !== "Backspace" || event.repeat) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.target.closest?.("input, textarea, select")) return;
+      if (!this.me || this.me.room === "square") return;
+      event.preventDefault();
+      this.$store.commit("voice/command", { action: "move", room: "square" });
+    },
+    ratioOf(user) {
+      return (user.video && this.ratios[user.peer]) || 4 / 3;
+    },
     streamOf(user) {
       return user === this.me
         ? this.voice.localStream
@@ -78,6 +109,7 @@ export default {
 
 <style scoped lang="scss">
 #conversation {
+  --gap: 12px;
   position: absolute;
   inset: var(--bar) var(--side) 0 0;
   display: flex;
@@ -99,16 +131,21 @@ export default {
   flex: 1 1 0;
   min-height: 0;
   width: 100%;
-  display: grid;
-  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
-  grid-auto-rows: minmax(0, 1fr);
-  gap: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  gap: var(--gap);
+  // the size of the tiles depends on the space in here
+  container-type: size;
 }
 .tile {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 0;
+  flex: none;
+  height: var(--tile-height);
+  aspect-ratio: var(--ratio);
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -118,7 +155,7 @@ export default {
     inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: contain;
+    object-fit: cover;
   }
 }
 .initial {
@@ -150,26 +187,21 @@ export default {
 
 // small pictures in the header
 #conversation.small {
+  --gap: 6px;
   inset: 0 130px auto 230px;
   height: var(--bar);
   padding: 5px 0;
   background: none;
   z-index: 81;
   .tiles {
-    display: flex;
+    flex-wrap: nowrap;
     justify-content: safe center;
-    gap: 6px;
     overflow-x: auto;
   }
   .tile {
-    flex: 0 0 auto;
     height: 100%;
-    aspect-ratio: 4 / 3;
     border-color: var(--accent);
     border-radius: 8px;
-    video {
-      object-fit: cover;
-    }
   }
   .initial {
     width: auto;

@@ -27,14 +27,7 @@
             {{ role.name }}
             <span class="player" v-if="role.players.length">
               <br />
-              <small
-                v-for="(player, index) in role.players"
-                :class="{ dead: player.isDead }"
-                :key="index"
-                >{{
-                  player.name + (role.players.length > index + 1 ? "," : "")
-                }}</small
-              >
+              <PlayerCalls :players="role.players" />
             </span>
           </span>
           <span
@@ -79,14 +72,7 @@
             {{ role.name }}
             <span class="player" v-if="role.players.length">
               <br />
-              <small
-                v-for="(player, index) in role.players"
-                :class="{ dead: player.isDead }"
-                :key="index"
-                >{{
-                  player.name + (role.players.length > index + 1 ? "," : "")
-                }}</small
-              >
+              <PlayerCalls :players="role.players" />
             </span>
           </span>
           <span class="reminder" v-if="role.otherNightReminder">
@@ -100,11 +86,13 @@
 
 <script>
 import Modal from "./Modal";
-import { mapMutations, mapState } from "vuex";
+import PlayerCalls from "../PlayerCalls";
+import { mapGetters, mapMutations, mapState } from "vuex";
 
 export default {
   components: {
-    Modal
+    Modal,
+    PlayerCalls
   },
   computed: {
     rolesFirstNight: function() {
@@ -166,7 +154,14 @@ export default {
       return rolesOtherNight;
     },
     ...mapState(["roles", "modals", "edition", "grimoire"]),
-    ...mapState("players", ["players", "fabled"])
+    ...mapState("players", ["players", "fabled"]),
+    ...mapGetters("voice", ["isTalking"])
+  },
+  watch: {
+    // don't cover the cameras once somebody has answered
+    isTalking(isTalking) {
+      if (isTalking && this.modals.nightOrder) this.toggleModal("nightOrder");
+    }
   },
   methods: {
     ...mapMutations(["toggleModal"])
@@ -282,13 +277,6 @@ ul {
       padding: 5px;
       border-left: 1px solid rgba(255, 255, 255, 0.4);
       border-right: 1px solid rgba(255, 255, 255, 0.4);
-      small {
-        color: #888;
-        margin-right: 5px;
-        &.dead {
-          text-decoration: line-through;
-        }
-      }
     }
     .reminder {
       position: fixed;

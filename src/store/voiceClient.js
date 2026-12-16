@@ -19,8 +19,9 @@ const DIRECTIONS = {
   [WATCH]: "recvonly",
 };
 
-function getMode(ownRoom, room) {
+function getMode(ownRoom, room, isNight) {
   if (room === ownRoom) return TALK;
+  if (isNight) return null; // there are no cameras in the Town Square
   if (ownRoom === SQUARE) return SHOW;
   return room === SQUARE ? WATCH : null;
 }
@@ -79,11 +80,19 @@ export default class VoiceClient {
     this._wantsVoice = false;
     this._audioTrack = null;
     this._videoTrack = null;
+    this._wantsVideo = false; // the camera may be paused at night
+    this._dayVideo = false; // what we wanted before the night
+    this._isNight = false;
+    this._room = "";
     this._iceServers = [];
   }
 
   get _state() {
     return this._store.state.voice;
+  }
+
+  get _isCameraBlocked() {
+    return this._store.getters["voice/isCameraBlocked"];
   }
 
   _update(changes) {
@@ -117,11 +126,13 @@ export default class VoiceClient {
     this._closePeers();
     [this._audioTrack, this._videoTrack].forEach((t) => t && t.stop());
     this._audioTrack = this._videoTrack = null;
+    this._wantsVideo = this._dayVideo = this._isNight = false;
     this._update({
       self: "",
       isJoining: false,
       audio: false,
       video: false,
+      isVideoPaused: false,
       localStream: null,
       error: "",
     });
@@ -166,7 +177,7 @@ export default class VoiceClient {
     this._update({ [kind + "Device"]: id });
     if (kind === "video" && this._videoTrack) {
       this._stopVideo();
-      await this._toggleVideo();
+      await this._applyVideo();
     } else if (kind === "audio" && this._audioTrack) {
       const isEnabled = this._audioTrack.enabled;
       this._audioTrack.stop();
@@ -218,19 +229,49 @@ export default class VoiceClient {
 
   async _toggleVideo() {
     if (!this._wantsVoice || this._isVideoPending) return;
-    if (this._videoTrack) {
-      this._stopVideo();
-    } else {
-      this._isVideoPending = true;
-      const track = await this._getTrack("video");
-      this._isVideoPending = false;
-      if (!track) return;
-      this._videoTrack = track;
-      track.onended = () => this._stopVideo();
-      this._update({ video: true, localStream: new MediaStream([track]) });
-      this._replaceTrack("video", track);
+    if (this._isCameraBlocked) return;
+    this._wantsVideo = !this._videoTrack;
+    await this._applyVideo();
+  }
+
+  /** Turn the camera on or off, depending on our wish and the time of day. */
+  async _applyVideo() {
+    const isOn = () =>
+      this._wantsVoice && this._wantsVideo && !this._isCameraBlocked;
+    this._update({ isVideoPaused: this._wantsVideo && this._isCameraBlocked });
+    if (!isOn()) return this._stopVideo();
+    if (this._videoTrack || this._isVideoPending) return;
+    this._isVideoPending = true;
+    const track = await this._getTrack("video");
+    this._isVideoPending = false;
+    if (!track) {
+      this._wantsVideo = false;
+      return;
     }
+    // night may have fallen while the camera was starting
+    if (!isOn()) return track.stop();
+    this._videoTrack = track;
+    track.onended = () => {
+      this._wantsVideo = false;
+      this._stopVideo();
+    };
+    this._update({ video: true, localStream: new MediaStream([track]) });
+    this._replaceTrack("video", track);
     this._sendMedia();
+  }
+
+  /**
+   * Everybody's camera returns to its state of the day with every move at night
+   * and in the morning. A camera that was switched during a night talk would
+   * otherwise reveal that this talk has happened.
+   */
+  _followNight(me, isNight) {
+    if (isNight && !this._isNight) this._dayVideo = this._wantsVideo;
+    if (this._isNight && (!isNight || me.room !== this._room)) {
+      this._wantsVideo = this._dayVideo;
+    }
+    this._isNight = isNight;
+    this._applyVideo();
   }
 
   _stopVideo() {
@@ -267,14 +308,19 @@ export default class VoiceClient {
       recallEnd: recallIn === null ? 0 : Date.now() + recallIn,
     });
     const me = users.find(({ user }) => user === self);
+    if (me) this._followNight(me, state.isNight);
     const ownPeer = me ? me.peer : "";
     if (ownPeer !== this._ownPeer) this._closePeers();
     this._ownPeer = ownPeer;
     this._room = me ? me.room : "";
     const others = me
       ? users
-          .filter(({ user }) => user !== self)
-          .map(({ peer, room }) => ({ peer, mode: getMode(me.room, room) }))
+          // there is no peer ID if somebody is actually in a secret talk
+          .filter(({ user, peer }) => user !== self && peer)
+          .map(({ peer, room }) => ({
+            peer,
+            mode: getMode(me.room, room, state.isNight),
+          }))
           .filter(({ mode }) => mode)
       : [];
     this._peers.forEach((connection, peer) => {

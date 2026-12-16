@@ -40,7 +40,14 @@
       <button
         @click="send('toggleVideo')"
         :class="{ off: !voice.video }"
-        :title="voice.video ? 'Turn camera off' : 'Turn camera on'"
+        :disabled="isCameraBlocked"
+        :title="
+          isCameraBlocked
+            ? 'Cameras in the Town Square are off at night'
+            : voice.video
+            ? 'Turn camera off'
+            : 'Turn camera on'
+        "
       >
         <font-awesome-icon :icon="voice.video ? 'video' : 'video-slash'" />
       </button>
@@ -48,6 +55,11 @@
         <font-awesome-icon icon="phone-slash" />
       </button>
     </div>
+    <p v-if="voice.isVideoPaused">Your camera turns on again in the morning.</p>
+    <p v-if="voice.self && voice.isNight" v-show="isOpen">
+      Night: cameras in the Town Square are off. Private talks are only possible
+      with the Storyteller and others can't see them.
+    </p>
     <p class="error" v-if="voice.error">{{ voice.error }}</p>
 
     <div class="buttons" v-if="session.sessionId && !session.isSpectator">
@@ -63,7 +75,7 @@
         <div
           class="stream"
           v-for="user in roomMates"
-          :key="user.peer"
+          :key="user.user"
           :class="{ 'no-video': !user.video, 'sound-only': isSeated(user) }"
         >
           <VoiceStream
@@ -133,7 +145,13 @@ export default {
   computed: {
     ...mapState(["grimoire", "session", "voice"]),
     ...mapState("players", ["players"]),
-    ...mapGetters("voice", ["me", "roomMates", "nameOf"]),
+    ...mapGetters("voice", [
+      "me",
+      "roomMates",
+      "nameOf",
+      "canInvite",
+      "isCameraBlocked",
+    ]),
     rooms() {
       const { rooms, users } = this.voice;
       const usersIn = (id) => users.filter(({ room }) => room === id);
@@ -185,11 +203,6 @@ export default {
     nameOfUser(id) {
       const user = this.voice.users.find(({ user }) => user === id);
       return user ? this.nameOf(user) : "Somebody";
-    },
-    canInvite(user) {
-      if (!this.me || user === this.me) return false;
-      const isPublic = this.voice.rooms.some(({ id }) => id === this.me.room);
-      return isPublic || user.room !== this.me.room;
     },
   },
 };

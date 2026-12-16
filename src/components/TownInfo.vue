@@ -95,27 +95,37 @@ export default {
 
 .info {
   position: absolute;
-  width: min(280px, 38vmin);
+  right: 10px;
+  bottom: 30px; // above the version
+  max-width: 230px;
+  padding: 6px 14px;
   text-align: center;
+  font-size: 0.95rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5));
+  // never in the way of a token
+  pointer-events: none;
+  z-index: 50;
 
   li {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     gap: 2px 14px;
-    margin: 6px 0;
+    margin: 4px 0;
     font-weight: 600;
-    text-shadow: 0 1px 4px var(--ground);
   }
   span {
     white-space: nowrap;
   }
   .edition {
-    font-size: clamp(1.1rem, 4vmin, 1.7rem);
+    font-size: 1.1rem;
     line-height: 1.15;
     img {
       max-width: 100%;
-      max-height: 120px;
+      max-height: 60px;
     }
   }
   .meta {
@@ -127,6 +137,14 @@ export default {
   }
   .votes {
     color: var(--accent);
+  }
+  @media (max-width: 900px) {
+    bottom: 10px;
+  }
+  @media (max-aspect-ratio: 11/7) {
+    max-width: 200px;
+    padding: 4px 8px;
+    font-size: 0.8rem;
   }
   @each $team,
     $color
