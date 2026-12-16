@@ -1,0 +1,146 @@
+const { AccountError, LOGIN_DURATION } = require("./accounts");
+
+const COOKIE = "townsquare_login";
+const WINDOW = 15 * 60 * 1000;
+
+function getToken(req) {
+  const cookies = (req.headers.cookie || "").split(";");
+  const cookie = cookies.find((c) => c.trim().startsWith(COOKIE + "="));
+  return cookie ? cookie.trim().slice(COOKIE.length + 1) : "";
+}
+
+async function readJSON(req) {
+  let text = "";
+  for await (const chunk of req) {
+    text += chunk;
+    if (text.length > 10000) throw new AccountError("Invalid request.");
+  }
+  try {
+    const body = JSON.parse(text);
+    if (body && typeof body === "object") return body;
+  } catch (e) {
+    // handled below
+  }
+  throw new AccountError("Invalid request.");
+}
+
+/**
+ * HTTP API for accounts.
+ * @param isOriginAllowed protects against requests from other websites
+ * @param onRevoked called with the username of a blocked or deleted account
+ */
+module.exports = function createApi({
+  accounts,
+  isOriginAllowed,
+  onRevoked,
+  trustProxy = false,
+}) {
+  const attempts = new Map(); // map of key to {count, until}
+
+  function limit(key, max) {
+    const now = Date.now();
+    attempts.forEach(({ until }, k) => until <= now && attempts.delete(k));
+    const entry = attempts.get(key) || { count: 0, until: now + WINDOW };
+    entry.count++;
+    attempts.set(key, entry);
+    if (entry.count > max) {
+      throw new AccountError("Too many attempts, please try again later.");
+    }
+  }
+
+  function getAddress(req) {
+    const forwarded = trustProxy && req.headers["x-forwarded-for"];
+    // the last entry is the one that was added by our own proxy
+    return forwarded
+      ? forwarded.split(",").pop().trim()
+      : req.socket.remoteAddress;
+  }
+
+  function setCookie(req, res, value, maxAge) {
+    const isSecure =
+      req.socket.encrypted || req.headers["x-forwarded-proto"] === "https";
+    res.setHeader(
+      "Set-Cookie",
+      `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}` +
+        (isSecure ? "; Secure" : ""),
+    );
+  }
+
+  const routes = {
+    "GET /api/account": ({ account }) => ({ account }),
+    "POST /api/register": async ({ req, body }) => {
+      limit("register " + getAddress(req), 10);
+      await accounts.register(body.username, body.password);
+      return {};
+    },
+    "POST /api/login": async ({ req, res, body }) => {
+      const name = String(body.username).slice(0, 20).toLowerCase();
+      const key = `login ${getAddress(req)} ${name}`;
+      limit("login " + getAddress(req), 100);
+      limit(key, 10);
+      const result = await accounts.login(body.username, body.password);
+      attempts.delete(key);
+      setCookie(req, res, result.token, LOGIN_DURATION / 1000);
+      return { account: result.account };
+    },
+    "POST /api/logout": ({ req, res }) => {
+      accounts.logout(getToken(req));
+      setCookie(req, res, "", 0);
+      return {};
+    },
+    "GET /api/admin/accounts": () => ({ accounts: accounts.list() }),
+    "POST /api/admin/accounts": ({ body: { username, action } }) => {
+      if (action === "approve") {
+        accounts.setStatus(username, "approved");
+      } else if (action === "block") {
+        onRevoked(accounts.setStatus(username, "blocked"));
+      } else if (action === "delete") {
+        onRevoked(accounts.remove(username));
+      } else {
+        throw new AccountError("Invalid request.");
+      }
+      return { accounts: accounts.list() };
+    },
+  };
+
+  return {
+    authenticate: (req) => accounts.authenticate(getToken(req)),
+    async handle(req, res, pathname) {
+      const reply = (status, body) => {
+        res.writeHead(status, {
+          "Content-Type": "application/json",
+          "Cache-Control": "no-store",
+        });
+        res.end(JSON.stringify(body));
+      };
+      const key = `${req.method} ${pathname}`;
+      if (!Object.prototype.hasOwnProperty.call(routes, key)) {
+        return reply(404, { error: "Not found." });
+      }
+      try {
+        const account = accounts.authenticate(getToken(req));
+        if (pathname.startsWith("/api/admin/") && !(account || {}).isAdmin) {
+          return reply(403, { error: "Only admins can do this." });
+        }
+        let body;
+        if (req.method === "POST") {
+          const type = req.headers["content-type"] || "";
+          if (
+            !isOriginAllowed({ origin: req.headers.origin, req }) ||
+            !type.startsWith("application/json")
+          ) {
+            return reply(403, { error: "Invalid request." });
+          }
+          body = await readJSON(req);
+        }
+        reply(200, await routes[key]({ req, res, body, account }));
+      } catch (err) {
+        if (err instanceof AccountError) {
+          return reply(400, { error: err.message });
+        }
+        console.error("account API error", err);
+        reply(500, { error: "Something went wrong on the server." });
+      }
+    },
+  };
+};

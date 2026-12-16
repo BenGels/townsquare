@@ -15,6 +15,7 @@ const state = () => ({
   sessionId: "",
   isSpectator: false,
   isReconnecting: false,
+  isWaiting: false, // the Storyteller has not started the session yet
   playerCount: 0,
   ping: 0,
   playerId: "",
@@ -43,6 +44,7 @@ const mutations = {
   setPlayerId: set("playerId"),
   setSpectator: set("isSpectator"),
   setReconnecting: set("isReconnecting"),
+  setWaiting: set("isWaiting"),
   setPlayerCount: set("playerCount"),
   setPing: set("ping"),
   setVotingSpeed: set("votingSpeed"),

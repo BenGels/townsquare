@@ -37,15 +37,29 @@ npm run build
 npm start
 ```
 
+The first start asks for the username and password of the admin account, so it has to happen in a terminal.
+
 Open `http://localhost:8080`. Browsers only allow microphone and camera on `localhost` or with HTTPS, so playing with
 others needs a certificate (`server/cert.pem` and `server/key.pem`) or a proxy that adds HTTPS and forwards WebSockets.
 
 | Variable | Purpose |
 | --- | --- |
 | `PORT` | Server port, 8080 by default |
+| `DATA_DIR` | Folder for the accounts, `server/data` by default |
+| `TRUST_PROXY` | Set to `1` behind a proxy that sets `X-Forwarded-For`, so that login limits apply per visitor |
 | `ICE_SERVERS` | JSON list of STUN/TURN servers. Uses a public Google STUN server by default. Some networks only work with a TURN server |
 | `ALLOWED_ORIGINS` | Comma separated list of pages on other domains that may connect |
 | `VUE_APP_LIVE_URL` | Build time: address of the live session server, if it is not the one serving the page |
+
+### Accounts
+
+Only approved accounts can host a session. Players join with the link and don't need an account.
+
+1. A new Storyteller registers through the menu (*Live Session* > *Log in / Register*).
+2. An admin opens the same menu entry and approves, blocks or deletes accounts there.
+
+Blocking an account also ends its running session. A session stays reserved for its Storyteller for 30 minutes after they
+lose the connection. Passwords are stored as salted scrypt hashes in `accounts.json`.
 
 For development, run `NODE_ENV=development npm start` and `npm run serve`.
 

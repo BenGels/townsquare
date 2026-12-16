@@ -2,6 +2,7 @@ import Vue from "vue";
 import Vuex from "vuex";
 import persistence from "./persistence";
 import socket from "./socket";
+import account from "./modules/account";
 import players from "./modules/players";
 import session from "./modules/session";
 import voice from "./modules/voice";
@@ -94,6 +95,7 @@ const customRole = {
 
 export default new Vuex.Store({
   modules: {
+    account,
     players,
     session,
     voice
@@ -116,6 +118,7 @@ export default new Vuex.Store({
       gameState: false,
       nightOrder: false,
       reference: false,
+      account: false,
       reminder: false,
       role: false,
       roles: false,
@@ -173,6 +176,9 @@ export default new Vuex.Store({
     toggleNight: toggle("isNight"),
     toggleGrimoire: toggle("isPublic"),
     toggleImageOptIn: toggle("isImageOptIn"),
+    openModal({ modals }, name) {
+      for (let modal in modals) modals[modal] = modal === name;
+    },
     toggleModal({ modals }, name) {
       if (name) {
         modals[name] = !modals[name];

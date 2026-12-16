@@ -121,6 +121,11 @@
           <li class="headline" v-else>
             Live Session
           </li>
+          <li class="account" @click="toggleModal('account')">
+            {{ account.user ? account.user.username : "Log in / Register" }}
+            <em v-if="pendingCount">{{ pendingCount }} new</em>
+            <em v-else><font-awesome-icon icon="user"/></em>
+          </li>
           <template v-if="!session.sessionId">
             <li @click="hostSession">Host (Storyteller)<em>[H]</em></li>
             <li @click="joinSession">Join (Player)<em>[J]</em></li>
@@ -231,11 +236,12 @@
 </template>
 
 <script>
-import { mapMutations, mapState } from "vuex";
+import { mapGetters, mapMutations, mapState } from "vuex";
 
 export default {
   computed: {
-    ...mapState(["grimoire", "session", "edition"]),
+    ...mapState(["account", "grimoire", "session", "edition"]),
+    ...mapGetters("account", ["pendingCount"]),
     ...mapState("players", ["players"])
   },
   data() {
@@ -252,6 +258,12 @@ export default {
     },
     hostSession() {
       if (this.session.sessionId) return;
+      if (!this.account.user) {
+        this.$store.commit("account/update", {
+          error: "Please log in to host a session."
+        });
+        return this.$store.commit("openModal", "account");
+      }
       const sessionId = prompt(
         "Enter a channel number / name for your session",
         // hard to guess, because everybody with the name can join the voice chat

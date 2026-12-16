@@ -41,7 +41,14 @@ class LiveSession {
       this._socket = null;
       clearInterval(this._pingTimer);
       this._pingTimer = null;
-      if (err.code !== 1000) {
+      if (err.code === 4401) {
+        // only approved accounts can host
+        this._store.commit("session/setSessionId", "");
+        this._store.dispatch("account/load");
+        this._store.commit("account/update", { error: err.reason });
+        this._store.commit("openModal", "account");
+      } else if (err.code !== 1000) {
+        this._store.commit("session/setWaiting", err.code === 4404);
         this.voice.onInterrupted();
         // connection interrupted, reconnect after 3 seconds
         this._store.commit("session/setReconnecting", true);
@@ -131,6 +138,7 @@ class LiveSession {
     } catch (err) {
       console.log("unsupported socket message", data);
     }
+    this._store.commit("session/setWaiting", false);
     switch (command) {
       case "getGamestate":
         this.sendGamestate(params);
@@ -863,6 +871,7 @@ export default store => {
           session.connect(state.session.sessionId);
         } else {
           window.location.hash = "";
+          store.commit("session/setWaiting", false);
           session.disconnect();
         }
         break;

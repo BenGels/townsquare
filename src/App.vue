@@ -36,6 +36,10 @@
     <NightOrderModal />
     <VoteHistoryModal />
     <GameStateModal />
+    <AccountModal />
+    <div id="waiting" v-if="session.isWaiting" role="status">
+      Waiting for the Storyteller to start this session…
+    </div>
     <Gradients />
     <span id="version">v{{ version }}</span>
   </div>
@@ -57,10 +61,12 @@ import Gradients from "./components/Gradients";
 import NightOrderModal from "./components/modals/NightOrderModal";
 import FabledModal from "@/components/modals/FabledModal";
 import VoteHistoryModal from "@/components/modals/VoteHistoryModal";
+import AccountModal from "@/components/modals/AccountModal";
 import GameStateModal from "@/components/modals/GameStateModal";
 
 export default {
   components: {
+    AccountModal,
     GameStateModal,
     VoteHistoryModal,
     FabledModal,
@@ -79,6 +85,9 @@ export default {
   computed: {
     ...mapState(["grimoire", "session"]),
     ...mapState("players", ["players"])
+  },
+  created() {
+    this.$store.dispatch("account/load");
   },
   data() {
     return {
@@ -216,6 +225,18 @@ ul {
     transition: none !important;
     animation: none !important;
   }
+}
+
+#waiting {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 15px;
+  background: rgba(0, 0, 0, 0.85);
+  border: 3px solid $townsfolk;
+  border-radius: 10px;
+  z-index: 70;
 }
 
 #version {

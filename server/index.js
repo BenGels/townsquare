@@ -4,6 +4,9 @@ const https = require("https");
 const path = require("path");
 const WebSocket = require("ws");
 const client = require("prom-client");
+const createAccounts = require("./accounts");
+const createApi = require("./api");
+const setupAdmin = require("./setupAdmin");
 const createVoice = require("./voice");
 
 // Create a Registry which registers the metrics
@@ -48,6 +51,57 @@ function isOriginAllowed({ origin, req }) {
   } catch (e) {
     return false;
   }
+}
+
+const accounts = createAccounts(
+  path.join(process.env.DATA_DIR || path.join(__dirname, "data"), "accounts.json")
+);
+
+// Sessions that were started by an approved account. They stay reserved for
+// their Storyteller for a while, so that a lost connection is not a problem.
+const SESSION_GRACE = 30 * 60 * 1000; // 30 minutes
+const sessions = new Map(); // map of channel to {owner, hostSeen}
+
+function endSession(channel, reason) {
+  sessions.delete(channel);
+  (channels[channel] || []).forEach(ws => ws.close(1000, reason));
+}
+
+const api = createApi({
+  accounts,
+  isOriginAllowed,
+  trustProxy: process.env.TRUST_PROXY === "1",
+  onRevoked(username) {
+    sessions.forEach(({ owner }, channel) => {
+      if (owner === username) {
+        endSession(channel, "This session was ended by an admin.");
+      }
+    });
+  }
+});
+
+/**
+ * Check whether a new connection may use its channel.
+ * @returns {[number, string]|undefined} close code and reason if it may not
+ */
+function refuseConnection(ws, req) {
+  if (
+    !/^[0-9a-z]{1,10}$/.test(ws.channel) ||
+    !/^[0-9a-z]{1,30}$/.test(ws.playerId)
+  ) {
+    return [1000, "Invalid session name."];
+  }
+  const session = sessions.get(ws.channel);
+  if (ws.playerId !== "host") {
+    // the client keeps trying until the Storyteller is there
+    return session ? undefined : [4404, "Waiting for the Storyteller."];
+  }
+  const account = api.authenticate(req);
+  if (!account) return [4401, "Please log in to host a session."];
+  if (session && session.owner !== account.username) {
+    return [1000, "This session belongs to another Storyteller."];
+  }
+  sessions.set(ws.channel, { owner: account.username, hostSeen: Date.now() });
 }
 
 const wss = new WebSocket.Server({
@@ -151,6 +205,8 @@ wss.on("connection", function connection(ws, req) {
   const url = req.url.toLocaleLowerCase().split("/");
   ws.playerId = url.pop();
   ws.channel = url.pop();
+  const refusal = refuseConnection(ws, req);
+  if (refusal) return ws.close(...refusal);
   // check for another host on this channel
   if (
     ws.playerId === "host" &&
@@ -296,6 +352,17 @@ const interval = setInterval(function ping() {
     ws.pingStart = new Date().getTime();
     ws.ping(noop);
   });
+  // end sessions that have been without a Storyteller for too long
+  sessions.forEach((session, channel) => {
+    const isHosted = (channels[channel] || []).some(
+      ws => ws.playerId === "host" && ws.readyState === WebSocket.OPEN
+    );
+    if (isHosted) {
+      session.hostSeen = Date.now();
+    } else if (Date.now() - session.hostSeen > SESSION_GRACE) {
+      endSession(channel, "The Storyteller has left the session.");
+    }
+  });
   // clean up empty channels
   for (let channel in channels) {
     if (
@@ -343,6 +410,7 @@ server.on("request", (req, res) => {
     res.writeHead(400);
     return res.end();
   }
+  if (pathname.startsWith("/api/")) return api.handle(req, res, pathname);
   if (pathname === "/metrics") {
     res.setHeader("Content-Type", register.contentType);
     return register.metrics().then(out => res.end(out));
@@ -365,7 +433,14 @@ server.on("request", (req, res) => {
   });
 });
 
-server.listen(PORT, () => {
-  const isTLS = hasCertificate && !isDevelopment;
-  console.log(`server started on ${isTLS ? "https" : "http"} port ${PORT}`);
-});
+setupAdmin(accounts)
+  .then(() => {
+    server.listen(PORT, () => {
+      const isTLS = hasCertificate && !isDevelopment;
+      console.log(`server started on ${isTLS ? "https" : "http"} port ${PORT}`);
+    });
+  })
+  .catch(err => {
+    console.error(err.message);
+    process.exit(1);
+  });
