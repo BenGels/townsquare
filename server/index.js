@@ -411,7 +411,8 @@ server.on("request", (req, res) => {
     return res.end();
   }
   if (pathname.startsWith("/api/")) return api.handle(req, res, pathname);
-  if (pathname === "/metrics") {
+  // contains the names of running sessions, so it must not be public
+  if (pathname === "/metrics" && process.env.METRICS === "1") {
     res.setHeader("Content-Type", register.contentType);
     return register.metrics().then(out => res.end(out));
   }
@@ -445,7 +446,7 @@ wss.on("error", err => {
 
 setupAdmin(accounts)
   .then(() => {
-    server.listen(PORT, () => {
+    server.listen({ port: PORT, host: process.env.HOST }, () => {
       const isTLS = hasCertificate && !isDevelopment;
       console.log(`server started on ${isTLS ? "https" : "http"} port ${PORT}`);
     });

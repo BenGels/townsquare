@@ -45,6 +45,8 @@ others needs a certificate (`server/cert.pem` and `server/key.pem`) or a proxy t
 | Variable | Purpose |
 | --- | --- |
 | `PORT` | Server port, 8080 by default |
+| `HOST` | Address to listen on, e.g. `127.0.0.1` behind a proxy on the same machine. All addresses by default |
+| `METRICS` | Set to `1` to enable the statistics under `/metrics`. They contain the names of running sessions, so don't make them public |
 | `DATA_DIR` | Folder for the accounts, `server/data` by default |
 | `TRUST_PROXY` | Set to `1` behind a proxy that sets `X-Forwarded-For`, so that login limits apply per visitor |
 | `ICE_SERVERS` | JSON list of STUN/TURN servers. Uses a public Google STUN server by default. Some networks only work with a TURN server |
