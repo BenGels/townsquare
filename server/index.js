@@ -433,6 +433,16 @@ server.on("request", (req, res) => {
   });
 });
 
+// the WebSocket server passes on all errors of the HTTP server
+wss.on("error", err => {
+  console.error(
+    err.code === "EADDRINUSE"
+      ? `Port ${PORT} is already in use. Choose another one, e.g. PORT=8090 npm start`
+      : err
+  );
+  process.exit(1);
+});
+
 setupAdmin(accounts)
   .then(() => {
     server.listen(PORT, () => {
