@@ -57,7 +57,7 @@
     </div>
     <p v-if="voice.isVideoPaused">Your camera turns on again in the morning.</p>
     <p v-if="voice.self && voice.isNight" v-show="isOpen">
-      Night: cameras in the Town Square are off. Private talks are only possible
+      Night: cameras in the Town Square are off, the corners are closed. Private talks are only possible
       with the Storyteller and others can't see them.
     </p>
     <p class="error" v-if="voice.error">{{ voice.error }}</p>
@@ -99,10 +99,12 @@
         <h4>
           <font-awesome-icon :icon="room.isPrivate ? 'lock' : 'volume-up'" />
           <span>{{ room.name }}</span>
+          <small v-if="isClosed(room)">Closed at night</small>
           <button
             v-if="
               me &&
               me.room !== room.id &&
+              !isClosed(room) &&
               (!room.isPrivate || !session.isSpectator)
             "
             @click="send('move', { room: room.id })"
@@ -199,6 +201,10 @@ export default {
         this.session.isSpectator &&
         this.players.some(({ id }) => id === playerId)
       );
+    },
+    // the corners can't be entered at night
+    isClosed({ id, isPrivate }) {
+      return this.voice.isNight && !isPrivate && id !== "square";
     },
     nameOfUser(id) {
       const user = this.voice.users.find(({ user }) => user === id);

@@ -28,7 +28,7 @@ This is a modified version of [bra1n/townsquare](https://github.com/bra1n/townsq
 - Names in the **night order sheet** are buttons that ask this player for a private talk.
 - **Backspace** leaves a corner or a private talk and returns to the Town Square.
 - **At night** only the Storyteller can talk to players in private, at the request of either side. Private talks between
-  players end. Nobody else can see who the Storyteller is talking to, both still seem to be in the Town Square. All
+  players end and the corners are closed. Nobody else can see who the Storyteller is talking to, both still seem to be in the Town Square. All
   cameras there are turned off. In the morning, night talks end and every camera returns to its state of the day before.
 - **Call everyone back** (Storyteller only) shows a 10 second countdown and then moves everybody to the Town Square.
 

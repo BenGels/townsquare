@@ -32,8 +32,8 @@ module.exports = function createVoice({
   const members = (session, room) =>
     [...session.clients].filter(ws => ws.voice && ws.voice.room === room);
 
-  // At night only talks with the storyteller are private, and all cameras in
-  // the Town Square are off. This is checked after every change, so it does not
+  // At night everybody is in the Town Square with their camera off, except for
+  // private talks with the storyteller. This is checked after every change, so it does not
   // matter how somebody got there, e.g. because the storyteller left a talk.
   function enforceNight(session) {
     if (!session.isNight) return;
@@ -41,7 +41,7 @@ module.exports = function createVoice({
     session.clients.forEach(ws => {
       if (!ws.voice) return;
       const { room } = ws.voice;
-      if (!isPublic(room) && !members(session, room).some(isHost)) {
+      if (isPublic(room) || !members(session, room).some(isHost)) {
         moveTo(ws, SQUARE);
       }
       if (ws.voice.room === SQUARE) ws.voice.video = false;
@@ -139,6 +139,8 @@ module.exports = function createVoice({
         isPublic(room) ||
         (ws.playerId === "host" && members(session, room).length > 0);
       if (!isAllowed) return;
+      // the corners are closed at night
+      if (session.isNight && isPublic(room) && room !== SQUARE) return;
       removeInvites(session, ({ from }) => from === ws);
       moveTo(ws, room);
     },

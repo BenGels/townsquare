@@ -2,7 +2,7 @@
 
 ### Version 2.17.0
 - new design with its own colors, background and logo, cameras of players in the Town Square are shown next to their seats, also while talking elsewhere
-- at night, private talks are only possible with the Storyteller and hidden from everybody else, and cameras in the Town Square are off
+- at night, private talks are only possible with the Storyteller and hidden from everybody else, the corners are closed and cameras in the Town Square are off
 - edition, number of players and teams moved from the middle to the lower right corner
 - players can be asked for a private talk from the night order sheet
 - soft sound when somebody asks for a private talk

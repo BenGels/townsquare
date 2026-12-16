@@ -153,11 +153,10 @@ test("cameras in the Town Square are off at night", () => {
   clients.forEach(camera);
   voice.handle(b, { action: "move", room: "north" });
   voice.handle(host, { action: "night", isNight: true });
-  assert.deepEqual(clients.map(ws => ws.voice.video), [false, false, true]);
+  assert.deepEqual(clients.map(ws => ws.voice.video), [false, false, false]);
+  assert.equal(b.voice.room, "square");
   camera(a);
   assert.equal(a.voice.video, false);
-  voice.handle(b, { action: "move", room: "square" });
-  assert.equal(b.voice.video, false);
   talk(a, host);
   camera(a);
   assert.equal(a.voice.video, true);
@@ -198,4 +197,20 @@ test("nobody can see who talks to the storyteller at night", () => {
     assert.ok(users.every(user => user.room === "square"))
   );
   assert.equal(a.voice.room, "square");
+});
+
+test("the corners are closed at night", () => {
+  const { voice, clients } = setup("host", "a", "b");
+  const [host, a, b] = clients;
+  voice.handle(host, { action: "move", room: "north" });
+  voice.handle(a, { action: "move", room: "north" });
+  voice.handle(host, { action: "night", isNight: true });
+  clients.forEach(ws => assert.equal(ws.voice.room, "square"));
+  const { peer } = b.voice;
+  clients.forEach(ws => voice.handle(ws, { action: "move", room: "east" }));
+  clients.forEach(ws => assert.equal(ws.voice.room, "square"));
+  assert.equal(b.voice.peer, peer); // connections are not interrupted
+  voice.handle(host, { action: "night", isNight: false });
+  voice.handle(a, { action: "move", room: "east" });
+  assert.equal(a.voice.room, "east");
 });
