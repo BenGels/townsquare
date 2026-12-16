@@ -1,4 +1,10 @@
-const MAX_VIDEO_BITRATE = 150 * 1000; // per connection
+// Every picture is sent to each person separately, so only small groups outside
+// of the Town Square, where cameras are shown large, get the full resolution.
+const VIDEO_QUALITY = {
+  low: { maxBitrate: 150 * 1000, scaleResolutionDownBy: 2 },
+  high: { maxBitrate: 600 * 1000, scaleResolutionDownBy: 1 },
+};
+const MAX_HIGH_QUALITY_PEERS = 4;
 
 const CONSTRAINTS = {
   audio: {
@@ -6,7 +12,7 @@ const CONSTRAINTS = {
     noiseSuppression: true,
     autoGainControl: true,
   },
-  video: { width: { ideal: 320 }, height: { ideal: 240 }, frameRate: 15 },
+  video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: 15 },
 };
 
 /** Open a microphone or camera, returns a stream with a single track. */
@@ -240,6 +246,7 @@ export default class VoiceClient {
     const ownPeer = me ? me.peer : "";
     if (ownPeer !== this._ownPeer) this._closePeers();
     this._ownPeer = ownPeer;
+    this._room = me ? me.room : "";
     const others = me
       ? users.filter(({ room, user }) => room === me.room && user !== self)
       : [];
@@ -248,6 +255,10 @@ export default class VoiceClient {
     });
     others.forEach(({ peer }) => {
       if (!this._peers.has(peer)) this._openPeer(peer);
+    });
+    // the size of the group may have changed
+    this._peers.forEach(({ pc }) => {
+      if (pc.connectionState === "connected") this._setQuality(pc);
     });
   }
 
@@ -267,7 +278,7 @@ export default class VoiceClient {
       if (candidate) this._signal(peer, connection, { candidate });
     };
     pc.onconnectionstatechange = () => {
-      if (pc.connectionState === "connected") this._limitBitrate(pc);
+      if (pc.connectionState === "connected") this._setQuality(pc);
       if (pc.connectionState !== "failed") return;
       if (isOfferer) this._offer(peer, connection, true);
       else this._signal(peer, connection, { restart: true });
@@ -328,13 +339,17 @@ export default class VoiceClient {
     });
   }
 
-  _limitBitrate(pc) {
+  _setQuality(pc) {
+    const isHigh =
+      this._room !== "square" && this._peers.size <= MAX_HIGH_QUALITY_PEERS;
+    const quality = VIDEO_QUALITY[isHigh ? "high" : "low"];
     pc.getTransceivers()
       .filter(({ receiver }) => receiver.track.kind === "video")
       .forEach(({ sender }) => {
         const parameters = sender.getParameters();
         if (!parameters.encodings || !parameters.encodings.length) return;
-        parameters.encodings[0].maxBitrate = MAX_VIDEO_BITRATE;
+        if (parameters.encodings[0].maxBitrate === quality.maxBitrate) return;
+        Object.assign(parameters.encodings[0], quality);
         sender.setParameters(parameters).catch(() => {});
       });
   }

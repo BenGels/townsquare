@@ -283,11 +283,16 @@ export default {
   z-index: 21;
 }
 
+// cameras are outside of the names, so they can use the whole height
+#stage.cameras .ring {
+  inset: 4px;
+}
+
 .circle {
   padding: 0;
   flex-shrink: 0;
-  width: calc(100cqmin - 2 * var(--camera));
-  height: calc(100cqmin - 2 * var(--camera));
+  width: calc(100cqmin - 2 * var(--camera) - var(--camera-gap));
+  height: calc(100cqmin - 2 * var(--camera) - var(--camera-gap));
   list-style: none;
   margin: 0;
 

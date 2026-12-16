@@ -16,6 +16,21 @@ const initialState = () => ({
   videoDevice: localStorage.getItem("videoDevice") || "",
 });
 
+const getters = {
+  // own entry in the list of users, undefined while not connected to voice
+  me: ({ users, self }) => users.find(({ user }) => user === self),
+  // everybody in the same room, including ourselves
+  roomMates: ({ users }, { me }) =>
+    me ? users.filter(({ room }) => room === me.room) : [],
+  nameOf:
+    (state, getters, { players }) =>
+    ({ playerId }) => {
+      if (playerId === "host") return "Storyteller";
+      const player = players.players.find(({ id }) => id === playerId);
+      return player ? player.name : "Guest";
+    },
+};
+
 const mutations = {
   // request something from the voice client, handled in the socket plugin
   command() {},
@@ -30,5 +45,6 @@ const mutations = {
 export default {
   namespaced: true,
   state: initialState,
+  getters,
   mutations,
 };

@@ -29,7 +29,7 @@
       </span>
       <Menu ref="menu"></Menu>
     </header>
-    <main id="stage" :class="{ cameras: hasCameras }">
+    <main id="stage" :class="{ cameras: hasCameras, crowded: players.length > 15 }">
       <div class="backdrop"></div>
       <transition name="blur">
         <Intro
@@ -44,6 +44,7 @@
       <TownSquare></TownSquare>
     </main>
     <Voice></Voice>
+    <Conversation></Conversation>
     <EditionModal />
     <FabledModal />
     <RolesModal />
@@ -62,7 +63,7 @@
 </template>
 
 <script>
-import { mapState } from "vuex";
+import { mapGetters, mapState } from "vuex";
 import { version } from "../package.json";
 import TownSquare from "./components/TownSquare";
 import TownInfo from "./components/TownInfo";
@@ -72,6 +73,7 @@ import EditionModal from "./components/modals/EditionModal";
 import Intro from "./components/Intro";
 import ReferenceModal from "./components/modals/ReferenceModal";
 import Vote from "./components/Vote";
+import Conversation from "./components/Conversation";
 import Voice from "./components/Voice";
 import Gradients from "./components/Gradients";
 import NightOrderModal from "./components/modals/NightOrderModal";
@@ -90,6 +92,7 @@ export default {
     FabledModal,
     NightOrderModal,
     Vote,
+    Conversation,
     Voice,
     ReferenceModal,
     Intro,
@@ -101,20 +104,16 @@ export default {
     Gradients
   },
   computed: {
-    ...mapState(["grimoire", "session", "voice"]),
+    ...mapState(["grimoire", "session"]),
     // whether the camera of a seated player can be seen from our voice room
     hasCameras() {
-      const { users, self } = this.voice;
-      const me = users.find(({ user }) => user === self);
-      if (!me) return false;
-      return users.some(
-        ({ room, video, playerId }) =>
-          video &&
-          room === me.room &&
-          this.players.some(({ id }) => id === playerId)
+      return this.roomMates.some(
+        ({ video, playerId }) =>
+          video && this.players.some(({ id }) => id === playerId)
       );
     },
-    ...mapState("players", ["players"])
+    ...mapState("players", ["players"]),
+    ...mapGetters("voice", ["roomMates"])
   },
   created() {
     this.$store.dispatch("account/load");
@@ -298,10 +297,15 @@ textarea {
 /* Playing area */
 #stage {
   --camera: 0px;
+  --camera-gap: 0px;
   --seat-scale: 1;
   &.cameras {
-    --camera: 12cqmin;
-    --seat-scale: 0.85;
+    --camera: 15.5cqmin;
+    --camera-gap: 20px;
+    --seat-scale: 0.8;
+  }
+  &.cameras.crowded {
+    --camera: 13cqmin;
   }
   position: absolute;
   inset: var(--bar) var(--side) 0 0;
@@ -433,6 +437,12 @@ video#background {
   :root {
     --side: 0px;
     --bar: 50px;
+  }
+}
+
+@media (max-width: 600px) {
+  #bar > strong {
+    display: none;
   }
 }
 

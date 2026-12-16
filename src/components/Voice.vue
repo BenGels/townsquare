@@ -124,7 +124,7 @@
 </template>
 
 <script>
-import { mapState } from "vuex";
+import { mapGetters, mapState } from "vuex";
 import VoiceStream from "./VoiceStream";
 
 export default {
@@ -132,12 +132,7 @@ export default {
   computed: {
     ...mapState(["session", "voice"]),
     ...mapState("players", ["players"]),
-    me() {
-      return this.voice.users.find(({ user }) => user === this.voice.self);
-    },
-    roomMates() {
-      return this.voice.users.filter(({ room }) => room === this.me.room);
-    },
+    ...mapGetters("voice", ["me", "roomMates", "nameOf"]),
     rooms() {
       const { rooms, users } = this.voice;
       const usersIn = (id) => users.filter(({ room }) => room === id);
@@ -173,11 +168,6 @@ export default {
   methods: {
     send(action, params) {
       this.$store.commit("voice/command", { action, ...params });
-    },
-    nameOf({ playerId }) {
-      if (playerId === "host") return "Storyteller";
-      const player = this.players.find(({ id }) => id === playerId);
-      return player ? player.name : "Guest";
     },
     // players see each other at their seats, so only the sound is needed here
     isSeated({ playerId }) {
