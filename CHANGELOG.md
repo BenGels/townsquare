@@ -1,7 +1,7 @@
 # Release Notes
 
 ### Version 2.17.0
-- new design with its own colors, background and logo, cameras are shown next to the seats
+- new design with its own colors, background and logo, cameras of players in the Town Square are shown next to their seats, also while talking elsewhere
 - soft sound when somebody asks for a private talk
 - large cameras while talking outside of the Town Square, a click moves them to the header
 - added voice and video chat with public rooms and private talks by invitation

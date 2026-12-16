@@ -55,7 +55,7 @@ test("invitations are personal and expire", async () => {
   assert.equal(b.voice.room, "square");
 });
 
-test("signaling stays within a room", () => {
+test("signaling stays within a room or involves the Town Square", () => {
   const { voice, clients, talk } = setup("a", "b", "c");
   const [a, b, c] = clients;
   const signal = (from, to, peer = from.voice.peer) =>
@@ -65,6 +65,7 @@ test("signaling stays within a room", () => {
   signal(c, a.voice.peer);
   assert.equal(received(a), 1);
   talk(a, b);
+  voice.handle(c, { action: "move", room: "north" });
   signal(c, a.voice.peer);
   signal(c, oldPeer);
   signal(a, b.voice.peer, oldPeer);
@@ -72,6 +73,9 @@ test("signaling stays within a room", () => {
   assert.equal(received(b), 0);
   signal(a, b.voice.peer);
   assert.equal(received(b), 1);
+  voice.handle(c, { action: "move", room: "square" });
+  signal(c, a.voice.peer);
+  assert.equal(received(a), 2);
 });
 
 test("only the storyteller recalls everybody after the countdown", async () => {

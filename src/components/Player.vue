@@ -236,11 +236,12 @@ export default {
     index: function() {
       return this.players.indexOf(this.player);
     },
-    // sound is played by the voice panel, this is only the picture
+    // only the picture, and only of players who are in the Town Square
     stream: function() {
       const { users, streams, self, localStream } = this.voice;
       const user = users.find(({ playerId }) => playerId === this.player.id);
       if (!this.player.id || !user || !user.video) return null;
+      if (user.room !== "square") return null;
       return user.user === self ? localStream : streams[user.peer];
     },
     voteLocked: function() {

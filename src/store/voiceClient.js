@@ -6,6 +6,25 @@ const VIDEO_QUALITY = {
 };
 const MAX_HIGH_QUALITY_PEERS = 4;
 
+const SQUARE = "square";
+// What we exchange with somebody, depending on the rooms. Cameras in the Town
+// Square can be seen from everywhere, but nothing ever leaves another room.
+const TALK = "talk"; // same room: sound and picture in both directions
+const SHOW = "show"; // we are in the Town Square: only send our picture
+const WATCH = "watch"; // they are in the Town Square: only receive theirs
+
+const DIRECTIONS = {
+  [TALK]: "sendrecv",
+  [SHOW]: "sendonly",
+  [WATCH]: "recvonly",
+};
+
+function getMode(ownRoom, room) {
+  if (room === ownRoom) return TALK;
+  if (ownRoom === SQUARE) return SHOW;
+  return room === SQUARE ? WATCH : null;
+}
+
 const CONSTRAINTS = {
   audio: {
     echoCancellation: true,
@@ -49,7 +68,7 @@ export function describeMediaError(kind, { name }) {
 
 /**
  * Voice and video chat. The server decides who is in which room, this class
- * opens a direct WebRTC connection to everybody in the same room as ourselves.
+ * opens direct WebRTC connections to everybody we can hear or see.
  */
 export default class VoiceClient {
   constructor(store, send) {
@@ -224,14 +243,19 @@ export default class VoiceClient {
   }
 
   _replaceTrack(kind, track) {
-    this._peers.forEach(({ pc }) => {
+    this._peers.forEach(({ pc, mode }) => {
+      if (!this._canSend(mode, kind)) return;
       pc.getTransceivers()
         .filter(({ receiver }) => receiver.track.kind === kind)
         .forEach(({ sender }) => sender.replaceTrack(track).catch(() => {}));
     });
   }
 
-  /** Apply a new state from the server and connect to everybody in our room. */
+  _canSend(mode, kind) {
+    return mode === TALK || (mode === SHOW && kind === "video");
+  }
+
+  /** Apply a new state from the server and connect to everybody around us. */
   handleState({ self, users, recallIn, iceServers, ...state }) {
     // a state from before our own "leave" arrived at the server
     if (!this._wantsVoice) self = "";
@@ -248,25 +272,31 @@ export default class VoiceClient {
     this._ownPeer = ownPeer;
     this._room = me ? me.room : "";
     const others = me
-      ? users.filter(({ room, user }) => room === me.room && user !== self)
+      ? users
+          .filter(({ user }) => user !== self)
+          .map(({ peer, room }) => ({ peer, mode: getMode(me.room, room) }))
+          .filter(({ mode }) => mode)
       : [];
     this._peers.forEach((connection, peer) => {
       if (!others.some((other) => other.peer === peer)) this._closePeer(peer);
     });
-    others.forEach(({ peer }) => {
-      if (!this._peers.has(peer)) this._openPeer(peer);
+    // a move always changes the peer ID, so the mode of a connection is fixed
+    others.forEach(({ peer, mode }) => {
+      if (!this._peers.has(peer)) this._openPeer(peer, mode);
     });
     // the size of the group may have changed
-    this._peers.forEach(({ pc }) => {
-      if (pc.connectionState === "connected") this._setQuality(pc);
+    this._peers.forEach((connection) => {
+      if (connection.pc.connectionState === "connected") {
+        this._setQuality(connection);
+      }
     });
   }
 
-  _openPeer(peer) {
+  _openPeer(peer, mode) {
     const pc = new RTCPeerConnection({ iceServers: this._iceServers });
     // exactly one side of each pair creates offers, so they never collide
     const isOfferer = this._ownPeer < peer;
-    const connection = { pc, queue: Promise.resolve() };
+    const connection = { pc, mode, queue: Promise.resolve() };
     this._peers.set(peer, connection);
     const stream = new MediaStream();
     pc.ontrack = ({ track }) => {
@@ -278,7 +308,7 @@ export default class VoiceClient {
       if (candidate) this._signal(peer, connection, { candidate });
     };
     pc.onconnectionstatechange = () => {
-      if (pc.connectionState === "connected") this._setQuality(pc);
+      if (pc.connectionState === "connected") this._setQuality(connection);
       if (pc.connectionState !== "failed") return;
       if (isOfferer) this._offer(peer, connection, true);
       else this._signal(peer, connection, { restart: true });
@@ -286,12 +316,13 @@ export default class VoiceClient {
     if (isOfferer) {
       // Both tracks are negotiated once. Muting or switching the camera later
       // only replaces the track and needs no further negotiation.
-      [
-        ["audio", this._audioTrack],
-        ["video", this._videoTrack],
-      ].forEach(([kind, track]) =>
-        pc.addTransceiver(track || kind, { direction: "sendrecv" }),
-      );
+      if (mode === TALK) {
+        pc.addTransceiver(this._audioTrack || "audio", {
+          direction: "sendrecv",
+        });
+      }
+      const video = this._canSend(mode, "video") && this._videoTrack;
+      pc.addTransceiver(video || "video", { direction: DIRECTIONS[mode] });
       this._offer(peer, connection);
     }
   }
@@ -328,10 +359,15 @@ export default class VoiceClient {
       await pc.setRemoteDescription(data.description);
       if (data.description.type !== "offer") return;
       for (const transceiver of pc.getTransceivers()) {
-        const isAudio = transceiver.receiver.track.kind === "audio";
-        transceiver.direction = "sendrecv";
+        const { kind } = transceiver.receiver.track;
+        // never exchange sound between rooms, whatever the other side offers
+        const isAllowed = connection.mode === TALK || kind === "video";
+        transceiver.direction = isAllowed
+          ? DIRECTIONS[connection.mode]
+          : "inactive";
+        if (!this._canSend(connection.mode, kind)) continue;
         await transceiver.sender.replaceTrack(
-          isAudio ? this._audioTrack : this._videoTrack,
+          kind === "audio" ? this._audioTrack : this._videoTrack,
         );
       }
       await pc.setLocalDescription(await pc.createAnswer());
@@ -339,9 +375,13 @@ export default class VoiceClient {
     });
   }
 
-  _setQuality(pc) {
+  _setQuality({ pc, mode }) {
+    const modes = [...this._peers.values()].map((peer) => peer.mode);
+    const talking = modes.filter((m) => m === TALK).length;
     const isHigh =
-      this._room !== "square" && this._peers.size <= MAX_HIGH_QUALITY_PEERS;
+      mode === TALK &&
+      this._room !== SQUARE &&
+      talking <= MAX_HIGH_QUALITY_PEERS;
     const quality = VIDEO_QUALITY[isHigh ? "high" : "low"];
     pc.getTransceivers()
       .filter(({ receiver }) => receiver.track.kind === "video")

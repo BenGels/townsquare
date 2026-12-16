@@ -63,7 +63,7 @@
 </template>
 
 <script>
-import { mapGetters, mapState } from "vuex";
+import { mapState } from "vuex";
 import { version } from "../package.json";
 import TownSquare from "./components/TownSquare";
 import TownInfo from "./components/TownInfo";
@@ -104,16 +104,20 @@ export default {
     Gradients
   },
   computed: {
-    ...mapState(["grimoire", "session"]),
-    // whether the camera of a seated player can be seen from our voice room
+    ...mapState(["grimoire", "session", "voice"]),
+    // whether the camera of a seated player is shown in the circle
     hasCameras() {
-      return this.roomMates.some(
-        ({ video, playerId }) =>
-          video && this.players.some(({ id }) => id === playerId)
+      return (
+        !!this.voice.self &&
+        this.voice.users.some(
+          ({ room, video, playerId }) =>
+            video &&
+            room === "square" &&
+            this.players.some(({ id }) => id === playerId)
+        )
       );
     },
-    ...mapState("players", ["players"]),
-    ...mapGetters("voice", ["roomMates"])
+    ...mapState("players", ["players"])
   },
   created() {
     this.$store.dispatch("account/load");

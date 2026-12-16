@@ -182,13 +182,16 @@ module.exports = function createVoice({
       const { action } = params;
       if (!ws.voice && !withoutVoice.includes(action)) return;
       if (action === "signal") {
-        // both sides need to be in the same room right now
+        // Both sides need to be in the same room right now, or one of them in
+        // the Town Square, which can be seen (but not heard) from everywhere.
         const { to, from, data } = params;
         if (from !== ws.voice.peer) return;
-        const target = members(session, ws.voice.room).find(
-          client => client !== ws && client.voice.peer === to
+        const target = [...session.clients].find(
+          client => client !== ws && client.voice && client.voice.peer === to
         );
-        if (target) send(target, "voiceSignal", { from, data });
+        if (!target) return;
+        const rooms = [ws.voice.room, target.voice.room];
+        if (rooms[0] === rooms[1] || rooms.includes(SQUARE)) send(target, "voiceSignal", { from, data });
         return;
       }
       if (!Object.prototype.hasOwnProperty.call(actions, action)) return;
