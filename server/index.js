@@ -1,7 +1,10 @@
 const fs = require("fs");
+const http = require("http");
 const https = require("https");
+const path = require("path");
 const WebSocket = require("ws");
 const client = require("prom-client");
+const createVoice = require("./voice");
 
 // Create a Registry which registers the metrics
 const register = new client.Registry();
@@ -12,22 +15,61 @@ register.setDefaultLabels({
 
 const PING_INTERVAL = 30000; // 30 seconds
 
-const options = {};
+const isDevelopment = process.env.NODE_ENV === "development";
+const PORT = process.env.PORT || (isDevelopment ? 8081 : 8080);
+const DIST = path.join(__dirname, "..", "dist");
 
-if (process.env.NODE_ENV !== "development") {
-  options.cert = fs.readFileSync("cert.pem");
-  options.key = fs.readFileSync("key.pem");
+// use TLS if there is a certificate, otherwise expect a TLS proxy or localhost
+const certFile = path.join(__dirname, "cert.pem");
+const keyFile = path.join(__dirname, "key.pem");
+const hasCertificate = fs.existsSync(certFile) && fs.existsSync(keyFile);
+const server =
+  hasCertificate && !isDevelopment
+    ? https.createServer({
+        cert: fs.readFileSync(certFile),
+        key: fs.readFileSync(keyFile)
+      })
+    : http.createServer();
+
+// additional page origins, e.g. ALLOWED_ORIGINS=https://town.example.com
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || "")
+  .split(",")
+  .map(origin => origin.trim())
+  .filter(Boolean);
+
+function isOriginAllowed({ origin, req }) {
+  try {
+    const { host, hostname } = new URL(origin);
+    return (
+      host === req.headers.host ||
+      hostname === "localhost" ||
+      allowedOrigins.includes(origin)
+    );
+  } catch (e) {
+    return false;
+  }
 }
 
-const server = https.createServer(options);
 const wss = new WebSocket.Server({
-  ...(process.env.NODE_ENV === "development" ? { port: 8081 } : { server }),
-  verifyClient: info =>
-    info.origin &&
-    !!info.origin.match(
-      /^https?:\/\/([^.]+\.github\.io|localhost|clocktower\.online|eddbra1nprivatetownsquare\.xyz)/i
-    )
+  server,
+  maxPayload: 1024 * 1024,
+  verifyClient: isOriginAllowed
 });
+
+const voice = createVoice({
+  send(ws, command, params) {
+    if (ws.readyState !== WebSocket.OPEN) return;
+    ws.send(JSON.stringify([command, params]));
+    metrics.messages_outgoing.inc();
+  },
+  iceServers: process.env.ICE_SERVERS
+    ? JSON.parse(process.env.ICE_SERVERS)
+    : [{ urls: "stun:stun.l.google.com:19302" }]
+});
+
+// voice commands may only ever be created by the server itself
+const isVoiceCommand = message =>
+  Array.isArray(message) && /^voice/i.test(String(message[0]));
 
 function noop() {}
 
@@ -35,6 +77,7 @@ function noop() {}
 function heartbeat() {
   this.latency = Math.round((new Date().getTime() - this.pingStart) / 2);
   this.counter = 0;
+  this.voiceCounter = 0;
   this.isAlive = true;
 }
 
@@ -127,6 +170,7 @@ wss.on("connection", function connection(ws, req) {
   ws.isAlive = true;
   ws.pingStart = new Date().getTime();
   ws.counter = 0;
+  ws.voiceCounter = 0;
   // add channel to list
   if (!channels[ws.channel]) {
     channels[ws.channel] = [];
@@ -135,9 +179,28 @@ wss.on("connection", function connection(ws, req) {
   // start ping pong
   ws.ping(noop);
   ws.on("pong", heartbeat);
+  // set up voice chat
+  voice.connect(ws);
+  ws.on("close", () => voice.disconnect(ws));
   // handle message
   ws.on("message", function incoming(data) {
     metrics.messages_incoming.inc();
+    // voice messages are never logged and have their own limit, because
+    // connecting to a full Town Square takes a burst of signaling messages
+    if (typeof data === "string" && data.startsWith('["voice",')) {
+      ws.voiceCounter++;
+      if (ws.voiceCounter > (100 * PING_INTERVAL) / 1000) {
+        ws.close(1000, "Too many voice messages, please reload the page.");
+        metrics.connection_terminated_spam.inc();
+        return;
+      }
+      try {
+        voice.handle(ws, JSON.parse(data)[1]);
+      } catch (e) {
+        console.log("error handling voice message", e.message);
+      }
+      return;
+    }
     // check rate limit (max 5msg/second)
     ws.counter++;
     if (ws.counter > (5 * PING_INTERVAL) / 1000) {
@@ -185,7 +248,8 @@ wss.on("connection", function connection(ws, req) {
             if (
               client !== ws &&
               client.readyState === WebSocket.OPEN &&
-              dataToPlayer[client.playerId]
+              dataToPlayer[client.playerId] &&
+              !isVoiceCommand(dataToPlayer[client.playerId])
             ) {
               client.send(JSON.stringify(dataToPlayer[client.playerId]));
               metrics.messages_outgoing.inc();
@@ -197,6 +261,11 @@ wss.on("connection", function connection(ws, req) {
         break;
       default:
         // all other messages
+        try {
+          if (isVoiceCommand(JSON.parse(data))) return;
+        } catch (e) {
+          return;
+        }
         console.log(
           new Date(),
           wss.clients.size,
@@ -249,12 +318,54 @@ wss.on("close", function close() {
   clearInterval(interval);
 });
 
-// prod mode with stats API
-if (process.env.NODE_ENV !== "development") {
-  console.log("server starting");
-  server.listen(8080);
-  server.on("request", (req, res) => {
+const contentTypes = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".svg": "image/svg+xml",
+  ".ico": "image/x-icon",
+  ".mp3": "audio/mpeg",
+  ".webp": "image/webp",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+  ".ttf": "font/ttf"
+};
+
+// serve the built page (npm run build) and the stats API
+server.on("request", (req, res) => {
+  let pathname;
+  try {
+    pathname = decodeURIComponent(req.url.split("?")[0]);
+  } catch (e) {
+    res.writeHead(400);
+    return res.end();
+  }
+  if (pathname === "/metrics") {
     res.setHeader("Content-Type", register.contentType);
-    register.metrics().then(out => res.end(out));
+    return register.metrics().then(out => res.end(out));
+  }
+  const file = path.join(DIST, pathname === "/" ? "index.html" : pathname);
+  if (!file.startsWith(DIST + path.sep) || file.includes("\0")) {
+    res.writeHead(404);
+    return res.end();
+  }
+  fs.readFile(file, (err, content) => {
+    if (err) {
+      res.writeHead(404);
+      return res.end("Not found. Did you run `npm run build`?");
+    }
+    res.setHeader(
+      "Content-Type",
+      contentTypes[path.extname(file)] || "application/octet-stream"
+    );
+    res.end(content);
   });
-}
+});
+
+server.listen(PORT, () => {
+  const isTLS = hasCertificate && !isDevelopment;
+  console.log(`server started on ${isTLS ? "https" : "http"} port ${PORT}`);
+});

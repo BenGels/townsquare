@@ -1,7 +1,11 @@
+import VoiceClient from "./voiceClient";
+
 class LiveSession {
   constructor(store) {
-    this._wss = "wss://live.clocktower.online:8080/";
-    // this._wss = "ws://localhost:8081/"; // uncomment if using local server with NODE_ENV=development
+    // by default, the live session server also serves this page
+    this._wss =
+      process.env.VUE_APP_LIVE_URL ||
+      window.location.origin.replace(/^http/, "ws") + "/";
     this._socket = null;
     this._isSpectator = true;
     this._gamestate = [];
@@ -11,6 +15,7 @@ class LiveSession {
     this._reconnectTimer = null;
     this._players = {}; // map of players connected to a session
     this._pings = {}; // map of player IDs to ping
+    this.voice = new VoiceClient(store, this._send.bind(this));
     // reconnect to previous session
     if (this._store.state.session.sessionId) {
       this.connect(this._store.state.session.sessionId);
@@ -37,6 +42,7 @@ class LiveSession {
       clearInterval(this._pingTimer);
       this._pingTimer = null;
       if (err.code !== 1000) {
+        this.voice.onInterrupted();
         // connection interrupted, reconnect after 3 seconds
         this._store.commit("session/setReconnecting", true);
         this._reconnectTimer = setTimeout(
@@ -44,6 +50,7 @@ class LiveSession {
           3 * 1000
         );
       } else {
+        this.voice.reset();
         this._store.commit("session/setSessionId", "");
         if (err.reason) alert(err.reason);
       }
@@ -93,6 +100,7 @@ class LiveSession {
       this.sendGamestate();
     }
     this._ping();
+    this.voice.onOpen();
   }
 
   /**
@@ -205,6 +213,12 @@ class LiveSession {
       case "pronouns":
         this._updatePlayerPronouns(params);
         break;
+      case "voiceState":
+        this.voice.handleState(params);
+        break;
+      case "voiceSignal":
+        this.voice.handleSignal(params);
+        break;
     }
   }
 
@@ -242,6 +256,7 @@ class LiveSession {
       if (this._isSpectator) {
         this._sendDirect("host", "bye", this._store.state.session.playerId);
       }
+      this.voice.reset();
       this._socket.close(1000);
       this._socket = null;
     }
@@ -850,6 +865,9 @@ export default store => {
           window.location.hash = "";
           session.disconnect();
         }
+        break;
+      case "voice/command":
+        session.voice.command(payload);
         break;
       case "session/claimSeat":
         session.claimSeat(payload);

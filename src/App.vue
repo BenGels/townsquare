@@ -27,6 +27,7 @@
       <Vote v-if="session.nomination"></Vote>
     </transition>
     <TownSquare></TownSquare>
+    <Voice v-if="session.sessionId"></Voice>
     <Menu ref="menu"></Menu>
     <EditionModal />
     <FabledModal />
@@ -51,6 +52,7 @@ import EditionModal from "./components/modals/EditionModal";
 import Intro from "./components/Intro";
 import ReferenceModal from "./components/modals/ReferenceModal";
 import Vote from "./components/Vote";
+import Voice from "./components/Voice";
 import Gradients from "./components/Gradients";
 import NightOrderModal from "./components/modals/NightOrderModal";
 import FabledModal from "@/components/modals/FabledModal";
@@ -64,6 +66,7 @@ export default {
     FabledModal,
     NightOrderModal,
     Vote,
+    Voice,
     ReferenceModal,
     Intro,
     TownInfo,

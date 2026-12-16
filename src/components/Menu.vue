@@ -215,11 +215,11 @@
             </em>
           </li>
           <li>
-            <a href="https://github.com/bra1n/townsquare" target="_blank">
+            <a href="https://github.com/BenGels/townsquare" target="_blank">
               Source code
             </a>
             <em>
-              <a href="https://github.com/bra1n/townsquare" target="_blank">
+              <a href="https://github.com/BenGels/townsquare" target="_blank">
                 <font-awesome-icon :icon="['fab', 'github']" />
               </a>
             </em>
@@ -254,7 +254,10 @@ export default {
       if (this.session.sessionId) return;
       const sessionId = prompt(
         "Enter a channel number / name for your session",
-        Math.round(Math.random() * 10000)
+        // hard to guess, because everybody with the name can join the voice chat
+        Array.from(crypto.getRandomValues(new Uint8Array(10)), n =>
+          (n % 36).toString(36)
+        ).join("")
       );
       if (sessionId) {
         this.$store.commit("session/clearVoteHistory");

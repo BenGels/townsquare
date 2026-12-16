@@ -17,6 +17,38 @@ If you want to learn more about how to use the app as a player, [JayBotC](https:
 ### How to play a game
 [![How to play a game](https://img.youtube.com/vi/VCpFnJFiCbk/0.jpg)](https://www.youtube.com/watch?v=VCpFnJFiCbk)
 
+## Voice and video (this fork)
+
+This is a modified version of [bra1n/townsquare](https://github.com/bra1n/townsquare) with built-in voice and video chat.
+
+- Everybody starts in the Town Square and can enter the public corners freely.
+- **Whisper** asks another player for a private talk. Others can see who is talking, but only enter by invitation.
+  The Storyteller can enter any private talk and is always visible there.
+- **Call everyone back** (Storyteller only) shows a 10 second countdown and then moves everybody to the Town Square.
+
+Audio and video are sent directly between the players in a room (WebRTC), so they can see each other's IP address.
+Every open camera is sent to each person in the room, which needs more upload bandwidth the more people join.
+
+### Run it
+
+```shell
+npm ci
+npm run build
+npm start
+```
+
+Open `http://localhost:8080`. Browsers only allow microphone and camera on `localhost` or with HTTPS, so playing with
+others needs a certificate (`server/cert.pem` and `server/key.pem`) or a proxy that adds HTTPS and forwards WebSockets.
+
+| Variable | Purpose |
+| --- | --- |
+| `PORT` | Server port, 8080 by default |
+| `ICE_SERVERS` | JSON list of STUN/TURN servers. Uses a public Google STUN server by default. Some networks only work with a TURN server |
+| `ALLOWED_ORIGINS` | Comma separated list of pages on other domains that may connect |
+| `VUE_APP_LIVE_URL` | Build time: address of the live session server, if it is not the one serving the page |
+
+For development, run `NODE_ENV=development npm start` and `npm run serve`.
+
 ## Features
 
 - Public Town Square and Storyteller Grimoire (toggle with **shortcut \[G\]**)

@@ -1,5 +1,13 @@
 # Release Notes
 
+### Version 2.17.0
+- added voice and video chat with public rooms and private talks by invitation
+- added a 10 second countdown for the Storyteller that returns everybody to the Town Square
+- live session server now also serves the page and can run behind a TLS proxy
+- new sessions get a name that is hard to guess
+
+---
+
 ### Version 2.16.2
 - fixed custom script format to support new script tool JSON
 - updated packages to be compatible with Node >= 18 again
