@@ -2,6 +2,7 @@
 
 ### Version 2.17.0
 - added voice and video chat with public rooms and private talks by invitation
+- camera and microphone can be selected and tested before joining
 - only approved accounts can host sessions, new accounts are approved by an admin
 - added a 10 second countdown for the Storyteller that returns everybody to the Town Square
 - live session server now also serves the page and can run behind a TLS proxy

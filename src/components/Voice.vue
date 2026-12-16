@@ -16,7 +16,13 @@
       </div>
     </div>
 
-    <div class="buttons" v-if="!voice.self">
+    <div class="buttons">
+      <button @click="$store.commit('openModal', 'devices')">
+        <font-awesome-icon icon="cog" /> Camera &amp; microphone
+      </button>
+    </div>
+    <p v-if="!session.sessionId">Host or join a session to talk.</p>
+    <div class="buttons" v-else-if="!voice.self">
       <button @click="send('join')" :disabled="voice.isJoining">
         {{ voice.isJoining ? "Connecting…" : "Join voice" }}
       </button>
@@ -44,7 +50,7 @@
     </div>
     <p class="error" v-if="voice.error">{{ voice.error }}</p>
 
-    <div class="buttons" v-if="!session.isSpectator">
+    <div class="buttons" v-if="session.sessionId && !session.isSpectator">
       <button v-if="!voice.recallEnd" class="recall" @click="send('recall')">
         <font-awesome-icon icon="bell" /> Call everyone back
       </button>
@@ -259,8 +265,10 @@ button {
     background: $townsfolk;
   }
 }
-.error {
+p {
   margin: 5px 0;
+}
+.error {
   color: #ff9c9c;
 }
 .invite {

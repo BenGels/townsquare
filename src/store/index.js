@@ -119,6 +119,7 @@ export default new Vuex.Store({
       nightOrder: false,
       reference: false,
       account: false,
+      devices: false,
       reminder: false,
       role: false,
       roles: false,

@@ -1,5 +1,45 @@
-const VIDEO = { width: { ideal: 320 }, height: { ideal: 240 }, frameRate: 15 };
 const MAX_VIDEO_BITRATE = 150 * 1000; // per connection
+
+const CONSTRAINTS = {
+  audio: {
+    echoCancellation: true,
+    noiseSuppression: true,
+    autoGainControl: true,
+  },
+  video: { width: { ideal: 320 }, height: { ideal: 240 }, frameRate: 15 },
+};
+
+/** Open a microphone or camera, returns a stream with a single track. */
+export async function openDevice(kind, deviceId) {
+  const open = (constraints) =>
+    navigator.mediaDevices.getUserMedia({ [kind]: constraints });
+  if (deviceId) {
+    try {
+      return await open({
+        ...CONSTRAINTS[kind],
+        deviceId: { exact: deviceId },
+      });
+    } catch (err) {
+      // use the default device if the preferred one is unplugged
+      if (!["OverconstrainedError", "NotFoundError"].includes(err.name)) {
+        throw err;
+      }
+    }
+  }
+  return open(CONSTRAINTS[kind]);
+}
+
+export function describeMediaError(kind, { name }) {
+  const device = kind === "audio" ? "microphone" : "camera";
+  if (!navigator.mediaDevices) {
+    return "Microphone and camera only work on localhost or a HTTPS page.";
+  }
+  if (name === "NotAllowedError") {
+    return `Access to your ${device} was denied. You can allow it in the address bar of your browser.`;
+  }
+  if (name === "NotFoundError") return `No ${device} was found.`;
+  return `Your ${device} could not be started. Is another app using it?`;
+}
 
 /**
  * Voice and video chat. The server decides who is in which room, this class
@@ -30,6 +70,7 @@ export default class VoiceClient {
     else if (action === "leave") this.leave();
     else if (action === "toggleAudio") this._toggleAudio();
     else if (action === "toggleVideo") this._toggleVideo();
+    else if (action === "setDevice") this._setDevice(params);
     else this._send({ action, ...params });
   }
 
@@ -77,15 +118,9 @@ export default class VoiceClient {
     this._send({ action: "media", audio, video });
   }
 
-  async _getTrack(kind, constraints) {
-    if (!navigator.mediaDevices) {
-      this._update({ error: "Microphone and camera need a HTTPS page." });
-      return null;
-    }
+  async _getTrack(kind) {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        [kind]: constraints,
-      });
+      const stream = await openDevice(kind, this._state[kind + "Device"]);
       // voice may have been left while the permission prompt was open
       if (!this._wantsVoice) {
         stream.getTracks().forEach((track) => track.stop());
@@ -94,14 +129,26 @@ export default class VoiceClient {
       this._update({ error: "" });
       return stream.getTracks()[0];
     } catch (err) {
-      const device = kind === "audio" ? "microphone" : "camera";
-      this._update({
-        error:
-          err.name === "NotAllowedError"
-            ? `Access to your ${device} was denied.`
-            : `Your ${device} could not be started.`,
-      });
+      this._update({ error: describeMediaError(kind, err) });
       return null;
+    }
+  }
+
+  /** Remember a device and switch to it, if its kind is currently in use. */
+  async _setDevice({ kind, id }) {
+    if (kind !== "audio" && kind !== "video") return;
+    localStorage.setItem(kind + "Device", id);
+    this._update({ [kind + "Device"]: id });
+    if (kind === "video" && this._videoTrack) {
+      this._stopVideo();
+      await this._toggleVideo();
+    } else if (kind === "audio" && this._audioTrack) {
+      const isEnabled = this._audioTrack.enabled;
+      this._audioTrack.stop();
+      this._audioTrack = null;
+      this._update({ audio: false });
+      await this._startAudio(isEnabled);
+      this._sendMedia();
     }
   }
 
@@ -116,14 +163,11 @@ export default class VoiceClient {
     this._sendJoin();
   }
 
-  async _startAudio() {
-    const track = await this._getTrack("audio", {
-      echoCancellation: true,
-      noiseSuppression: true,
-      autoGainControl: true,
-    });
+  async _startAudio(isEnabled = true) {
+    const track = await this._getTrack("audio");
     if (!track) return;
     this._audioTrack = track;
+    track.enabled = isEnabled; // never unmute by switching devices
     track.onended = () => {
       this._audioTrack = null;
       this._update({
@@ -132,7 +176,7 @@ export default class VoiceClient {
       });
       this._sendMedia();
     };
-    this._update({ audio: true });
+    this._update({ audio: isEnabled });
     this._replaceTrack("audio", track);
   }
 
@@ -153,7 +197,7 @@ export default class VoiceClient {
       this._stopVideo();
     } else {
       this._isVideoPending = true;
-      const track = await this._getTrack("video", VIDEO);
+      const track = await this._getTrack("video");
       this._isVideoPending = false;
       if (!track) return;
       this._videoTrack = track;

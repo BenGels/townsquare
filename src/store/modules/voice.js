@@ -11,6 +11,9 @@ const initialState = () => ({
   recallEnd: 0, // local timestamp when everybody returns to the Town Square
   streams: {}, // map of peer ID to MediaStream
   localStream: null,
+  // preferred devices, empty for the default
+  audioDevice: localStorage.getItem("audioDevice") || "",
+  videoDevice: localStorage.getItem("videoDevice") || "",
 });
 
 const mutations = {

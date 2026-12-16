@@ -27,7 +27,7 @@
       <Vote v-if="session.nomination"></Vote>
     </transition>
     <TownSquare></TownSquare>
-    <Voice v-if="session.sessionId"></Voice>
+    <Voice></Voice>
     <Menu ref="menu"></Menu>
     <EditionModal />
     <FabledModal />
@@ -37,6 +37,7 @@
     <VoteHistoryModal />
     <GameStateModal />
     <AccountModal />
+    <DeviceModal />
     <div id="waiting" v-if="session.isWaiting" role="status">
       Waiting for the Storyteller to start this session…
     </div>
@@ -62,11 +63,13 @@ import NightOrderModal from "./components/modals/NightOrderModal";
 import FabledModal from "@/components/modals/FabledModal";
 import VoteHistoryModal from "@/components/modals/VoteHistoryModal";
 import AccountModal from "@/components/modals/AccountModal";
+import DeviceModal from "@/components/modals/DeviceModal";
 import GameStateModal from "@/components/modals/GameStateModal";
 
 export default {
   components: {
     AccountModal,
+    DeviceModal,
     GameStateModal,
     VoteHistoryModal,
     FabledModal,
