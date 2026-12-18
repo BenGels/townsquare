@@ -1,4 +1,8 @@
 import VoiceClient from "./voiceClient";
+import { keyOf, ownChatId } from "./modules/chat";
+import playChime from "../chime";
+
+const LINE_DURATION = 3000; // how long others see that two players write
 
 class LiveSession {
   constructor(store) {
@@ -33,11 +37,11 @@ class LiveSession {
       this._wss +
         channel +
         "/" +
-        (this._isSpectator ? this._store.state.session.playerId : "host")
+        (this._isSpectator ? this._store.state.session.playerId : "host"),
     );
     this._socket.addEventListener("message", this._handleMessage.bind(this));
     this._socket.onopen = this._onOpen.bind(this);
-    this._socket.onclose = err => {
+    this._socket.onclose = (err) => {
       this._socket = null;
       clearInterval(this._pingTimer);
       this._pingTimer = null;
@@ -54,7 +58,7 @@ class LiveSession {
         this._store.commit("session/setReconnecting", true);
         this._reconnectTimer = setTimeout(
           () => this.connect(channel),
-          3 * 1000
+          3 * 1000,
         );
       } else {
         this.voice.reset();
@@ -101,7 +105,7 @@ class LiveSession {
       this._sendDirect(
         "host",
         "getGamestate",
-        this._store.state.session.playerId
+        this._store.state.session.playerId,
       );
     } else {
       this.sendGamestate();
@@ -121,7 +125,7 @@ class LiveSession {
       this._isSpectator
         ? this._store.state.session.playerId
         : Object.keys(this._players).length,
-      "latency"
+      "latency",
     ]);
     clearTimeout(this._pingTimer);
     this._pingTimer = setTimeout(this._ping.bind(this), this._pingInterval);
@@ -168,7 +172,7 @@ class LiveSession {
           // create vote history record
           this._store.commit(
             "session/addHistory",
-            this._store.state.players.players
+            this._store.state.players.players,
           );
         }
         this._store.commit("session/nomination", { nomination: params });
@@ -228,7 +232,59 @@ class LiveSession {
       case "voiceSignal":
         this.voice.handleSignal(params);
         break;
+      case "chat":
+        this._handleChat(params);
+        break;
+      case "chatLine":
+        this._handleChatLine(params);
+        break;
     }
+  }
+
+  /** Our own ID as used in messages. */
+  get _chatId() {
+    return ownChatId(this._store.state);
+  }
+
+  /** Whether two players sit next to each other. */
+  _areNeighbours(a, b) {
+    const { players } = this._store.state.players;
+    const seat = (id) => players.findIndex((player) => player.id === id);
+    const [first, second] = [seat(a), seat(b)];
+    if (first < 0 || second < 0 || first === second) return false;
+    const distance = Math.abs(first - second);
+    return distance === 1 || distance === players.length - 1;
+  }
+
+  sendChat(text) {
+    const [a, b] = this._store.state.chat.conversation.split("|");
+    const own = this._chatId;
+    if (a !== own && b !== own) return; // only reading along
+    this._send("chat", { to: a === own ? b : a, text });
+  }
+
+  _handleChat({ from, to, text, at } = {}) {
+    if (typeof text !== "string") return;
+    const own = this._chatId;
+    const isWithHost = from === "host" || to === "host";
+    // the server does not know the seats, so only neighbours are accepted here
+    if (own !== "host" && !isWithHost && !this._areNeighbours(from, to)) {
+      return;
+    }
+    const isOwn = from === own;
+    this._store.commit("chat/add", { from, to, text, at, isOwn });
+    if (to !== own) return; // our own copy, or reading along as storyteller
+    const key = keyOf(from, to);
+    const { conversation } = this._store.state.chat;
+    if (!conversation) this._store.commit("chat/open", key);
+    if (conversation !== key || document.hidden) playChime();
+  }
+
+  _handleChatLine({ from, to } = {}) {
+    if (!this._areNeighbours(from, to)) return;
+    this._store.commit("chat/addLine", { from, to });
+    const { id } = this._store.state.chat.lines.slice(-1)[0];
+    setTimeout(() => this._store.commit("chat/removeLine", id), LINE_DURATION);
   }
 
   /**
@@ -240,9 +296,7 @@ class LiveSession {
     if (!this._store.state.session.playerId) {
       this._store.commit(
         "session/setPlayerId",
-        Math.random()
-          .toString(36)
-          .substr(2)
+        Math.random().toString(36).substr(2),
       );
     }
     this._pings = {};
@@ -266,6 +320,7 @@ class LiveSession {
         this._sendDirect("host", "bye", this._store.state.session.playerId);
       }
       this.voice.reset();
+      this._store.commit("chat/reset");
       this._socket.close(1000);
       this._socket = null;
     }
@@ -279,7 +334,7 @@ class LiveSession {
    */
   sendGamestate(playerId = "", isLightweight = false) {
     if (this._isSpectator) return;
-    this._gamestate = this._store.state.players.players.map(player => ({
+    this._gamestate = this._store.state.players.players.map((player) => ({
       name: player.name,
       id: player.id,
       isDead: player.isDead,
@@ -287,12 +342,12 @@ class LiveSession {
       pronouns: player.pronouns,
       ...(player.role && player.role.team === "traveler"
         ? { roleId: player.role.id }
-        : {})
+        : {}),
     }));
     if (isLightweight) {
       this._sendDirect(playerId, "gs", {
         gamestate: this._gamestate,
-        isLightweight
+        isLightweight,
       });
     } else {
       const { session, grimoire } = this._store.state;
@@ -307,8 +362,8 @@ class LiveSession {
         lockedVote: session.lockedVote,
         isVoteInProgress: session.isVoteInProgress,
         markedPlayer: session.markedPlayer,
-        fabled: fabled.map(f => (f.isCustom ? f : { id: f.id })),
-        ...(session.nomination ? { votes: session.votes } : {})
+        fabled: fabled.map((f) => (f.isCustom ? f : { id: f.id })),
+        ...(session.nomination ? { votes: session.votes } : {}),
       });
     }
   }
@@ -331,7 +386,7 @@ class LiveSession {
       lockedVote,
       isVoteInProgress,
       markedPlayer,
-      fabled
+      fabled,
     } = data;
     const players = this._store.state.players.players;
     // adjust number of players
@@ -349,7 +404,7 @@ class LiveSession {
       const player = players[x];
       const { roleId } = state;
       // update relevant properties
-      ["name", "id", "isDead", "isVoteless", "pronouns"].forEach(property => {
+      ["name", "id", "isDead", "isVoteless", "pronouns"].forEach((property) => {
         const value = state[property];
         if (player[property] !== value) {
           this._store.commit("players/update", { player, property, value });
@@ -364,14 +419,14 @@ class LiveSession {
           this._store.commit("players/update", {
             player,
             property: "role",
-            value: role
+            value: role,
           });
         }
       } else if (!roleId && player.role.team === "traveler") {
         this._store.commit("players/update", {
           player,
           property: "role",
-          value: {}
+          value: {},
         });
       }
     });
@@ -383,11 +438,11 @@ class LiveSession {
         votes,
         votingSpeed,
         lockedVote,
-        isVoteInProgress
+        isVoteInProgress,
       });
       this._store.commit("session/setMarkedPlayer", markedPlayer);
       this._store.commit("players/setFabled", {
-        fabled: fabled.map(f => this._store.state.fabled.get(f.id) || f)
+        fabled: fabled.map((f) => this._store.state.fabled.get(f.id) || f),
       });
     }
   }
@@ -405,7 +460,7 @@ class LiveSession {
     }
     this._sendDirect(playerId, "edition", {
       edition: edition.isOfficial ? { id: edition.id } : edition,
-      ...(roles ? { roles } : {})
+      ...(roles ? { roles } : {}),
     });
   }
 
@@ -430,7 +485,7 @@ class LiveSession {
         alert(
           `This session contains custom characters that can't be found. ` +
             `Please load them before joining! ` +
-            `Missing roles: ${missing.join(", ")}`
+            `Missing roles: ${missing.join(", ")}`,
         );
         this.disconnect();
         this._store.commit("toggleModal", "edition");
@@ -446,7 +501,7 @@ class LiveSession {
     const { fabled } = this._store.state.players;
     this._send(
       "fabled",
-      fabled.map(f => (f.isCustom ? f : { id: f.id }))
+      fabled.map((f) => (f.isCustom ? f : { id: f.id })),
     );
   }
 
@@ -458,7 +513,7 @@ class LiveSession {
   _updateFabled(fabled) {
     if (!this._isSpectator) return;
     this._store.commit("players/setFabled", {
-      fabled: fabled.map(f => this._store.state.fabled.get(f.id) || f)
+      fabled: fabled.map((f) => this._store.state.fabled.get(f.id) || f),
     });
   }
 
@@ -478,7 +533,7 @@ class LiveSession {
         this._send("player", {
           index,
           property,
-          value: value.id
+          value: value.id,
         });
       } else if (this._gamestate[index].roleId) {
         // player was previously a traveler
@@ -508,7 +563,7 @@ class LiveSession {
         this._store.commit("players/update", {
           player,
           property: "role",
-          value: {}
+          value: {},
         });
       } else {
         // load role, first from session, the global, then fail gracefully
@@ -519,7 +574,7 @@ class LiveSession {
         this._store.commit("players/update", {
           player,
           property: "role",
-          value: role
+          value: role,
         });
       }
     } else {
@@ -559,7 +614,7 @@ class LiveSession {
       player,
       property: "pronouns",
       value,
-      isFromSockets: true
+      isFromSockets: true,
     });
   }
 
@@ -580,12 +635,12 @@ class LiveSession {
         }
       }
       // remove claimed seats from players that are no longer connected
-      this._store.state.players.players.forEach(player => {
+      this._store.state.players.players.forEach((player) => {
         if (player.id && !this._players[player.id]) {
           this._store.commit("players/update", {
             player,
             property: "id",
-            value: ""
+            value: "",
           });
         }
       });
@@ -599,7 +654,7 @@ class LiveSession {
           const pings = Object.values(this._pings);
           this._store.commit(
             "session/setPing",
-            Math.round(pings.reduce((a, b) => a + b, 0) / pings.length)
+            Math.round(pings.reduce((a, b) => a + b, 0) / pings.length),
           );
         }
       }
@@ -611,7 +666,7 @@ class LiveSession {
     if (!this._isSpectator || playerIdOrCount) {
       this._store.commit(
         "session/setPlayerCount",
-        this._isSpectator ? playerIdOrCount : Object.keys(this._players).length
+        this._isSpectator ? playerIdOrCount : Object.keys(this._players).length,
       );
     }
   }
@@ -626,7 +681,7 @@ class LiveSession {
     delete this._players[playerId];
     this._store.commit(
       "session/setPlayerCount",
-      Object.keys(this._players).length
+      Object.keys(this._players).length,
     );
   }
 
@@ -659,7 +714,7 @@ class LiveSession {
       this._store.commit("players/update", {
         player: players[oldIndex],
         property,
-        value: ""
+        value: "",
       });
     }
     // add playerId to new seat
@@ -683,7 +738,7 @@ class LiveSession {
       if (player.id && player.role) {
         message[player.id] = [
           "player",
-          { index, property: "role", value: player.role.id }
+          { index, property: "role", value: player.role.id },
         ];
       }
     });
@@ -736,7 +791,7 @@ class LiveSession {
     if (this._isSpectator) return;
     this._send(
       "isVoteHistoryAllowed",
-      this._store.state.session.isVoteHistoryAllowed
+      this._store.state.session.isVoteHistoryAllowed,
     );
   }
 
@@ -783,7 +838,7 @@ class LiveSession {
       this._send("vote", [
         index,
         this._store.state.session.votes[index],
-        !this._isSpectator
+        !this._isSpectator,
       ]);
     }
   }
@@ -862,7 +917,7 @@ class LiveSession {
   }
 }
 
-export default store => {
+export default (store) => {
   // setup
   const session = new LiveSession(store);
 
@@ -880,6 +935,9 @@ export default store => {
         break;
       case "voice/command":
         session.voice.command(payload);
+        break;
+      case "chat/send":
+        session.sendChat(payload);
         break;
       case "session/claimSeat":
         session.claimSeat(payload);

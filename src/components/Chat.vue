@@ -1,0 +1,255 @@
+<template>
+  <transition name="blur">
+    <section id="chat" v-if="chat.conversation" @keyup.esc="close">
+      <header>
+        <font-awesome-icon icon="comment" />
+        <select
+          :value="chat.conversation"
+          @change="$store.commit('chat/open', $event.target.value)"
+          title="Conversation"
+        >
+          <option v-for="key in options" :key="key" :value="key">
+            {{ titleOf(key)
+            }}{{ chat.unread[key] ? ` (${chat.unread[key]})` : "" }}
+          </option>
+        </select>
+        <button type="button" title="Close" @click="close">
+          <font-awesome-icon icon="times" />
+        </button>
+      </header>
+      <ol ref="list">
+        <li v-if="!messages.length" class="empty">
+          {{
+            isOwn
+              ? "Only you two can read this, and the Storyteller."
+              : "No messages yet."
+          }}
+        </li>
+        <li
+          v-for="(message, index) in messages"
+          :key="index"
+          :class="{ own: message.from === own }"
+        >
+          <small v-if="!isOwn || message.from !== own">
+            {{ nameOf(message.from) }}
+          </small>
+          <span>{{ message.text }}</span>
+        </li>
+      </ol>
+      <form v-if="isOwn" @submit.prevent="send">
+        <input
+          ref="input"
+          v-model="text"
+          maxlength="500"
+          placeholder="Write a message"
+          autocomplete="off"
+        />
+        <button type="submit" :disabled="!text.trim()" title="Send">
+          <font-awesome-icon icon="paper-plane" />
+        </button>
+      </form>
+      <p v-else class="hint">You are reading along.</p>
+    </section>
+  </transition>
+</template>
+
+<script>
+import { mapGetters, mapState } from "vuex";
+import { keyOf, ownChatId } from "../store/modules/chat";
+
+/** Written messages between two people. */
+export default {
+  data() {
+    return { text: "" };
+  },
+  computed: {
+    ...mapState(["chat", "session"]),
+    ...mapState("players", ["players"]),
+    ...mapGetters("chat", ["conversations"]),
+    own() {
+      return ownChatId(this.$store.state);
+    },
+    isOwn() {
+      return this.chat.conversation.split("|").includes(this.own);
+    },
+    messages() {
+      const key = this.chat.conversation;
+      return this.chat.messages.filter(
+        ({ from, to }) => keyOf(from, to) === key,
+      );
+    },
+    // conversations so far, and the one that is open
+    options() {
+      const keys = [...this.conversations];
+      if (!keys.includes(this.chat.conversation)) {
+        keys.unshift(this.chat.conversation);
+      }
+      return keys;
+    },
+  },
+  watch: {
+    "chat.conversation"(key) {
+      if (key) this.focus();
+    },
+    messages() {
+      this.$nextTick(() => {
+        const { list } = this.$refs;
+        if (list) list.scrollTop = list.scrollHeight;
+      });
+    },
+  },
+  methods: {
+    nameOf(id) {
+      if (id === "host") return "Storyteller";
+      if (id === this.own) return "You";
+      const player = this.players.find((player) => player.id === id);
+      return player ? player.name : "Somebody who left";
+    },
+    titleOf(key) {
+      const ids = key.split("|");
+      const others = ids.filter((id) => id !== this.own);
+      return others.length === 1
+        ? this.nameOf(others[0])
+        : others.map(this.nameOf).join(" & ");
+    },
+    focus() {
+      this.$nextTick(() => this.$refs.input && this.$refs.input.focus());
+    },
+    send() {
+      const text = this.text.trim();
+      if (!text) return;
+      this.$store.commit("chat/send", text);
+      this.text = "";
+    },
+    close() {
+      this.$store.commit("chat/close");
+    },
+  },
+};
+</script>
+
+<style scoped lang="scss">
+#chat {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  z-index: 60; // above the seats and the other characters
+  width: min(360px, calc(100% - 24px));
+  max-height: min(420px, 60%);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  select {
+    flex: 1;
+    min-width: 0;
+    padding: 4px 6px;
+    font: inherit;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--raised);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+}
+button {
+  display: grid;
+  place-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: var(--text);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+  &:hover:not(:disabled) {
+    border-color: var(--accent);
+  }
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+ol {
+  flex: 1;
+  min-height: 80px;
+  margin: 0;
+  padding: 10px;
+  list-style: none;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+li {
+  max-width: 80%;
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  small {
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+  span {
+    padding: 6px 10px;
+    background: var(--raised);
+    border-radius: 12px 12px 12px 4px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  &.own {
+    align-self: flex-end;
+    align-items: flex-end;
+    span {
+      color: var(--on-accent);
+      background: var(--accent);
+      border-radius: 12px 12px 4px 12px;
+    }
+  }
+  &.empty {
+    max-width: none;
+    align-self: center;
+    color: var(--muted);
+    font-size: 0.85rem;
+    text-align: center;
+  }
+}
+form {
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--line);
+  input {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 10px;
+    font: inherit;
+    color: var(--text);
+    background: var(--ground);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    &:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+  }
+}
+.hint {
+  margin: 0;
+  padding: 8px 10px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  border-top: 1px solid var(--line);
+}
+</style>

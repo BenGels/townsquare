@@ -10,9 +10,9 @@
           'no-vote': player.isVoteless,
           you: session.sessionId && player.id && player.id === session.playerId,
           'vote-yes': session.votes[index],
-          'vote-lock': voteLocked
+          'vote-lock': voteLocked,
         },
-        player.role.team
+        player.role.team,
       ]"
     >
       <div class="shroud" @click="toggleStatus()"></div>
@@ -37,10 +37,32 @@
         }}</span>
       </div>
 
-      <Token
-        :role="player.role"
-        @set-role="$emit('trigger', ['openRoleModal'])"
-      />
+      <Token :role="player.role" />
+
+      <!-- Shown on hover: ask for a private talk, write a message -->
+      <div class="talk" v-if="canCall || canChat">
+        <button
+          v-if="canCall"
+          type="button"
+          :disabled="isAsked"
+          :title="
+            isAsked
+              ? `${player.name} has been asked`
+              : `Ask ${player.name} for a private talk`
+          "
+          @click.stop="call"
+        >
+          <font-awesome-icon icon="volume-up" />
+        </button>
+        <button
+          v-if="canChat"
+          type="button"
+          :title="`Write to ${player.name}`"
+          @click.stop="$store.dispatch('chat/openWith', player.id)"
+        >
+          <font-awesome-icon icon="comment" />
+        </button>
+      </div>
 
       <!-- Overlay icons -->
       <div class="overlay">
@@ -121,10 +143,16 @@
             @click="changePronouns"
             v-if="
               !session.isSpectator ||
-                (session.isSpectator && player.id === session.playerId)
+              (session.isSpectator && player.id === session.playerId)
             "
           >
             <font-awesome-icon icon="venus-mars" />Change Pronouns
+          </li>
+          <li
+            @click="changeRole"
+            v-if="!session.isSpectator || player.role.team !== 'traveler'"
+          >
+            <font-awesome-icon icon="theater-masks" />Change character
           </li>
           <template v-if="!session.isSpectator">
             <li @click="changeName">
@@ -162,9 +190,7 @@
             :class="{ disabled: player.id && player.id !== session.playerId }"
           >
             <font-awesome-icon icon="chair" />
-            <template v-if="!player.id">
-              Claim seat
-            </template>
+            <template v-if="!player.id"> Claim seat </template>
             <template v-else-if="player.id === session.playerId">
               Vacate seat
             </template>
@@ -188,10 +214,12 @@
             backgroundImage: `url(${
               reminder.image && grimoire.isImageOptIn
                 ? reminder.image
-                : require('../assets/icons/' +
-                    (reminder.imageAlt || reminder.role) +
-                    '.png')
-            })`
+                : require(
+                    '../assets/icons/' +
+                      (reminder.imageAlt || reminder.role) +
+                      '.png',
+                  )
+            })`,
           }"
         ></span>
         <span class="text">{{ reminder.name }}</span>
@@ -203,60 +231,69 @@
     <div class="reminderHoverTarget"></div>
 
     <!-- Camera on the outside of the circle next to the seat, or a placeholder -->
-    <div
+    <CameraTile
       v-if="hasCameras"
-      class="camera"
-      :class="{ dead: player.isDead, empty: !stream, speaking: isSpeaking }"
-    >
-      <VoiceStream v-if="stream" :stream="stream" muted />
-      <span v-else>{{ player.name.charAt(0) }}</span>
-    </div>
+      class="seat-camera"
+      :player-id="player.id"
+      :label="player.name"
+      :dead="player.isDead"
+    />
   </li>
 </template>
 
 <script>
 import Token from "./Token";
-import VoiceStream from "./VoiceStream";
+import CameraTile from "./CameraTile";
 import { mapGetters, mapState } from "vuex";
 
 export default {
   components: {
     Token,
-    VoiceStream
+    CameraTile,
   },
   props: {
     player: {
       type: Object,
-      required: true
-    }
+      required: true,
+    },
   },
   computed: {
     ...mapState("players", ["players"]),
     ...mapState(["grimoire", "session", "voice"]),
     ...mapGetters({ nightOrder: "players/nightOrder" }),
-    index: function() {
+    index: function () {
       return this.players.indexOf(this.player);
     },
     // the space for cameras exists during every live session
-    hasCameras: function() {
+    hasCameras: function () {
       return !!this.session.sessionId;
     },
-    // only the picture, and only of players who are in the Town Square
-    // only of people we can hear, so only within our own room
-    isSpeaking: function() {
-      const user = this.voice.users.find(
-        ({ playerId }) => this.player.id && playerId === this.player.id
+    voiceUser: function () {
+      const { id } = this.player;
+      return id
+        ? this.voice.users.find(({ playerId }) => playerId === id)
+        : null;
+    },
+    canCall: function () {
+      return (
+        !!this.voiceUser &&
+        this.$store.getters["voice/canInvite"](this.voiceUser)
       );
-      return !!user && !!user.peer && this.voice.speaking.includes(user.peer);
     },
-    stream: function() {
-      const { users, streams, self, localStream } = this.voice;
-      const user = users.find(({ playerId }) => playerId === this.player.id);
-      if (!this.player.id || !user || !user.video) return null;
-      if (user.room !== "square") return null;
-      return user.user === self ? localStream : streams[user.peer];
+    isAsked: function () {
+      return this.canCall && this.voice.invited.includes(this.voiceUser.user);
     },
-    voteLocked: function() {
+    // the Storyteller can write to everybody, players to their neighbours
+    canChat: function () {
+      const { sessionId, isSpectator, playerId } = this.session;
+      if (!sessionId || !this.player.id) return false;
+      if (!isSpectator) return true;
+      const own = this.players.findIndex(({ id }) => id === playerId);
+      const count = this.players.length;
+      if (own < 0 || this.index === own || count < 2) return false;
+      return [1, count - 1].includes((this.index - own + count) % count);
+    },
+    voteLocked: function () {
       const session = this.session;
       const players = this.players.length;
       if (!session.nomination) return false;
@@ -264,9 +301,9 @@ export default {
         (this.index - 1 + players - session.nomination[1]) % players;
       return indexAdjusted < session.lockedVote - 1;
     },
-    zoom: function() {
+    zoom: function () {
       // relative to the available space, smaller while cameras are visible
-      const size = base =>
+      const size = (base) =>
         `calc(${base + this.grimoire.zoom}cqmin * var(--seat-scale))`;
       if (this.players.length < 7) {
         return { width: size(18) };
@@ -277,12 +314,12 @@ export default {
       } else {
         return { width: size(12) };
       }
-    }
+    },
   },
   data() {
     return {
       isMenuOpen: false,
-      isSwap: false
+      isSwap: false,
     };
   },
   methods: {
@@ -318,6 +355,14 @@ export default {
         }
       }
     },
+    changeRole() {
+      this.isMenuOpen = false;
+      this.$emit("trigger", ["openRoleModal"]);
+    },
+    call() {
+      const { user } = this.voiceUser;
+      this.$store.commit("voice/command", { action: "invite", user });
+    },
     changeName() {
       if (this.session.isSpectator) return;
       const name = prompt("Player name", this.player.name) || this.player.name;
@@ -338,7 +383,7 @@ export default {
       this.$store.commit("players/update", {
         player: this.player,
         property,
-        value
+        value,
       });
       if (closeMenu) {
         this.isMenuOpen = false;
@@ -375,10 +420,10 @@ export default {
       if (!this.voteLocked) return;
       this.$store.commit("session/voteSync", [
         this.index,
-        !this.session.votes[this.index]
+        !this.session.votes[this.index],
       ]);
-    }
-  }
+    },
+  },
 };
 </script>
 
@@ -464,51 +509,68 @@ export default {
   }
 }
 
+/****** Private talk and messages *******/
+.player .token {
+  cursor: default;
+}
+.player .talk {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 48%;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  gap: 8%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms;
+  button {
+    width: 32%;
+    aspect-ratio: 1;
+    display: grid;
+    place-content: center;
+    padding: 0;
+    font-size: inherit;
+    color: var(--text);
+    background: rgba(13, 22, 29, 0.85);
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    svg {
+      width: 1.1em;
+      height: 1.1em;
+    }
+    &:hover:not(:disabled) {
+      color: var(--on-accent);
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    &:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+  }
+}
+.circle .player:hover .talk,
+.circle .player:focus-within .talk {
+  opacity: 1;
+  pointer-events: auto;
+}
+// nothing to talk about during a vote
+#townsquare.vote .player .talk {
+  display: none;
+}
+
 /****** Camera *******/
 // The seat is rotated around the middle of the circle, so "above" the seat is
 // always the outside. The size is set in App.vue, the circle leaves room for it.
-.circle > li > .camera {
+.circle > li > .seat-camera {
   position: absolute;
   left: 0;
   top: calc(-8px - var(--camera));
-  width: var(--camera);
-  height: var(--camera);
   margin-left: calc(var(--camera) / -2);
-  overflow: hidden;
-  border: 2px solid var(--accent);
-  border-radius: 22%;
-  background: var(--ground);
-  video {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  &.empty {
-    display: grid;
-    place-content: center;
-    border-color: var(--line);
-    background: var(--raised);
-    color: var(--muted);
-    font-size: calc(var(--camera) * 0.4);
-    font-weight: 700;
-    opacity: 0.8;
-  }
-  transition:
-    border-color 150ms,
-    box-shadow 150ms;
-  &.dead {
-    border-color: var(--line);
-    > * {
-      filter: grayscale(1) brightness(0.7);
-    }
-  }
-  &.speaking {
-    border-color: var(--speaking);
-    box-shadow:
-      0 0 0 2px var(--speaking),
-      0 0 18px 4px var(--speaking);
-  }
 }
 
 /****** Life token *******/
@@ -958,7 +1020,6 @@ li.move:not(.from) .player .overlay svg.move {
     width: 100%;
     position: absolute;
     top: 15%;
-    
   }
 
   .icon,

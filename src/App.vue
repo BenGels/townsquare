@@ -5,12 +5,12 @@
     :class="{
       night: grimoire.isNight,
       'is-public': grimoire.isPublic,
-      static: grimoire.isStatic
+      static: grimoire.isStatic,
     }"
     :style="{
       backgroundImage: grimoire.background
         ? `url('${grimoire.background}')`
-        : ''
+        : '',
     }"
   >
     <video
@@ -28,7 +28,10 @@
       </span>
       <Menu ref="menu"></Menu>
     </header>
-    <main id="stage" :class="{ cameras: hasCameras, crowded: players.length > 15 }">
+    <main
+      id="stage"
+      :class="{ cameras: hasCameras, crowded: players.length > 15 }"
+    >
       <div class="backdrop"></div>
       <transition name="blur">
         <Intro
@@ -40,6 +43,9 @@
         <Vote v-if="session.nomination"></Vote>
       </transition>
       <TownSquare></TownSquare>
+      <StorytellerCamera></StorytellerCamera>
+      <ChatLines></ChatLines>
+      <Chat></Chat>
       <TownInfo v-if="players.length"></TownInfo>
     </main>
     <Voice></Voice>
@@ -73,6 +79,9 @@ import Intro from "./components/Intro";
 import ReferenceModal from "./components/modals/ReferenceModal";
 import Vote from "./components/Vote";
 import Conversation from "./components/Conversation";
+import StorytellerCamera from "./components/StorytellerCamera";
+import Chat from "./components/Chat";
+import ChatLines from "./components/ChatLines";
 import Voice from "./components/Voice";
 import Gradients from "./components/Gradients";
 import NightOrderModal from "./components/modals/NightOrderModal";
@@ -84,6 +93,9 @@ import GameStateModal from "@/components/modals/GameStateModal";
 
 export default {
   components: {
+    Chat,
+    ChatLines,
+    StorytellerCamera,
     AccountModal,
     DeviceModal,
     GameStateModal,
@@ -100,7 +112,7 @@ export default {
     Menu,
     EditionModal,
     RolesModal,
-    Gradients
+    Gradients,
   },
   computed: {
     ...mapState(["grimoire", "session", "voice"]),
@@ -109,14 +121,14 @@ export default {
       // pictures or placeholders next to every seat during a live session
       return !!this.session.sessionId;
     },
-    ...mapState("players", ["players"])
+    ...mapState("players", ["players"]),
   },
   created() {
     this.$store.dispatch("account/load");
   },
   data() {
     return {
-      version
+      version,
     };
   },
   // on the window, as the focus is often lost when a clicked button vanishes
@@ -127,8 +139,10 @@ export default {
     window.removeEventListener("keyup", this.keyup);
   },
   methods: {
-    keyup({ key, ctrlKey, metaKey }) {
+    keyup({ key, ctrlKey, metaKey, target }) {
       if (ctrlKey || metaKey) return;
+      // typing a message is no shortcut
+      if (target.closest?.("input, textarea, select")) return;
       switch (key.toLocaleLowerCase()) {
         case "g":
           this.$store.commit("toggleGrimoire");
@@ -168,8 +182,8 @@ export default {
         case "escape":
           this.$store.commit("toggleModal");
       }
-    }
-  }
+    },
+  },
 };
 </script>
 

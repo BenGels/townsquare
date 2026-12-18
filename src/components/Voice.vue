@@ -20,6 +20,14 @@
       <button @click="$store.commit('openModal', 'devices')">
         <font-awesome-icon icon="cog" /> Camera &amp; microphone
       </button>
+      <button
+        v-if="conversations.length"
+        :class="{ unread: unreadCount }"
+        @click="$store.commit('chat/open', firstUnread || conversations[0])"
+      >
+        <font-awesome-icon icon="comment" /> Messages
+        <em v-if="unreadCount">{{ unreadCount }}</em>
+      </button>
     </div>
     <p v-if="!session.sessionId">Host or join a session to talk.</p>
     <div class="buttons" v-else-if="!voice.self">
@@ -57,8 +65,8 @@
     </div>
     <p v-if="voice.isVideoPaused">Your camera turns on again in the morning.</p>
     <p v-if="voice.self && voice.isNight" v-show="isOpen">
-      Night: cameras in the Town Square are off, the corners are closed. Private talks are only possible
-      with the Storyteller and others can't see them.
+      Night: cameras in the Town Square are off, the corners are closed. Private
+      talks are only possible with the Storyteller and others can't see them.
     </p>
     <p class="error" v-if="voice.error">{{ voice.error }}</p>
 
@@ -151,6 +159,12 @@ export default {
     },
     ...mapState(["grimoire", "session", "voice"]),
     ...mapState("players", ["players"]),
+    ...mapGetters("chat", ["conversations", "unreadCount"]),
+    firstUnread() {
+      return this.conversations.find(
+        (key) => this.$store.state.chat.unread[key],
+      );
+    },
     ...mapGetters("voice", [
       "me",
       "roomMates",
@@ -278,6 +292,18 @@ button {
   button {
     flex-grow: 1;
     padding: 5px 8px;
+  }
+  .unread {
+    border-color: var(--accent);
+  }
+  em {
+    margin-left: 4px;
+    padding: 0 6px;
+    font-style: normal;
+    font-weight: 700;
+    color: var(--on-accent);
+    background: var(--accent);
+    border-radius: 8px;
   }
   .recall {
     background: var(--accent);

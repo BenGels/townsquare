@@ -3,6 +3,7 @@ import Vuex from "vuex";
 import persistence from "./persistence";
 import socket from "./socket";
 import account from "./modules/account";
+import chat from "./modules/chat";
 import players from "./modules/players";
 import session from "./modules/session";
 import voice from "./modules/voice";
@@ -96,6 +97,7 @@ const customRole = {
 export default new Vuex.Store({
   modules: {
     account,
+    chat,
     players,
     session,
     voice
