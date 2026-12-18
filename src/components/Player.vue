@@ -126,6 +126,7 @@
         <font-awesome-icon icon="skull" />
       </div>
       <div
+        v-if="!hasCameras"
         class="name"
         @click="isMenuOpen = !isMenuOpen"
         :class="{ active: isMenuOpen }"
@@ -237,6 +238,11 @@
       :player-id="player.id"
       :label="player.name"
       :dead="player.isDead"
+      :name="player.name"
+      :name-title="player.pronouns"
+      :active="isMenuOpen"
+      :own="!!player.id && player.id === session.playerId"
+      @name-click="isMenuOpen = !isMenuOpen"
     />
   </li>
 </template>

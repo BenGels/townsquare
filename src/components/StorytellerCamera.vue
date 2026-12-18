@@ -1,7 +1,11 @@
 <template>
   <div id="storyteller" v-if="session.sessionId">
-    <CameraTile player-id="host" label="Storyteller" />
-    <span class="name">Storyteller</span>
+    <CameraTile
+      player-id="host"
+      label="Storyteller"
+      name="Storyteller"
+      :own="!session.isSpectator"
+    />
     <!-- Shown on hover: ask for a private talk, write a message -->
     <div class="talk" v-if="session.isSpectator">
       <button
@@ -59,21 +63,13 @@ export default {
 <style scoped lang="scss">
 #storyteller {
   position: absolute;
-  top: 12px;
+  top: 20px;
   left: 12px;
   z-index: 5;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
-}
-.name {
-  padding: 1px 10px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 8px;
 }
 .talk {
   position: absolute;

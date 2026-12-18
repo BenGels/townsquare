@@ -1,11 +1,29 @@
 <template>
-  <div
-    class="camera"
-    :class="{ dead, empty: !stream, speaking: isSpeaking }"
-    :title="title"
-  >
-    <VoiceStream v-if="stream" :stream="stream" muted />
-    <span v-else>{{ label.charAt(0) }}</span>
+  <div class="camera-tile">
+    <div
+      class="camera"
+      :class="{ dead, empty: !stream, speaking: isSpeaking }"
+      :title="title"
+    >
+      <VoiceStream v-if="stream" :stream="stream" muted />
+      <span v-else>{{ label.charAt(0) }}</span>
+    </div>
+    <!-- name on the upper edge, with a crossed out microphone when muted -->
+    <div
+      v-if="name"
+      class="label"
+      :class="{ active, own, dead, clickable: !!$listeners['name-click'] }"
+      :title="nameTitle"
+      @click="$emit('name-click')"
+    >
+      <span>{{ name }}</span>
+      <font-awesome-icon
+        v-if="isMuted"
+        icon="microphone-slash"
+        class="muted"
+        title="Microphone off"
+      />
+    </div>
   </div>
 </template>
 
@@ -24,6 +42,10 @@ export default {
     label: { type: String, default: "" },
     title: { type: String, default: "" },
     dead: Boolean,
+    name: { type: String, default: "" }, // shown on the upper edge
+    nameTitle: { type: String, default: "" },
+    active: Boolean, // the menu of the name is open
+    own: Boolean, // our own seat
   },
   computed: {
     ...mapState(["voice"]),
@@ -40,6 +62,10 @@ export default {
       const { self, localStream, streams } = this.voice;
       return user.user === self ? localStream : streams[user.peer];
     },
+    // in the voice chat, but with the microphone off
+    isMuted() {
+      return !!this.user && !this.user.audio;
+    },
     // only of people we can hear, so only within our own room
     isSpeaking() {
       const { user } = this;
@@ -50,6 +76,54 @@ export default {
 </script>
 
 <style scoped lang="scss">
+.camera-tile {
+  position: relative;
+  width: var(--camera);
+}
+.label {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+  max-width: max(calc(var(--camera) * 1.3), 110px);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 9px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .muted {
+    flex-shrink: 0;
+    color: #e5737a;
+    font-size: 0.75rem;
+  }
+  &.own {
+    border-color: var(--accent);
+  }
+  &.dead {
+    color: var(--muted);
+  }
+  &.clickable {
+    cursor: pointer;
+    pointer-events: auto; // the seats around the circle ignore the mouse
+  }
+  &.clickable:hover,
+  &.active {
+    color: var(--accent);
+  }
+}
 .camera {
   width: var(--camera);
   height: var(--camera);
