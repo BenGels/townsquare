@@ -202,14 +202,15 @@
     </div>
     <div class="reminderHoverTarget"></div>
 
-    <!-- Camera, on the outside of the circle next to the seat -->
-    <VoiceStream
-      v-if="stream"
-      :stream="stream"
-      muted
+    <!-- Camera on the outside of the circle next to the seat, or a placeholder -->
+    <div
+      v-if="hasCameras"
       class="camera"
-      :class="{ dead: player.isDead }"
-    />
+      :class="{ dead: player.isDead, empty: !stream }"
+    >
+      <VoiceStream v-if="stream" :stream="stream" muted />
+      <span v-else>{{ player.name.charAt(0) }}</span>
+    </div>
   </li>
 </template>
 
@@ -235,6 +236,10 @@ export default {
     ...mapGetters({ nightOrder: "players/nightOrder" }),
     index: function() {
       return this.players.indexOf(this.player);
+    },
+    // the space for cameras exists during every live session
+    hasCameras: function() {
+      return !!this.session.sessionId;
     },
     // only the picture, and only of players who are in the Town Square
     stream: function() {
@@ -462,10 +467,26 @@ export default {
   width: var(--camera);
   height: var(--camera);
   margin-left: calc(var(--camera) / -2);
-  object-fit: cover;
+  overflow: hidden;
   border: 2px solid var(--accent);
   border-radius: 22%;
   background: var(--ground);
+  video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  &.empty {
+    display: grid;
+    place-content: center;
+    border-color: var(--line);
+    background: var(--raised);
+    color: var(--muted);
+    font-size: calc(var(--camera) * 0.4);
+    font-weight: 700;
+    opacity: 0.8;
+  }
   &.dead {
     border-color: var(--line);
     filter: grayscale(1) brightness(0.7);

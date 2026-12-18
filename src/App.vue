@@ -106,15 +106,8 @@ export default {
     ...mapState(["grimoire", "session", "voice"]),
     // whether the camera of a seated player is shown in the circle
     hasCameras() {
-      return (
-        !!this.voice.self &&
-        this.voice.users.some(
-          ({ room, video, playerId }) =>
-            video &&
-            room === "square" &&
-            this.players.some(({ id }) => id === playerId)
-        )
-      );
+      // pictures or placeholders next to every seat during a live session
+      return !!this.session.sessionId;
     },
     ...mapState("players", ["players"])
   },
