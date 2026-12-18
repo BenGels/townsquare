@@ -10,7 +10,7 @@
 - the camera of the Storyteller is in the upper left corner, the voice panel shows no pictures in the Town Square
 - a glowing border shows who is speaking, the name sits on the upper edge of the camera with a crossed out microphone when muted
 - soft sound when somebody asks for a private talk
-- large cameras while talking outside of the Town Square, a click moves them to the header and Backspace leaves the talk
+- large cameras while talking outside of the Town Square, a click moves them to the header and Backspace leaves the talk; each camera shows the character set for that player in your own grimoire
 - added voice and video chat with public rooms and private talks by invitation
 - camera and microphone can be selected and tested before joining
 - only approved accounts can host sessions, new accounts are approved by an admin
