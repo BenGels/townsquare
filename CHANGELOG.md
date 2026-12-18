@@ -13,6 +13,7 @@
 - the Balloonist has the current ability and its "Know" reminder from the wiki
 - the vote panel moved to the upper right corner (to the bottom on phones) and can be folded to one line; the hands stay in the middle
 - cameras sit closer to their seats and overlap them by a tenth, the token is always in front; the name sits on the edge away from the middle, below the camera in the lower half
+- the character selection has larger tokens on phones and scrolls when the script is long
 - written messages: players write to the Storyteller and to their neighbours, also at night; the Storyteller writes to everybody and reads along, others only see a dashed line between neighbours who write; a public conversation "Everybody" can be read and written by all
 - the camera of the Storyteller is in the upper left corner, the voice panel shows no pictures in the Town Square
 - dead players get the original pennant again instead of the black ribbon

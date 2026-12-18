@@ -75,6 +75,7 @@ export default {
 
   .vote-history &,
   .night-reference &,
+  .roles &,
   .characters & {
     overflow-y: auto;
   }

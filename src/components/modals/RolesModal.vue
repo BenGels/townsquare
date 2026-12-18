@@ -165,11 +165,17 @@ export default {
 <style lang="scss" scoped>
 @import "../../vars.scss";
 
+// keep the title clear of the buttons in the upper right corner
+h3 {
+  padding: 0 56px;
+}
+
 ul.tokens {
-  padding-left: 5%;
+  padding-left: max(5%, 46px);
   li {
     border-radius: 50%;
-    width: 5vw;
+    // large enough to tap on a phone, the list scrolls if needed
+    width: max(5vw, 58px);
     margin: 5px;
     opacity: 0.5;
     transition: all 250ms;
@@ -238,7 +244,7 @@ ul.tokens {
     left: 0;
     font-weight: bold;
     font-size: 75%;
-    width: 5%;
+    width: max(5%, 42px);
     display: flex;
     align-items: center;
     justify-content: center;
