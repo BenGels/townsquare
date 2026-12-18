@@ -20,7 +20,9 @@
       <ol ref="list">
         <li v-if="!messages.length" class="empty">
           {{
-            isOwn
+            isPublic
+              ? "Everybody can read this."
+              : isOwn
               ? "Only you two can read this, and the Storyteller."
               : "No messages yet."
           }}
@@ -30,7 +32,7 @@
           :key="index"
           :class="{ own: message.from === own }"
         >
-          <small v-if="!isOwn || message.from !== own">
+          <small v-if="message.from !== own">
             {{ nameOf(message.from) }}
           </small>
           <span>{{ message.text }}</span>
@@ -55,9 +57,9 @@
 
 <script>
 import { mapGetters, mapState } from "vuex";
-import { keyOf, ownChatId } from "../store/modules/chat";
+import { EVERYBODY, keyOfMessage, ownChatId } from "../store/modules/chat";
 
-/** Written messages between two people. */
+/** Written messages between two people, or for everybody. */
 export default {
   data() {
     return { text: "" };
@@ -69,22 +71,26 @@ export default {
     own() {
       return ownChatId(this.$store.state);
     },
+    isPublic() {
+      return this.chat.conversation === EVERYBODY;
+    },
     isOwn() {
-      return this.chat.conversation.split("|").includes(this.own);
+      const key = this.chat.conversation;
+      return key === EVERYBODY || key.split("|").includes(this.own);
     },
     messages() {
       const key = this.chat.conversation;
       return this.chat.messages.filter(
-        ({ from, to }) => keyOf(from, to) === key,
+        (message) => keyOfMessage(message) === key,
       );
     },
-    // conversations so far, and the one that is open
+    // everybody first, then the conversations so far and the one that is open
     options() {
-      const keys = [...this.conversations];
-      if (!keys.includes(this.chat.conversation)) {
+      const keys = this.conversations.filter((key) => key !== EVERYBODY);
+      if (![EVERYBODY, ...keys].includes(this.chat.conversation)) {
         keys.unshift(this.chat.conversation);
       }
-      return keys;
+      return [EVERYBODY, ...keys];
     },
   },
   watch: {
@@ -106,6 +112,7 @@ export default {
       return player ? player.name : "Somebody who left";
     },
     titleOf(key) {
+      if (key === EVERYBODY) return "Everybody";
       const ids = key.split("|");
       const others = ids.filter((id) => id !== this.own);
       return others.length === 1

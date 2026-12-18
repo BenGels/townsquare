@@ -6,7 +6,7 @@
 - edition, number of players and teams moved from the middle to the lower right corner
 - players can be asked for a private talk from the night order sheet
 - hovering a seat shows buttons to ask for a private talk and to write a message, the character is now chosen from the menu of the name
-- written messages: players write to the Storyteller and to their neighbours, also at night; the Storyteller writes to everybody and reads along, others only see a dashed line between neighbours who write
+- written messages: players write to the Storyteller and to their neighbours, also at night; the Storyteller writes to everybody and reads along, others only see a dashed line between neighbours who write; a public conversation "Everybody" can be read and written by all
 - the camera of the Storyteller is in the upper left corner, the voice panel shows no pictures in the Town Square
 - a glowing border shows who is speaking
 - soft sound when somebody asks for a private talk

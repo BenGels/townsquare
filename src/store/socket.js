@@ -1,5 +1,5 @@
 import VoiceClient from "./voiceClient";
-import { keyOf, ownChatId } from "./modules/chat";
+import { EVERYBODY, keyOf, ownChatId } from "./modules/chat";
 import playChime from "../chime";
 
 const LINE_DURATION = 3000; // how long others see that two players write
@@ -257,7 +257,12 @@ class LiveSession {
   }
 
   sendChat(text) {
-    const [a, b] = this._store.state.chat.conversation.split("|");
+    const { conversation } = this._store.state.chat;
+    if (conversation === EVERYBODY) {
+      this._send("chat", { to: EVERYBODY, text });
+      return;
+    }
+    const [a, b] = conversation.split("|");
     const own = this._chatId;
     if (a !== own && b !== own) return; // only reading along
     this._send("chat", { to: a === own ? b : a, text });
@@ -266,6 +271,12 @@ class LiveSession {
   _handleChat({ from, to, text, at } = {}) {
     if (typeof text !== "string") return;
     const own = this._chatId;
+    if (to === EVERYBODY) {
+      // public messages only show up as unread, without a sound
+      const isOwn = from === own;
+      this._store.commit("chat/add", { from, to, text, at, isOwn });
+      return;
+    }
     const isWithHost = from === "host" || to === "host";
     // the server does not know the seats, so only neighbours are accepted here
     if (own !== "host" && !isWithHost && !this._areNeighbours(from, to)) {

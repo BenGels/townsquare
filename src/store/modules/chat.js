@@ -1,6 +1,13 @@
 // A conversation is identified by both people, in any order.
 export const keyOf = (a, b) => [a, b].sort().join("|");
 
+// the conversation everybody can read and write in
+export const EVERYBODY = "all";
+
+// the conversation a message belongs to
+export const keyOfMessage = ({ from, to }) =>
+  to === EVERYBODY ? EVERYBODY : keyOf(from, to);
+
 const initialState = () => ({
   messages: [], // { from, to, text, at }, player IDs or "host"
   conversation: "", // key of the open conversation, empty if closed
@@ -15,7 +22,7 @@ const getters = {
   conversations: ({ messages }) => {
     const keys = [];
     for (let i = messages.length - 1; i >= 0; i--) {
-      const key = keyOf(messages[i].from, messages[i].to);
+      const key = keyOfMessage(messages[i]);
       if (!keys.includes(key)) keys.push(key);
     }
     return keys;
@@ -39,7 +46,7 @@ const mutations = {
   send() {},
   add(state, message) {
     state.messages.push(message);
-    const key = keyOf(message.from, message.to);
+    const key = keyOfMessage(message);
     if (state.conversation !== key && !message.isOwn) {
       state.unread = { ...state.unread, [key]: (state.unread[key] || 0) + 1 };
     }
@@ -62,6 +69,7 @@ export const ownChatId = ({ session }) =>
 const actions = {
   // open the conversation between us and somebody else
   openWith({ commit, rootState }, partner) {
+    if (partner === EVERYBODY) return commit("open", EVERYBODY);
     commit("open", keyOf(ownChatId(rootState), partner));
   },
 };

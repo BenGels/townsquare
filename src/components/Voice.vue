@@ -21,9 +21,11 @@
         <font-awesome-icon icon="cog" /> Camera &amp; microphone
       </button>
       <button
-        v-if="conversations.length"
+        v-if="session.sessionId"
         :class="{ unread: unreadCount }"
-        @click="$store.commit('chat/open', firstUnread || conversations[0])"
+        @click="
+          $store.commit('chat/open', firstUnread || conversations[0] || 'all')
+        "
       >
         <font-awesome-icon icon="comment" /> Messages
         <em v-if="unreadCount">{{ unreadCount }}</em>

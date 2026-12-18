@@ -43,3 +43,13 @@ test("invalid messages are ignored", () => {
   chat(a, { to: "host", text: { evil: true } });
   assert.equal(host.sent.length + a.sent.length, 0);
 });
+
+test("messages to everybody are read by everybody", () => {
+  const { clients, chat } = setup("host", "a", "b", "c");
+  chat(clients[1], { to: "all", text: "Good morning" });
+  clients.forEach(client => {
+    assert.deepEqual(client.sent.map(([command]) => command), ["chat"]);
+    assert.equal(client.sent[0][1].text, "Good morning");
+    assert.equal(client.sent[0][1].to, "all");
+  });
+});
