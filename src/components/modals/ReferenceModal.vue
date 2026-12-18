@@ -97,23 +97,24 @@ export default {
   },
   computed: {
     /**
-     * Return a list of jinxes in the form of role IDs and a reason
+     * Return the jinxes of characters that are both in play, as set in our
+     * own grimoire, in the form of roles and a reason
      * @returns {*[]} [{first, second, reason}]
      */
     jinxed: function() {
+      const inPlay = new Map();
+      this.players.forEach(({ role }) => {
+        if (role && role.id) inPlay.set(role.id, role);
+      });
       const jinxed = [];
-      this.roles.forEach(role => {
-        if (this.jinxes.get(role.id)) {
-          this.jinxes.get(role.id).forEach((reason, second) => {
-            if (this.roles.get(second)) {
-              jinxed.push({
-                first: role,
-                second: this.roles.get(second),
-                reason
-              });
-            }
-          });
-        }
+      inPlay.forEach((role, id) => {
+        const jinxes = this.jinxes.get(id);
+        if (!jinxes) return;
+        jinxes.forEach((reason, second) => {
+          if (second !== id && inPlay.has(second)) {
+            jinxed.push({ first: role, second: inPlay.get(second), reason });
+          }
+        });
       });
       return jinxed;
     },
