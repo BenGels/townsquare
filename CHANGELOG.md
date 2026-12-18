@@ -11,6 +11,7 @@
 - 39 characters from the official wiki that were missing: 27 experimental characters and Travellers, and 12 Fabled and Loric (Loric are listed with the Fabled); they use the generic icon of their team
 - the night order follows a new list in src/nightorder.json, which also places the Minion and Demon info
 - the Balloonist has the current ability and its "Know" reminder from the wiki
+- the vote panel moved to the upper right corner (to the bottom on phones) and can be folded to one line; the hands stay in the middle
 - written messages: players write to the Storyteller and to their neighbours, also at night; the Storyteller writes to everybody and reads along, others only see a dashed line between neighbours who write; a public conversation "Everybody" can be read and written by all
 - the camera of the Storyteller is in the upper left corner, the voice panel shows no pictures in the Town Square
 - dead players get the original pennant again instead of the black ribbon

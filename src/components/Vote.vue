@@ -1,15 +1,44 @@
 <template>
   <div id="vote">
-    <div class="arrows">
-      <span class="nominee" :style="nomineeStyle"></span>
-      <span class="nominator" :style="nominatorStyle"></span>
+    <!-- the hands and the countdown stay in the middle of the circle -->
+    <div class="dial">
+      <div class="arrows">
+        <span class="nominee" :style="nomineeStyle"></span>
+        <span class="nominator" :style="nominatorStyle"></span>
+      </div>
+      <transition name="blur">
+        <div
+          class="countdown"
+          v-if="session.isVoteInProgress && !session.lockedVote"
+        >
+          <span>3</span>
+          <span>2</span>
+          <span>1</span>
+          <span>GO</span>
+          <audio
+            :autoplay="!grimoire.isMuted"
+            src="../assets/sounds/countdown.mp3"
+            :muted="grimoire.isMuted"
+          ></audio>
+        </div>
+      </transition>
     </div>
-    <div class="overlay">
+    <!-- the panel sits in a corner, so it covers nothing in the circle -->
+    <div class="overlay" :class="{ folded: isFolded }">
+      <button
+        type="button"
+        class="fold"
+        :title="isFolded ? 'Show the vote' : 'Make the vote smaller'"
+        @click="isFolded = !isFolded"
+      >
+        <font-awesome-icon :icon="isFolded ? 'plus-circle' : 'minus-circle'" />
+      </button>
       <audio src="../assets/sounds/countdown.mp3" preload="auto"></audio>
       <em class="blue">{{ nominator.name }}</em> nominated
       <em>{{ nominee.name }}</em
       >!
-      <br />
+      <br v-if="!isFolded" />
+      <span v-else> · </span>
       <em class="blue">
         {{ voters.length }} vote{{ voters.length !== 1 ? "s" : "" }}
       </em>
@@ -19,7 +48,8 @@
       </em>
       <em v-else>(majority is {{ Math.ceil(players.length / 2) }})</em>
 
-      <template v-if="!session.isSpectator">
+      <template v-if="isFolded"></template>
+      <template v-else-if="!session.isSpectator">
         <div v-if="!session.isVoteInProgress && session.lockedVote < 1">
           Time per player:
           <font-awesome-icon
@@ -95,22 +125,6 @@
         Please claim a seat to vote.
       </div>
     </div>
-    <transition name="blur">
-      <div
-        class="countdown"
-        v-if="session.isVoteInProgress && !session.lockedVote"
-      >
-        <span>3</span>
-        <span>2</span>
-        <span>1</span>
-        <span>GO</span>
-        <audio
-          :autoplay="!grimoire.isMuted"
-          src="../assets/sounds/countdown.mp3"
-          :muted="grimoire.isMuted"
-        ></audio>
-      </div>
-    </transition>
   </div>
 </template>
 
@@ -183,7 +197,8 @@ export default {
   },
   data() {
     return {
-      voteTimer: null
+      voteTimer: null,
+      isFolded: false // only one line in the corner
     };
   },
   methods: {
@@ -259,21 +274,79 @@ export default {
 
 #vote {
   position: absolute;
-  width: min(300px, 40vmin);
-  z-index: 20;
+  inset: 0;
+  // no own layer: the hands stay below the seats, the panel above the corners
   display: flex;
   align-items: center;
   justify-content: center;
   text-align: center;
+  pointer-events: none;
+
+  // as large as the panel used to be, the hands are measured from it
+  .dial {
+    position: relative;
+    z-index: 20;
+    width: min(300px, 40vmin);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    &:after {
+      content: " ";
+      padding-bottom: 100%;
+      display: block;
+    }
+  }
 
   .overlay {
     position: absolute;
-    width: 100%;
-    padding: 14px;
+    top: 12px;
+    right: 12px;
+    width: min(270px, calc(100% - 24px));
+    padding: 10px 12px;
+    font-size: 0.9rem;
+    line-height: 1.35;
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: 16px;
+    border-radius: 14px;
     box-shadow: var(--shadow);
+    pointer-events: auto;
+    z-index: 55; // above the info in the corners, below the chat
+    &.folded {
+      width: auto;
+      max-width: calc(100% - 24px);
+      padding: 6px 34px 6px 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  // on narrow screens the circle fills the width, below it is more room
+  @media (max-width: 600px) {
+    .overlay {
+      top: auto;
+      bottom: 8px;
+      right: 8px;
+      left: 8px;
+      width: auto;
+      &.folded {
+        left: auto;
+      }
+    }
+  }
+
+  .fold {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    padding: 0;
+    color: var(--muted);
+    background: none;
+    border: 0;
+    cursor: pointer;
+    &:hover {
+      color: var(--accent);
+    }
   }
 
   .button {
@@ -284,12 +357,6 @@ export default {
   .mark .button {
     font-size: 75%;
     margin: 0;
-  }
-
-  &:after {
-    content: " ";
-    padding-bottom: 100%;
-    display: block;
   }
 
   em {
