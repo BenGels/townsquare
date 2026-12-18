@@ -8,11 +8,17 @@
       <VoiceStream v-if="stream" :stream="stream" muted />
       <span v-else>{{ label.charAt(0) }}</span>
     </div>
-    <!-- name on the upper edge, with a crossed out microphone when muted -->
+    <!-- name on the edge away from the middle, crossed out microphone if muted -->
     <div
       v-if="name"
       class="label"
-      :class="{ active, own, dead, clickable: !!$listeners['name-click'] }"
+      :class="{
+        active,
+        own,
+        dead,
+        below: nameBelow,
+        clickable: !!$listeners['name-click'],
+      }"
       :title="nameTitle"
       @click="$emit('name-click')"
     >
@@ -42,10 +48,11 @@ export default {
     label: { type: String, default: "" },
     title: { type: String, default: "" },
     dead: Boolean,
-    name: { type: String, default: "" }, // shown on the upper edge
+    name: { type: String, default: "" }, // shown on the upper or lower edge
     nameTitle: { type: String, default: "" },
     active: Boolean, // the menu of the name is open
     own: Boolean, // our own seat
+    nameBelow: Boolean, // on the lower edge, away from the middle
   },
   computed: {
     ...mapState(["voice"]),
@@ -114,6 +121,11 @@ export default {
   }
   &.dead {
     color: var(--muted);
+  }
+  &.below {
+    top: auto;
+    bottom: 0;
+    transform: translate(-50%, 50%);
   }
   &.clickable {
     cursor: pointer;

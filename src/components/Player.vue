@@ -235,7 +235,7 @@
     <CameraTile
       v-if="hasCameras"
       class="seat-camera"
-      :class="{ below: isCameraBelow }"
+      :name-below="isCameraBelow"
       :player-id="player.id"
       :label="player.name"
       :dead="player.isDead"
@@ -308,7 +308,7 @@ export default {
         (this.index - 1 + players - session.nomination[1]) % players;
       return indexAdjusted < session.lockedVote - 1;
     },
-    // in the lower half the camera is below the token, with its name towards it
+    // in the lower half the camera is below the token, its name goes below it
     isCameraBelow: function () {
       const angle = (this.index / this.players.length) * 360;
       return angle > 90 && angle < 270;
@@ -577,12 +577,9 @@ export default {
   position: absolute;
   left: 0;
   // overlaps the token by a tenth of its height, the token stays in front
+  z-index: 1;
   top: calc(var(--camera) * -0.9);
   margin-left: calc(var(--camera) / -2);
-  // in front of the token, so the name on the upper edge stays readable
-  &.below {
-    z-index: 3;
-  }
 }
 
 /****** Life token *******/
