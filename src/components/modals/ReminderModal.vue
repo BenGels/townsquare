@@ -134,6 +134,10 @@ export default {
 </script>
 
 <style scoped lang="scss">
+// keep the title clear of the buttons in the upper right corner
+h3 {
+  padding: 0 56px;
+}
 .button-group {
   justify-content: center;
 }
@@ -142,6 +146,8 @@ ul.reminders {
   max-height: 60vh;
   overflow-y: auto;
   padding: 12px 4px;
+  // centred rows would spill over the top, where scrolling can't reach them
+  align-content: flex-start;
 }
 .hint {
   margin: 4px 0 0;
