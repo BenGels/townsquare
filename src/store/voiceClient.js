@@ -6,6 +6,12 @@ const VIDEO_QUALITY = {
 };
 const MAX_HIGH_QUALITY_PEERS = 4;
 
+// Somebody counts as speaking above this volume (0 to 1), and for a moment
+// longer, so that the light does not flicker between words.
+const SPEAKING_LEVEL = 0.03;
+const SPEAKING_HOLD = 400;
+const SPEAKING_INTERVAL = 100;
+
 const SQUARE = "square";
 // What we exchange with somebody, depending on the rooms. Cameras in the Town
 // Square can be seen from everywhere, but nothing ever leaves another room.
@@ -84,6 +90,9 @@ export default class VoiceClient {
     this._dayVideo = false; // what we wanted before the night
     this._isNight = false;
     this._isCorrected = false; // the server was told about a wrong state
+    this._loudAt = new Map(); // peer ID to the last time it was loud
+    this._speakingTimer = null;
+    this._meter = null; // measures our own microphone
     this._room = "";
     this._iceServers = [];
   }
@@ -128,6 +137,9 @@ export default class VoiceClient {
     [this._audioTrack, this._videoTrack].forEach((t) => t && t.stop());
     this._audioTrack = this._videoTrack = null;
     this._wantsVideo = this._dayVideo = this._isNight = false;
+    clearInterval(this._speakingTimer);
+    this._closeMeter();
+    this._loudAt.clear();
     this._update({
       self: "",
       isJoining: false,
@@ -136,6 +148,7 @@ export default class VoiceClient {
       isVideoPaused: false,
       localStream: null,
       error: "",
+      speaking: [],
     });
   }
 
@@ -204,6 +217,11 @@ export default class VoiceClient {
     if (this._wantsVoice) return;
     this._wantsVoice = true;
     this._update({ isJoining: true, error: "" });
+    clearInterval(this._speakingTimer);
+    this._speakingTimer = setInterval(
+      () => this._checkSpeaking(),
+      SPEAKING_INTERVAL,
+    );
     await this._startAudio();
     // without a microphone it is still possible to listen
     if (!this._wantsVoice) return;
@@ -451,6 +469,92 @@ export default class VoiceClient {
         Object.assign(parameters.encodings[0], quality);
         sender.setParameters(parameters).catch(() => {});
       });
+  }
+
+  /** Our own volume, measured directly at the microphone. */
+  _ownLevel() {
+    const track = this._audioTrack;
+    if (!track || !track.enabled || track.readyState !== "live") return 0;
+    if (!this._meter || this._meter.track !== track) {
+      this._closeMeter();
+      const Context = window.AudioContext || window.webkitAudioContext;
+      if (!Context) return 0;
+      const context = new Context();
+      const analyser = context.createAnalyser();
+      analyser.fftSize = 2048; // about the last 40 ms
+      context
+        .createMediaStreamSource(new MediaStream([track]))
+        .connect(analyser);
+      const samples = new Float32Array(analyser.fftSize);
+      this._meter = { track, context, analyser, samples };
+    }
+    const { context, analyser, samples } = this._meter;
+    if (context.state === "suspended") context.resume().catch(() => {});
+    analyser.getFloatTimeDomainData(samples);
+    const sum = samples.reduce((total, value) => total + value * value, 0);
+    return Math.sqrt(sum / samples.length);
+  }
+
+  _closeMeter() {
+    if (this._meter) this._meter.context.close().catch(() => {});
+    this._meter = null;
+  }
+
+  /**
+   * The volume of somebody else since the last check. The energy adds up all
+   * sound so far, so short sounds between two checks count too.
+   */
+  async _peerLevel(connection) {
+    const receiver = connection.pc
+      .getReceivers()
+      .find(({ track }) => track.kind === "audio");
+    if (!receiver) return 0;
+    let energy = 0;
+    let duration = 0;
+    (await receiver.getStats()).forEach((stats) => {
+      if (stats.type !== "inbound-rtp" || !stats.totalSamplesDuration) return;
+      energy = stats.totalAudioEnergy || 0;
+      duration = stats.totalSamplesDuration;
+    });
+    const last = connection.audio || { energy, duration };
+    connection.audio = { energy, duration };
+    const passed = duration - last.duration;
+    const average =
+      passed > 0 ? Math.sqrt(Math.max(0, energy - last.energy) / passed) : 0;
+    // the energy is only counted while the sound is played, the current
+    // volume of the last packet always
+    const [source] = receiver.getSynchronizationSources
+      ? receiver.getSynchronizationSources()
+      : [];
+    return Math.max(average, source ? source.audioLevel || 0 : 0);
+  }
+
+  /** Find out who is speaking among everybody we can hear. */
+  async _checkSpeaking() {
+    if (this._isCheckingSpeaking) return; // the last check is still running
+    this._isCheckingSpeaking = true;
+    const loud = [];
+    if (this._ownPeer && this._ownLevel() > SPEAKING_LEVEL) {
+      loud.push(this._ownPeer);
+    }
+    const talking = [...this._peers].filter(([, { mode }]) => mode === TALK);
+    await Promise.all(
+      talking.map(async ([peer, connection]) => {
+        const level = await this._peerLevel(connection).catch(() => 0);
+        if (level > SPEAKING_LEVEL) loud.push(peer);
+      }),
+    );
+    this._isCheckingSpeaking = false;
+    if (!this._wantsVoice) return;
+    const now = Date.now();
+    loud.forEach((peer) => this._loudAt.set(peer, now));
+    this._loudAt.forEach((time, peer) => {
+      if (now - time > SPEAKING_HOLD) this._loudAt.delete(peer);
+    });
+    const speaking = [...this._loudAt.keys()].sort();
+    if (speaking.join() !== this._state.speaking.join()) {
+      this._update({ speaking });
+    }
   }
 
   _closePeer(peer) {

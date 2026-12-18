@@ -12,6 +12,7 @@ const initialState = () => ({
   invited: [],
   recallEnd: 0, // local timestamp when everybody returns to the Town Square
   streams: {}, // map of peer ID to MediaStream
+  speaking: [], // peer IDs of everybody we hear speaking, including our own
   localStream: null,
   // preferred devices, empty for the default
   audioDevice: localStorage.getItem("audioDevice") || "",

@@ -15,6 +15,7 @@
           v-for="user in roomMates"
           :key="user.peer"
           :style="{ '--ratio': ratioOf(user) }"
+          :class="{ speaking: voice.speaking.includes(user.peer) }"
         >
           <!-- only the picture, sound is played by the voice panel -->
           <VoiceStream
@@ -150,6 +151,15 @@ export default {
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--surface);
+  transition:
+    border-color 150ms,
+    box-shadow 150ms;
+  &.speaking {
+    border-color: var(--speaking);
+    box-shadow:
+      0 0 0 2px var(--speaking),
+      0 0 18px 2px var(--speaking);
+  }
   video {
     position: absolute;
     inset: 0;

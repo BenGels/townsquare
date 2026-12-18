@@ -206,7 +206,7 @@
     <div
       v-if="hasCameras"
       class="camera"
-      :class="{ dead: player.isDead, empty: !stream }"
+      :class="{ dead: player.isDead, empty: !stream, speaking: isSpeaking }"
     >
       <VoiceStream v-if="stream" :stream="stream" muted />
       <span v-else>{{ player.name.charAt(0) }}</span>
@@ -242,6 +242,13 @@ export default {
       return !!this.session.sessionId;
     },
     // only the picture, and only of players who are in the Town Square
+    // only of people we can hear, so only within our own room
+    isSpeaking: function() {
+      const user = this.voice.users.find(
+        ({ playerId }) => this.player.id && playerId === this.player.id
+      );
+      return !!user && !!user.peer && this.voice.speaking.includes(user.peer);
+    },
     stream: function() {
       const { users, streams, self, localStream } = this.voice;
       const user = users.find(({ playerId }) => playerId === this.player.id);
@@ -487,9 +494,20 @@ export default {
     font-weight: 700;
     opacity: 0.8;
   }
+  transition:
+    border-color 150ms,
+    box-shadow 150ms;
   &.dead {
     border-color: var(--line);
-    filter: grayscale(1) brightness(0.7);
+    > * {
+      filter: grayscale(1) brightness(0.7);
+    }
+  }
+  &.speaking {
+    border-color: var(--speaking);
+    box-shadow:
+      0 0 0 2px var(--speaking),
+      0 0 18px 4px var(--speaking);
   }
 }
 

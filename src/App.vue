@@ -184,6 +184,7 @@ export default {
   --line: #3d5a6b;
   --text: #f3ede2;
   --muted: #a9bcc6;
+  --speaking: #6fe3a1; // glow around whoever is speaking
   --accent: #f4b350;
   --on-accent: #22190a;
   --danger: #f0645f;

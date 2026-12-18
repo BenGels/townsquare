@@ -76,7 +76,7 @@
           class="stream"
           v-for="user in roomMates"
           :key="user.user"
-          :class="{ 'no-video': !user.video, 'sound-only': isSeated(user) }"
+          :class="{ 'no-video': !user.video, 'sound-only': isSoundOnly }"
         >
           <VoiceStream
             v-if="user === me ? voice.localStream : voice.streams[user.peer]"
@@ -145,6 +145,10 @@ import playChime from "../chime";
 export default {
   components: { VoiceStream },
   computed: {
+    // in the Town Square, pictures are only shown next to the seats
+    isSoundOnly() {
+      return !!this.me && this.me.room === "square";
+    },
     ...mapState(["grimoire", "session", "voice"]),
     ...mapState("players", ["players"]),
     ...mapGetters("voice", [
@@ -196,12 +200,6 @@ export default {
       this.$store.commit("voice/command", { action, ...params });
     },
     // players see each other at their seats, so only the sound is needed here
-    isSeated({ playerId }) {
-      return (
-        this.session.isSpectator &&
-        this.players.some(({ id }) => id === playerId)
-      );
-    },
     // the corners can't be entered at night
     isClosed({ id, isPrivate }) {
       return this.voice.isNight && !isPrivate && id !== "square";
