@@ -85,6 +85,7 @@
 </template>
 
 <script>
+import nightOrder from "../../nightorder.json";
 import Modal from "./Modal";
 import PlayerCalls from "../PlayerCalls";
 import { mapGetters, mapMutations, mapState } from "vuex";
@@ -103,7 +104,7 @@ export default {
           {
             id: "evil",
             name: "Minion info",
-            firstNight: 5,
+            firstNight: nightOrder.firstNight.indexOf("minioninfo"),
             team: "minion",
             players: this.players.filter(p => p.role.team === "minion"),
             firstNightReminder:
@@ -113,7 +114,7 @@ export default {
           {
             id: "evil",
             name: "Demon info & bluffs",
-            firstNight: 8,
+            firstNight: nightOrder.firstNight.indexOf("demoninfo"),
             team: "demon",
             players: this.players.filter(p => p.role.team === "demon"),
             firstNightReminder:
