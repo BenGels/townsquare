@@ -1104,7 +1104,7 @@ li.move:not(.from) .player .overlay svg.move {
   opacity: 1;
 }
 
-#townsquare.public .reminder {
+#townsquare.public .circle .reminder {
   opacity: 0;
   pointer-events: none;
 }

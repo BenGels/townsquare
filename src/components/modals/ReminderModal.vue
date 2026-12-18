@@ -27,6 +27,15 @@
         <span class="text">{{ reminder.name }}</span>
       </li>
     </ul>
+    <div class="button-group">
+      <div class="button" @click="showAll = !showAll">
+        <font-awesome-icon :icon="showAll ? 'minus-circle' : 'plus-circle'" />
+        {{ showAll ? "Less" : "More" }}
+      </div>
+    </div>
+    <p class="hint" v-if="showAll">
+      All reminders of the characters on the script.
+    </p>
   </Modal>
 </template>
 
@@ -49,13 +58,24 @@ const mapReminder = ({ id, image, imageAlt }) => name => ({
 export default {
   components: { Modal },
   props: ["playerIndex"],
+  data() {
+    return {
+      showAll: false // also the reminders of characters that are not in play
+    };
+  },
+  watch: {
+    // start with the characters in play every time
+    "modals.reminder"() {
+      this.showAll = false;
+    }
+  },
   computed: {
     availableReminders() {
       let reminders = [];
       const { players, bluffs } = this.$store.state.players;
       this.$store.state.roles.forEach(role => {
-        // add reminders from player roles
-        if (players.some(p => p.role.id === role.id)) {
+        // add reminders from player roles, or from all roles on the script
+        if (this.showAll || players.some(p => p.role.id === role.id)) {
           reminders = [...reminders, ...role.reminders.map(mapReminder(role))];
         }
         // add reminders from bluff/other roles
@@ -114,6 +134,21 @@ export default {
 </script>
 
 <style scoped lang="scss">
+.button-group {
+  justify-content: center;
+}
+// with all reminders of the script the list scrolls, the button stays visible
+ul.reminders {
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 12px 4px;
+}
+.hint {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
 ul.reminders .reminder {
   background: var(--card);
   width: 14vh;
