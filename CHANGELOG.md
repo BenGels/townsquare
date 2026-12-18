@@ -12,6 +12,7 @@
 - the night order follows a new list in src/nightorder.json, which also places the Minion and Demon info
 - written messages: players write to the Storyteller and to their neighbours, also at night; the Storyteller writes to everybody and reads along, others only see a dashed line between neighbours who write; a public conversation "Everybody" can be read and written by all
 - the camera of the Storyteller is in the upper left corner, the voice panel shows no pictures in the Town Square
+- dead players get the original pennant again instead of the black ribbon
 - a glowing border shows who is speaking, the name sits on the upper edge of the camera with a crossed out microphone when muted
 - soft sound when somebody asks for a private talk
 - large cameras while talking outside of the Town Square, a click moves them to the header and Backspace leaves the talk; each camera shows the character set for that player in your own grimoire

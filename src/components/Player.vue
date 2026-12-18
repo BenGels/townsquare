@@ -472,14 +472,9 @@ export default {
 
     &:before {
       content: " ";
-      // a ribbon across the seat
-      background: linear-gradient(
-          transparent 30%,
-          #0d161d 30%,
-          #0d161d 62%,
-          transparent 62%
-        )
-        center / 100% no-repeat;
+      // the original pennant of the dead
+      background: url("../assets/shroud.png") center -10px no-repeat;
+      background-size: auto 110%;
       position: absolute;
       margin-left: -50%;
       width: 100%;
