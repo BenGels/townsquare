@@ -1,4 +1,5 @@
 const { AccountError, LOGIN_DURATION } = require("./accounts");
+const { createScripts, ScriptError } = require("./scripts");
 
 const COOKIE = "townsquare_login";
 const WINDOW = 15 * 60 * 1000;
@@ -34,6 +35,7 @@ module.exports = function createApi({
   isOriginAllowed,
   onRevoked,
   trustProxy = false,
+  scripts = createScripts(),
 }) {
   const attempts = new Map(); // map of key to {count, until}
 
@@ -88,6 +90,17 @@ module.exports = function createApi({
       setCookie(req, res, "", 0);
       return {};
     },
+    // searching botcscripts.com, only for accounts that may host
+    "GET /api/scripts": async ({ account, query }) => {
+      if (!account) throw new AccountError("Please log in first.");
+      limit("scripts " + account.username, 120);
+      return { scripts: await scripts.search(query.get("search")) };
+    },
+    "GET /api/script": async ({ account, query }) => {
+      if (!account) throw new AccountError("Please log in first.");
+      limit("scripts " + account.username, 120);
+      return { script: await scripts.load(query.get("id")) };
+    },
     "GET /api/admin/accounts": () => ({ accounts: accounts.list() }),
     "POST /api/admin/accounts": ({ body: { username, action } }) => {
       if (action === "approve") {
@@ -133,9 +146,10 @@ module.exports = function createApi({
           }
           body = await readJSON(req);
         }
-        reply(200, await routes[key]({ req, res, body, account }));
+        const query = new URL(req.url, "http://localhost").searchParams;
+        reply(200, await routes[key]({ req, res, body, account, query }));
       } catch (err) {
-        if (err instanceof AccountError) {
+        if (err instanceof AccountError || err instanceof ScriptError) {
           return reply(400, { error: err.message });
         }
         console.error("account API error", err);

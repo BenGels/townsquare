@@ -30,6 +30,60 @@
     </div>
     <div class="custom" v-else>
       <h3>Load custom script / characters</h3>
+      <!-- search on botcscripts.com, the server asks for us -->
+      <form class="search" @submit.prevent="search" v-if="account.user">
+        <input
+          ref="search"
+          v-model="query"
+          type="search"
+          maxlength="100"
+          placeholder="Search scripts on botcscripts.com"
+          aria-label="Search scripts on botcscripts.com"
+        />
+        <button type="submit" class="button" :disabled="isSearching">
+          <font-awesome-icon icon="search" />
+          {{ isSearching ? "Searching…" : "Search" }}
+        </button>
+      </form>
+      <p class="hint" v-else>
+        Log in to search scripts on botcscripts.com.
+      </p>
+      <p class="error" v-if="searchError">{{ searchError }}</p>
+      <ul class="results" v-if="results">
+        <li v-if="!results.length" class="empty">No scripts found.</li>
+        <li
+          v-for="script in results"
+          :key="script.id"
+          :class="{ selected: selected === script }"
+          @click="selected = selected === script ? null : script"
+        >
+          <span class="title">{{ script.name }}</span>
+          <span class="details">
+            {{ script.author ? "by " + script.author + " · " : "" }}
+            {{ script.type }} · {{ script.characters }} characters
+            {{ script.version ? "· v" + script.version : "" }}
+          </span>
+          <span class="confirm" v-if="selected === script">
+            <button
+              type="button"
+              class="button townsfolk"
+              :disabled="isLoading"
+              @click.stop="loadScript(script)"
+            >
+              <font-awesome-icon icon="check" />
+              {{ isLoading ? "Loading…" : "Load this script" }}
+            </button>
+            <a
+              v-if="script.url"
+              :href="script.url"
+              target="_blank"
+              rel="noopener"
+              @click.stop
+              >Show on botcscripts.com</a
+            >
+          </span>
+        </li>
+      </ul>
       To play with a custom script, you need to select the characters you want
       to play with in the official
       <a href="https://script.bloodontheclocktower.com/" target="_blank"
@@ -93,6 +147,12 @@ export default {
     return {
       editions: editionJSON,
       isCustom: false,
+      query: "",
+      results: null, // found scripts, null before the first search
+      selected: null,
+      isSearching: false,
+      isLoading: false,
+      searchError: "",
       scripts: [
         [
           "Deadly Penance Day",
@@ -121,8 +181,52 @@ export default {
       ]
     };
   },
-  computed: mapState(["modals"]),
+  computed: mapState(["modals", "account"]),
   methods: {
+    async search() {
+      const query = this.query.trim();
+      if (query.length < 2) {
+        this.searchError = "Please enter at least 2 characters.";
+        return;
+      }
+      this.isSearching = true;
+      this.searchError = "";
+      this.selected = null;
+      try {
+        const { scripts } = await this.request(
+          "/api/scripts?search=" + encodeURIComponent(query)
+        );
+        this.results = scripts;
+      } catch (e) {
+        this.searchError = e.message;
+      }
+      this.isSearching = false;
+    },
+    async loadScript({ id }) {
+      this.isLoading = true;
+      this.searchError = "";
+      try {
+        const { script } = await this.request("/api/script?id=" + id);
+        this.parseRoles(script.content);
+        this.results = null;
+        this.selected = null;
+        this.query = "";
+      } catch (e) {
+        this.searchError = e.message;
+      }
+      this.isLoading = false;
+    },
+    async request(url) {
+      let res;
+      try {
+        res = await fetch(url, { credentials: "same-origin" });
+      } catch (e) {
+        throw new Error("The server can't be reached.");
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Something went wrong.");
+      return data;
+    },
     openUpload() {
       this.$refs.upload.click();
     },
@@ -220,8 +324,98 @@ ul.editions .edition {
 
 .custom {
   text-align: center;
+  // the search results make it long, the buttons must stay reachable
+  max-height: calc(80vh - 40px);
+  overflow-y: auto;
+  padding: 0 4px;
   input[type="file"] {
     display: none;
+  }
+  .search {
+    display: flex;
+    gap: 8px;
+    max-width: 560px;
+    margin: 8px auto 4px;
+    input {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 12px;
+      font: inherit;
+      color: var(--text);
+      background: var(--ground);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      &:focus {
+        outline: none;
+        border-color: var(--accent);
+      }
+    }
+    .button {
+      margin: 0;
+    }
+  }
+  .hint,
+  .error,
+  .empty {
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  .error {
+    color: #e5737a;
+  }
+  .results {
+    display: block;
+    max-width: 560px;
+    max-height: 32vh;
+    overflow-y: auto;
+    margin: 6px auto 14px;
+    padding: 0;
+    list-style: none;
+    text-align: left;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    li {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 8px 12px;
+      line-height: 1.3;
+      cursor: pointer;
+      border-bottom: 1px solid var(--line);
+      &:last-child {
+        border-bottom: 0;
+      }
+      &:hover .title {
+        color: var(--accent);
+      }
+      &.selected {
+        background: var(--raised);
+      }
+      &.empty {
+        cursor: default;
+      }
+    }
+    .title {
+      font-weight: 700;
+    }
+    .details {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    .confirm {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 6px;
+      .button {
+        margin: 0;
+      }
+      a {
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+    }
   }
   .scripts {
     list-style-type: disc;
