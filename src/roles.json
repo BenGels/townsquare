@@ -1746,8 +1746,7 @@
     "otherNightReminder": "",
     "reminders": [],
     "setup": false,
-    "ability": "Each day, if you publicly guess which players are Minion(s) and which are Demon(s), good wins.",
-    "imageAlt": "good"
+    "ability": "Each day, if you publicly guess which players are Minion(s) and which are Demon(s), good wins."
   },
   {
     "id": "banshee",
@@ -1762,8 +1761,7 @@
       "Has Ability"
     ],
     "setup": false,
-    "ability": "If the Demon kills you, all players learn this. From now on, you may nominate twice per day and vote twice per nomination.",
-    "imageAlt": "good"
+    "ability": "If the Demon kills you, all players learn this. From now on, you may nominate twice per day and vote twice per nomination."
   },
   {
     "id": "highpriestess",
@@ -1776,8 +1774,7 @@
     "otherNightReminder": "Point to the player you believe the High Priestess should talk to most.",
     "reminders": [],
     "setup": false,
-    "ability": "Each night, learn which player the Storyteller believes you should talk to most.",
-    "imageAlt": "good"
+    "ability": "Each night, learn which player the Storyteller believes you should talk to most."
   },
   {
     "id": "knight",
@@ -1792,8 +1789,7 @@
       "Know"
     ],
     "setup": false,
-    "ability": "You start knowing 2 players that are not the Demon.",
-    "imageAlt": "good"
+    "ability": "You start knowing 2 players that are not the Demon."
   },
   {
     "id": "princess",
@@ -1808,8 +1804,7 @@
       "Doesn't Kill"
     ],
     "setup": false,
-    "ability": "On your 1st day, if you nominated & executed a player, the Demon doesn't kill tonight.",
-    "imageAlt": "good"
+    "ability": "On your 1st day, if you nominated & executed a player, the Demon doesn't kill tonight."
   },
   {
     "id": "shugenja",
@@ -1822,8 +1817,7 @@
     "otherNightReminder": "",
     "reminders": [],
     "setup": false,
-    "ability": "You start knowing if your closest evil player is clockwise or anti-clockwise. If equidistant, this info is arbitrary.",
-    "imageAlt": "good"
+    "ability": "You start knowing if your closest evil player is clockwise or anti-clockwise. If equidistant, this info is arbitrary."
   },
   {
     "id": "steward",
@@ -1838,8 +1832,7 @@
       "Know"
     ],
     "setup": false,
-    "ability": "You start knowing 1 good player.",
-    "imageAlt": "good"
+    "ability": "You start knowing 1 good player."
   },
   {
     "id": "villageidiot",
@@ -1854,8 +1847,7 @@
       "Drunk"
     ],
     "setup": true,
-    "ability": "Each night, choose a player: you learn their alignment. [+0 to +2 Village Idiots. 1 of the extras is drunk]",
-    "imageAlt": "good"
+    "ability": "Each night, choose a player: you learn their alignment. [+0 to +2 Village Idiots. 1 of the extras is drunk]"
   },
   {
     "id": "hatter",
@@ -1870,8 +1862,7 @@
       "Tea Party Tonight"
     ],
     "setup": false,
-    "ability": "If you died today or tonight, the Minion & Demon players may choose new Minion & Demon characters to be.",
-    "imageAlt": "outsider"
+    "ability": "If you died today or tonight, the Minion & Demon players may choose new Minion & Demon characters to be."
   },
   {
     "id": "hermit",
@@ -1888,8 +1879,7 @@
       "3"
     ],
     "setup": true,
-    "ability": "You have all Outsider abilities. [-0 or -1 Outsider]",
-    "imageAlt": "outsider"
+    "ability": "You have all Outsider abilities. [-0 or -1 Outsider]"
   },
   {
     "id": "ogre",
@@ -1904,8 +1894,7 @@
       "Friend"
     ],
     "setup": false,
-    "ability": "On your 1st night, choose a player (not yourself): you become their alignment (you don't know which) even if drunk or poisoned.",
-    "imageAlt": "outsider"
+    "ability": "On your 1st night, choose a player (not yourself): you become their alignment (you don't know which) even if drunk or poisoned."
   },
   {
     "id": "plaguedoctor",
@@ -1920,8 +1909,7 @@
       "Storyteller Ability"
     ],
     "setup": false,
-    "ability": "When you die, the Storyteller gains a Minion ability.",
-    "imageAlt": "outsider"
+    "ability": "When you die, the Storyteller gains a Minion ability."
   },
   {
     "id": "zealot",
@@ -1934,8 +1922,7 @@
     "otherNightReminder": "",
     "reminders": [],
     "setup": false,
-    "ability": "If there are 5 or more players alive, you must vote for every nomination.",
-    "imageAlt": "outsider"
+    "ability": "If there are 5 or more players alive, you must vote for every nomination."
   },
   {
     "id": "boffin",
@@ -1948,8 +1935,7 @@
     "otherNightReminder": "",
     "reminders": [],
     "setup": false,
-    "ability": "The Demon (even if drunk or poisoned) has a not-in-play good character's ability. You both know which.",
-    "imageAlt": "minion"
+    "ability": "The Demon (even if drunk or poisoned) has a not-in-play good character's ability. You both know which."
   },
   {
     "id": "harpy",
@@ -1965,8 +1951,7 @@
       "2nd"
     ],
     "setup": false,
-    "ability": "Each night, choose 2 players: tomorrow, the 1st player is mad that the 2nd is evil, or one or both might die.",
-    "imageAlt": "minion"
+    "ability": "Each night, choose 2 players: tomorrow, the 1st player is mad that the 2nd is evil, or one or both might die."
   },
   {
     "id": "organgrinder",
@@ -1982,8 +1967,7 @@
       "About to die"
     ],
     "setup": false,
-    "ability": "All players keep their eyes closed when voting and the vote tally is secret. Each night, choose if you are drunk until dusk.",
-    "imageAlt": "minion"
+    "ability": "All players keep their eyes closed when voting and the vote tally is secret. Each night, choose if you are drunk until dusk."
   },
   {
     "id": "summoner",
@@ -2000,8 +1984,7 @@
       "Night 3"
     ],
     "setup": true,
-    "ability": "You get 3 bluffs. On the 3rd night, choose a player: they become an evil Demon of your choice. [No Demon]",
-    "imageAlt": "minion"
+    "ability": "You get 3 bluffs. On the 3rd night, choose a player: they become an evil Demon of your choice. [No Demon]"
   },
   {
     "id": "vizier",
@@ -2014,8 +1997,7 @@
     "otherNightReminder": "",
     "reminders": [],
     "setup": false,
-    "ability": "All players know you are the Vizier. You cannot die during the day. If good voted, you may choose to execute immediately.",
-    "imageAlt": "minion"
+    "ability": "All players know you are the Vizier. You cannot die during the day. If good voted, you may choose to execute immediately."
   },
   {
     "id": "wizard",
@@ -2028,8 +2010,7 @@
     "otherNightReminder": "If the Wizard made a wish, carry out what is needed tonight.",
     "reminders": [],
     "setup": false,
-    "ability": "Once per game, choose to make a wish. If granted, it might have a price & leave a clue as to its nature.",
-    "imageAlt": "minion"
+    "ability": "Once per game, choose to make a wish. If granted, it might have a price & leave a clue as to its nature."
   },
   {
     "id": "wraith",
@@ -2042,8 +2023,7 @@
     "otherNightReminder": "",
     "reminders": [],
     "setup": false,
-    "ability": "You may choose to open your eyes at night. You wake when other evil players do.",
-    "imageAlt": "minion"
+    "ability": "You may choose to open your eyes at night. You wake when other evil players do."
   },
   {
     "id": "xaan",
@@ -2061,8 +2041,7 @@
       "X"
     ],
     "setup": true,
-    "ability": "On night X, all Townsfolk are poisoned until dusk. [X Outsiders]",
-    "imageAlt": "minion"
+    "ability": "On night X, all Townsfolk are poisoned until dusk. [X Outsiders]"
   },
   {
     "id": "kazali",
@@ -2077,8 +2056,7 @@
       "Dead"
     ],
     "setup": true,
-    "ability": "Each night*, choose a player: they die. [You choose which players are which Minions. -? to +? Outsiders]",
-    "imageAlt": "evil"
+    "ability": "Each night*, choose a player: they die. [You choose which players are which Minions. -? to +? Outsiders]"
   },
   {
     "id": "lordoftyphon",
@@ -2093,8 +2071,7 @@
       "Dead"
     ],
     "setup": true,
-    "ability": "Each night*, choose a player: they die. [Evil characters are in a line. You are in the middle. +1 Minion. -? to +? Outsiders]",
-    "imageAlt": "evil"
+    "ability": "Each night*, choose a player: they die. [Evil characters are in a line. You are in the middle. +1 Minion. -? to +? Outsiders]"
   },
   {
     "id": "ojo",
@@ -2109,8 +2086,7 @@
       "Dead"
     ],
     "setup": false,
-    "ability": "Each night*, choose a character: they die. If they are not in play, the Storyteller chooses who dies.",
-    "imageAlt": "evil"
+    "ability": "Each night*, choose a character: they die. If they are not in play, the Storyteller chooses who dies."
   },
   {
     "id": "yaggababble",
@@ -2125,8 +2101,7 @@
       "Dead"
     ],
     "setup": false,
-    "ability": "You start knowing a secret phrase. For each time you said it publicly today, a player might die.",
-    "imageAlt": "evil"
+    "ability": "You start knowing a secret phrase. For each time you said it publicly today, a player might die."
   },
   {
     "id": "cacklejack",
@@ -2141,8 +2116,7 @@
       "Not Me"
     ],
     "setup": false,
-    "ability": "Each day, choose a player: a different player changes character tonight.",
-    "imageAlt": "custom"
+    "ability": "Each day, choose a player: a different player changes character tonight."
   },
   {
     "id": "gnome",
@@ -2157,7 +2131,6 @@
       "Amigo"
     ],
     "setup": false,
-    "ability": "All players start knowing a player of your alignment. You may choose to kill anyone who nominates them.",
-    "imageAlt": "custom"
+    "ability": "All players start knowing a player of your alignment. You may choose to kill anyone who nominates them."
   }
 ]

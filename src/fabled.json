@@ -153,8 +153,7 @@
     "setup": false,
     "name": "Ferryman",
     "team": "fabled",
-    "ability": "On the final day, all dead players regain their vote token.",
-    "imageAlt": "fabled"
+    "ability": "On the final day, all dead players regain their vote token."
   },
   {
     "id": "bigwig",
@@ -164,8 +163,7 @@
     "setup": false,
     "name": "Big Wig",
     "team": "fabled",
-    "ability": "Each nominee chooses a player: until voting, only they may speak & they are mad the nominee is good or they might die.",
-    "imageAlt": "fabled"
+    "ability": "Each nominee chooses a player: until voting, only they may speak & they are mad the nominee is good or they might die."
   },
   {
     "id": "bootlegger",
@@ -177,8 +175,7 @@
     "setup": false,
     "name": "Bootlegger",
     "team": "fabled",
-    "ability": "This script has homebrew characters or rules.",
-    "imageAlt": "fabled"
+    "ability": "This script has homebrew characters or rules."
   },
   {
     "id": "gardener",
@@ -188,8 +185,7 @@
     "setup": false,
     "name": "Gardener",
     "team": "fabled",
-    "ability": "The Storyteller assigns all players' characters.",
-    "imageAlt": "fabled"
+    "ability": "The Storyteller assigns all players' characters."
   },
   {
     "id": "godofug",
@@ -199,8 +195,7 @@
     "setup": false,
     "name": "God of Ug",
     "team": "fabled",
-    "ability": "One Ug hat. When wear Ug hat, must speak one sound at a time but vote twice. If fail, pass Ug hat.",
-    "imageAlt": "fabled"
+    "ability": "One Ug hat. When wear Ug hat, must speak one sound at a time but vote twice. If fail, pass Ug hat."
   },
   {
     "id": "hindu",
@@ -210,8 +205,7 @@
     "setup": false,
     "name": "Hindu",
     "team": "fabled",
-    "ability": "The first 4 players to die are immediately reincarnated as Travellers of the same alignment.",
-    "imageAlt": "fabled"
+    "ability": "The first 4 players to die are immediately reincarnated as Travellers of the same alignment."
   },
   {
     "id": "knaves",
@@ -221,8 +215,7 @@
     "setup": false,
     "name": "Knaves",
     "team": "fabled",
-    "ability": "There are 2 Storytellers: one lies & one tells the truth. Once per game, at dusk, they might switch.",
-    "imageAlt": "fabled"
+    "ability": "There are 2 Storytellers: one lies & one tells the truth. Once per game, at dusk, they might switch."
   },
   {
     "id": "pope",
@@ -232,8 +225,7 @@
     "setup": false,
     "name": "Pope",
     "team": "fabled",
-    "ability": "There are duplicate good characters in play. They might also be bluffs.",
-    "imageAlt": "fabled"
+    "ability": "There are duplicate good characters in play. They might also be bluffs."
   },
   {
     "id": "tor",
@@ -243,8 +235,7 @@
     "setup": false,
     "name": "Tor",
     "team": "fabled",
-    "ability": "Players don't know their character or alignment. They learn them when they die.",
-    "imageAlt": "fabled"
+    "ability": "Players don't know their character or alignment. They learn them when they die."
   },
   {
     "id": "ventriloquist",
@@ -256,8 +247,7 @@
     "setup": false,
     "name": "Ventriloquist",
     "team": "fabled",
-    "ability": "If a player is mad as a fresh character during their nomination, they might not die if executed today.",
-    "imageAlt": "fabled"
+    "ability": "If a player is mad as a fresh character during their nomination, they might not die if executed today."
   },
   {
     "id": "zenomancer",
@@ -269,7 +259,6 @@
     "setup": false,
     "name": "Zenomancer",
     "team": "fabled",
-    "ability": "One or more players each have a goal. When achieved, that player learns a piece of true info.",
-    "imageAlt": "fabled"
+    "ability": "One or more players each have a goal. When achieved, that player learns a piece of true info."
   }
 ]
