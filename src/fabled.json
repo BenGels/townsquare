@@ -132,5 +132,144 @@
     "name": "Storm Catcher",
     "team": "fabled",
     "ability": "Name a good character. If in play, they can only die by execution, but evil players learn which player it is."
+  },
+  {
+    "id": "deusexfiasco",
+    "firstNightReminder": "",
+    "otherNightReminder": "",
+    "reminders": [
+      "Whoopsie"
+    ],
+    "setup": false,
+    "name": "Deus ex Fiasco",
+    "team": "fabled",
+    "ability": "At least once per game, the Storyteller will make a mistake, correct it, and publicly admit to it."
+  },
+  {
+    "id": "ferryman",
+    "firstNightReminder": "",
+    "otherNightReminder": "",
+    "reminders": [],
+    "setup": false,
+    "name": "Ferryman",
+    "team": "fabled",
+    "ability": "On the final day, all dead players regain their vote token.",
+    "imageAlt": "fabled"
+  },
+  {
+    "id": "bigwig",
+    "firstNightReminder": "",
+    "otherNightReminder": "",
+    "reminders": [],
+    "setup": false,
+    "name": "Big Wig",
+    "team": "fabled",
+    "ability": "Each nominee chooses a player: until voting, only they may speak & they are mad the nominee is good or they might die.",
+    "imageAlt": "fabled"
+  },
+  {
+    "id": "bootlegger",
+    "firstNightReminder": "",
+    "otherNightReminder": "",
+    "reminders": [
+      "?"
+    ],
+    "setup": false,
+    "name": "Bootlegger",
+    "team": "fabled",
+    "ability": "This script has homebrew characters or rules.",
+    "imageAlt": "fabled"
+  },
+  {
+    "id": "gardener",
+    "firstNightReminder": "",
+    "otherNightReminder": "",
+    "reminders": [],
+    "setup": false,
+    "name": "Gardener",
+    "team": "fabled",
+    "ability": "The Storyteller assigns all players' characters.",
+    "imageAlt": "fabled"
+  },
+  {
+    "id": "godofug",
+    "firstNightReminder": "",
+    "otherNightReminder": "",
+    "reminders": [],
+    "setup": false,
+    "name": "God of Ug",
+    "team": "fabled",
+    "ability": "One Ug hat. When wear Ug hat, must speak one sound at a time but vote twice. If fail, pass Ug hat.",
+    "imageAlt": "fabled"
+  },
+  {
+    "id": "hindu",
+    "firstNightReminder": "",
+    "otherNightReminder": "",
+    "reminders": [],
+    "setup": false,
+    "name": "Hindu",
+    "team": "fabled",
+    "ability": "The first 4 players to die are immediately reincarnated as Travellers of the same alignment.",
+    "imageAlt": "fabled"
+  },
+  {
+    "id": "knaves",
+    "firstNightReminder": "",
+    "otherNightReminder": "",
+    "reminders": [],
+    "setup": false,
+    "name": "Knaves",
+    "team": "fabled",
+    "ability": "There are 2 Storytellers: one lies & one tells the truth. Once per game, at dusk, they might switch.",
+    "imageAlt": "fabled"
+  },
+  {
+    "id": "pope",
+    "firstNightReminder": "",
+    "otherNightReminder": "",
+    "reminders": [],
+    "setup": false,
+    "name": "Pope",
+    "team": "fabled",
+    "ability": "There are duplicate good characters in play. They might also be bluffs.",
+    "imageAlt": "fabled"
+  },
+  {
+    "id": "tor",
+    "firstNightReminder": "",
+    "otherNightReminder": "",
+    "reminders": [],
+    "setup": false,
+    "name": "Tor",
+    "team": "fabled",
+    "ability": "Players don't know their character or alignment. They learn them when they die.",
+    "imageAlt": "fabled"
+  },
+  {
+    "id": "ventriloquist",
+    "firstNightReminder": "",
+    "otherNightReminder": "",
+    "reminders": [
+      "Mad"
+    ],
+    "setup": false,
+    "name": "Ventriloquist",
+    "team": "fabled",
+    "ability": "If a player is mad as a fresh character during their nomination, they might not die if executed today.",
+    "imageAlt": "fabled"
+  },
+  {
+    "id": "zenomancer",
+    "firstNightReminder": "",
+    "otherNightReminder": "",
+    "reminders": [
+      "?"
+    ],
+    "setup": false,
+    "name": "Zenomancer",
+    "team": "fabled",
+    "ability": "One or more players each have a goal. When achieved, that player learns a piece of true info.",
+    "imageAlt": "fabled"
   }
 ]

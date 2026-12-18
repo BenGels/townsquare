@@ -61,7 +61,7 @@
             class="icon"
             :style="{
               backgroundImage: `url(${require('../../assets/icons/' +
-                jinx.first.id +
+                (jinx.first.imageAlt || jinx.first.id) +
                 '.png')})`
             }"
           ></span>
@@ -69,7 +69,7 @@
             class="icon"
             :style="{
               backgroundImage: `url(${require('../../assets/icons/' +
-                jinx.second.id +
+                (jinx.second.imageAlt || jinx.second.id) +
                 '.png')})`
             }"
           ></span>

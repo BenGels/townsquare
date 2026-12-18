@@ -8,6 +8,7 @@
 - hovering a seat shows buttons to ask for a private talk and to write a message, the character is now chosen from the menu of the name
 - the reminder selection has a "More" button that shows the reminders of all characters on the script, and it is no longer empty while the grimoire is hidden
 - the character sheet shows jinxes only when both characters are in play, the list of jinxes follows the official wiki (131 jinxes)
+- 39 characters from the official wiki that were missing: 27 experimental characters and Travellers, and 12 Fabled and Loric (Loric are listed with the Fabled); they use the generic icon of their team
 - written messages: players write to the Storyteller and to their neighbours, also at night; the Storyteller writes to everybody and reads along, others only see a dashed line between neighbours who write; a public conversation "Everybody" can be read and written by all
 - the camera of the Storyteller is in the upper left corner, the voice panel shows no pictures in the Town Square
 - a glowing border shows who is speaking, the name sits on the upper edge of the camera with a crossed out microphone when muted
