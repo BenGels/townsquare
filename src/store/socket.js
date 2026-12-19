@@ -142,6 +142,20 @@ class LiveSession {
     }
     this._ping();
     this.voice.onOpen();
+    this.autoJoinVoice();
+  }
+
+  /**
+   * The Storyteller and every player on a seat are in voice, at first with
+   * microphone and camera turned off.
+   */
+  autoJoinVoice() {
+    const { session, players } = this._store.state;
+    const isIn =
+      !!session.sessionId &&
+      (!session.isSpectator ||
+        players.players.some(({ id }) => id && id === session.playerId));
+    if (isIn) this.voice.command({ action: "join", silent: true });
   }
 
   /**
@@ -997,7 +1011,11 @@ class LiveSession {
     if (!this._isSpectator) return;
     const players = this._store.state.players.players;
     if (players.length > seat && (seat < 0 || !players[seat].id)) {
-      if (seat < 0) this.forgetSeat();
+      if (seat < 0) {
+        // standing up on purpose also leaves voice
+        this.forgetSeat();
+        this.voice.leave();
+      }
       this._send("claim", [seat, this._store.state.session.playerId]);
     }
   }
@@ -1228,6 +1246,16 @@ class LiveSession {
 export default (store) => {
   // setup
   const session = new LiveSession(store);
+
+  // join voice when sitting down, or when hosting
+  store.watch(
+    ({ session, players }) =>
+      !!session.sessionId &&
+      (!session.isSpectator ||
+        players.players.some(({ id }) => id && id === session.playerId)),
+    (isIn) => isIn && session.autoJoinVoice(),
+    { immediate: true },
+  );
 
   // remember the own seat, to take it back after a connection problem
   store.watch(

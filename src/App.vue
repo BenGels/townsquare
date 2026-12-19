@@ -45,7 +45,6 @@
       <TownSquare></TownSquare>
       <StorytellerCamera></StorytellerCamera>
       <ChatLines></ChatLines>
-      <Chat></Chat>
       <TownInfo v-if="players.length"></TownInfo>
     </main>
     <Voice></Voice>
@@ -82,7 +81,6 @@ import ReferenceModal from "./components/modals/ReferenceModal";
 import Vote from "./components/Vote";
 import Conversation from "./components/Conversation";
 import StorytellerCamera from "./components/StorytellerCamera";
-import Chat from "./components/Chat";
 import ChatLines from "./components/ChatLines";
 import Voice from "./components/Voice";
 import Gradients from "./components/Gradients";
@@ -97,7 +95,6 @@ import GameStateModal from "@/components/modals/GameStateModal";
 
 export default {
   components: {
-    Chat,
     ChatLines,
     StorytellerCamera,
     AccountModal,

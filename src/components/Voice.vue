@@ -1,142 +1,110 @@
 <template>
   <div id="voice" :class="{ closed: !isOpen }">
-    <h3 @click="isOpen = !isOpen">
-      <font-awesome-icon icon="comments" />
-      <span>Voice</span>
-      <em v-if="voice.users.length">{{ voice.users.length }}</em>
-      <font-awesome-icon :icon="isOpen ? 'times-circle' : 'plus-circle'" />
-    </h3>
+    <div class="top">
+      <h3 @click="isOpen = !isOpen">
+        <font-awesome-icon icon="comments" />
+        <span>Voice</span>
+        <em v-if="voice.users.length">{{ voice.users.length }}</em>
+        <font-awesome-icon :icon="isOpen ? 'times-circle' : 'plus-circle'" />
+      </h3>
 
-    <!-- always visible, even if the panel is closed -->
-    <div class="invite" v-for="invite in voice.invites" :key="invite.id">
-      {{ nameOfUser(invite.from) }} wants to talk in private
-      <div class="buttons">
-        <button @click="send('accept', { invite: invite.id })">Join</button>
-        <button @click="send('decline', { invite: invite.id })">Not now</button>
-      </div>
-    </div>
-
-    <div class="buttons">
-      <button @click="$store.commit('openModal', 'devices')">
-        <font-awesome-icon icon="cog" /> Camera &amp; microphone
-      </button>
-      <button
-        v-if="session.sessionId"
-        :class="{ unread: unreadCount }"
-        @click="
-          $store.commit('chat/open', firstUnread || conversations[0] || 'all')
-        "
-      >
-        <font-awesome-icon icon="comment" /> Messages
-        <em v-if="unreadCount">{{ unreadCount }}</em>
-      </button>
-    </div>
-    <p v-if="!session.sessionId">Host or join a session to talk.</p>
-    <div class="buttons" v-else-if="!voice.self">
-      <button @click="send('join')" :disabled="voice.isJoining">
-        {{ voice.isJoining ? "Connecting…" : "Join voice" }}
-      </button>
-    </div>
-    <div class="buttons" v-else>
-      <button
-        @click="send('toggleAudio')"
-        :class="{ off: !voice.audio }"
-        :title="voice.audio ? 'Mute microphone' : 'Unmute microphone'"
-      >
-        <font-awesome-icon
-          :icon="voice.audio ? 'microphone' : 'microphone-slash'"
-        />
-      </button>
-      <button
-        @click="send('toggleVideo')"
-        :class="{ off: !voice.video }"
-        :disabled="isCameraBlocked"
-        :title="
-          isCameraBlocked
-            ? 'Cameras in the Town Square are off at night'
-            : voice.video
-            ? 'Turn camera off'
-            : 'Turn camera on'
-        "
-      >
-        <font-awesome-icon :icon="voice.video ? 'video' : 'video-slash'" />
-      </button>
-      <button @click="send('leave')" title="Leave voice">
-        <font-awesome-icon icon="phone-slash" />
-      </button>
-    </div>
-    <p v-if="voice.isVideoPaused">Your camera turns on again in the morning.</p>
-    <p v-if="voice.self && voice.isNight" v-show="isOpen">
-      Night: cameras in the Town Square are off, the corners are closed. Private
-      talks are only possible with the Storyteller and others can't see them.
-    </p>
-    <p class="error" v-if="voice.error">{{ voice.error }}</p>
-
-    <div class="buttons" v-if="session.sessionId && !session.isSpectator">
-      <button v-if="!voice.recallEnd" class="recall" @click="send('recall')">
-        <font-awesome-icon icon="bell" /> Call everyone back
-      </button>
-      <button v-else @click="send('cancelRecall')">Cancel countdown</button>
-    </div>
-
-    <!-- hidden instead of removed, otherwise closing the panel would mute -->
-    <div class="content" v-show="isOpen">
-      <div class="streams" v-if="me">
-        <div
-          class="stream"
-          v-for="user in roomMates"
-          :key="user.user"
-          :class="{ 'no-video': !user.video, 'sound-only': isSoundOnly }"
-        >
-          <VoiceStream
-            v-if="user === me ? voice.localStream : voice.streams[user.peer]"
-            :stream="user === me ? voice.localStream : voice.streams[user.peer]"
-            :muted="user === me"
-          />
-          <span>
-            <font-awesome-icon v-if="!user.audio" icon="microphone-slash" />
-            {{ nameOf(user) }}
-          </span>
+      <!-- always visible, even if the panel is closed -->
+      <div class="invite" v-for="invite in voice.invites" :key="invite.id">
+        {{ nameOfUser(invite.from) }} wants to talk in private
+        <div class="buttons">
+          <button @click="send('accept', { invite: invite.id })">Join</button>
+          <button @click="send('decline', { invite: invite.id })">
+            Not now
+          </button>
         </div>
       </div>
 
-      <div
-        class="room"
-        v-for="room in rooms"
-        :key="room.id"
-        :class="{ active: me && me.room === room.id }"
-      >
-        <h4>
-          <font-awesome-icon :icon="room.isPrivate ? 'lock' : 'volume-up'" />
-          <span>{{ room.name }}</span>
-          <small v-if="isClosed(room)">Closed at night</small>
-          <button
-            v-if="
-              me &&
-              me.room !== room.id &&
-              !isClosed(room) &&
-              (!room.isPrivate || !session.isSpectator)
-            "
-            @click="send('move', { room: room.id })"
+      <p v-if="!session.sessionId">Host or join a session to talk.</p>
+      <p v-else-if="!voice.self && session.isSpectator && !isSeated">
+        Claim a seat to join the voice chat.
+      </p>
+      <p v-else-if="voice.isJoining">Connecting…</p>
+      <p v-if="voice.isVideoPaused">
+        Your camera turns on again in the morning.
+      </p>
+      <p v-if="voice.self && voice.isNight" v-show="isOpen">
+        Night: cameras in the Town Square are off, the corners are closed.
+        Private talks are only possible with the Storyteller and others can't
+        see them.
+      </p>
+      <p class="error" v-if="voice.error">{{ voice.error }}</p>
+
+      <div class="buttons" v-if="session.sessionId && !session.isSpectator">
+        <button v-if="!voice.recallEnd" class="recall" @click="send('recall')">
+          <font-awesome-icon icon="bell" /> Call everyone back
+        </button>
+        <button v-else @click="send('cancelRecall')">Cancel countdown</button>
+      </div>
+
+      <!-- hidden instead of removed, otherwise closing the panel would mute -->
+      <div class="content" v-show="isOpen">
+        <div class="streams" v-if="me">
+          <div
+            class="stream"
+            v-for="user in roomMates"
+            :key="user.user"
+            :class="{ 'no-video': !user.video, 'sound-only': isSoundOnly }"
           >
-            Enter
-          </button>
-        </h4>
-        <ul>
-          <li v-for="user in room.users" :key="user.user">
-            <span>{{ nameOf(user) }}</span>
-            <font-awesome-icon v-if="!user.audio" icon="microphone-slash" />
+            <VoiceStream
+              v-if="user === me ? voice.localStream : voice.streams[user.peer]"
+              :stream="
+                user === me ? voice.localStream : voice.streams[user.peer]
+              "
+              :muted="user === me"
+            />
+            <span>
+              <font-awesome-icon v-if="!user.audio" icon="microphone-slash" />
+              {{ nameOf(user) }}
+            </span>
+          </div>
+        </div>
+
+        <div
+          class="room"
+          v-for="room in rooms"
+          :key="room.id"
+          :class="{ active: me && me.room === room.id }"
+        >
+          <h4>
+            <font-awesome-icon :icon="room.isPrivate ? 'lock' : 'volume-up'" />
+            <span>{{ room.name }}</span>
+            <small v-if="isClosed(room)">Closed at night</small>
             <button
-              v-if="canInvite(user)"
-              :disabled="voice.invited.includes(user.user)"
-              @click="send('invite', { user: user.user })"
+              v-if="
+                me &&
+                me.room !== room.id &&
+                !isClosed(room) &&
+                (!room.isPrivate || !session.isSpectator)
+              "
+              @click="send('move', { room: room.id })"
             >
-              {{ voice.invited.includes(user.user) ? "Asked" : "Whisper" }}
+              Enter
             </button>
-          </li>
-        </ul>
+          </h4>
+          <ul>
+            <li v-for="user in room.users" :key="user.user">
+              <span>{{ nameOf(user) }}</span>
+              <font-awesome-icon v-if="!user.audio" icon="microphone-slash" />
+              <button
+                v-if="canInvite(user)"
+                :disabled="voice.invited.includes(user.user)"
+                @click="send('invite', { user: user.user })"
+              >
+                {{ voice.invited.includes(user.user) ? "Asked" : "Whisper" }}
+              </button>
+            </li>
+          </ul>
+        </div>
       </div>
     </div>
+
+    <!-- written messages, for everybody by default -->
+    <Chat v-if="session.sessionId" v-show="isOpen" />
 
     <transition name="blur">
       <div class="countdown" v-if="voice.recallEnd" role="status">
@@ -150,10 +118,11 @@
 <script>
 import { mapGetters, mapState } from "vuex";
 import VoiceStream from "./VoiceStream";
+import Chat from "./Chat";
 import playChime from "../chime";
 
 export default {
-  components: { VoiceStream },
+  components: { VoiceStream, Chat },
   computed: {
     // in the Town Square, pictures are only shown next to the seats
     isSoundOnly() {
@@ -161,11 +130,9 @@ export default {
     },
     ...mapState(["grimoire", "session", "voice"]),
     ...mapState("players", ["players"]),
-    ...mapGetters("chat", ["conversations", "unreadCount"]),
-    firstUnread() {
-      return this.conversations.find(
-        (key) => this.$store.state.chat.unread[key],
-      );
+    isSeated() {
+      const { playerId } = this.session;
+      return this.players.some(({ id }) => id && id === playerId);
     },
     ...mapGetters("voice", [
       "me",
@@ -237,12 +204,18 @@ export default {
   top: var(--bar);
   bottom: 0;
   width: var(--side);
-  overflow-y: auto;
-  padding: 16px;
+  display: flex;
+  flex-direction: column;
   font-size: 0.95rem;
   background: var(--surface);
   border-left: 1px solid var(--line);
   z-index: 60;
+}
+.top {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
 }
 
 h3,
@@ -423,10 +396,12 @@ p {
     top: auto;
     width: auto;
     max-height: 65%;
-    padding: 10px 14px;
     border-left: 0;
     border-top: 1px solid var(--line);
     border-radius: 14px 14px 0 0;
+  }
+  .top {
+    padding: 10px 14px;
   }
   h3 {
     cursor: pointer;

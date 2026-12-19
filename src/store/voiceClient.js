@@ -110,7 +110,7 @@ export default class VoiceClient {
   }
 
   command({ action, ...params }) {
-    if (action === "join") this._join();
+    if (action === "join") this._join(params);
     else if (action === "leave") this.leave();
     else if (action === "toggleAudio") this._toggleAudio();
     else if (action === "toggleVideo") this._toggleVideo();
@@ -213,7 +213,11 @@ export default class VoiceClient {
     }
   }
 
-  async _join() {
+  /**
+   * Join voice. Silent joins (when a player sits down) don't open the
+   * microphone: it starts when it is turned on for the first time.
+   */
+  async _join({ silent = false } = {}) {
     if (this._wantsVoice) return;
     this._wantsVoice = true;
     this._update({ isJoining: true, error: "" });
@@ -222,7 +226,7 @@ export default class VoiceClient {
       () => this._checkSpeaking(),
       SPEAKING_INTERVAL,
     );
-    await this._startAudio();
+    if (!silent) await this._startAudio();
     // without a microphone it is still possible to listen
     if (!this._wantsVoice) return;
     this._update({ isJoining: false });

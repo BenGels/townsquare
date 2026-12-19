@@ -1,58 +1,67 @@
 <template>
-  <transition name="blur">
-    <section id="chat" v-if="chat.conversation" @keyup.esc="close">
-      <header>
-        <font-awesome-icon icon="comment" />
-        <select
-          :value="chat.conversation"
-          @change="$store.commit('chat/open', $event.target.value)"
-          title="Conversation"
-        >
-          <option v-for="key in options" :key="key" :value="key">
-            {{ titleOf(key)
-            }}{{ chat.unread[key] ? ` (${chat.unread[key]})` : "" }}
-          </option>
-        </select>
-        <button type="button" title="Close" @click="close">
-          <font-awesome-icon icon="times" />
-        </button>
-      </header>
-      <ol ref="list">
-        <li v-if="!messages.length" class="empty">
-          {{
-            isPublic
-              ? "Everybody can read this."
-              : isOwn
-              ? "Only you two can read this, and the Storyteller."
-              : "No messages yet."
-          }}
-        </li>
-        <li
-          v-for="(message, index) in messages"
-          :key="index"
-          :class="{ own: message.from === own }"
-        >
-          <small v-if="message.from !== own">
-            {{ nameOf(message.from) }}
-          </small>
-          <span>{{ message.text }}</span>
-        </li>
-      </ol>
-      <form v-if="isOwn" @submit.prevent="send">
-        <input
-          ref="input"
-          v-model="text"
-          maxlength="500"
-          placeholder="Write a message"
-          autocomplete="off"
-        />
-        <button type="submit" :disabled="!text.trim()" title="Send">
-          <font-awesome-icon icon="paper-plane" />
-        </button>
-      </form>
-      <p v-else class="hint">You are reading along.</p>
-    </section>
-  </transition>
+  <section id="chat">
+    <header>
+      <font-awesome-icon icon="comment" />
+      <select
+        :value="chat.conversation"
+        @change="$store.commit('chat/open', $event.target.value)"
+        title="Conversation"
+      >
+        <option v-for="key in options" :key="key" :value="key">
+          {{ titleOf(key)
+          }}{{ chat.unread[key] ? ` (${chat.unread[key]})` : "" }}
+        </option>
+      </select>
+      <em
+        v-if="unreadElsewhere"
+        class="unread"
+        :title="`${unreadElsewhere} new in other conversations`"
+        >{{ unreadElsewhere }}</em
+      >
+      <button
+        v-if="chat.conversation !== everybody"
+        type="button"
+        title="Back to the messages for everybody"
+        @click="close"
+      >
+        <font-awesome-icon icon="times" />
+      </button>
+    </header>
+    <ol ref="list">
+      <li v-if="!messages.length" class="empty">
+        {{
+          isPublic
+            ? "Everybody can read this."
+            : isOwn
+            ? "Only you two can read this, and the Storyteller."
+            : "No messages yet."
+        }}
+      </li>
+      <li
+        v-for="(message, index) in messages"
+        :key="index"
+        :class="{ own: message.from === own }"
+      >
+        <small v-if="message.from !== own">
+          {{ nameOf(message.from) }}
+        </small>
+        <span>{{ message.text }}</span>
+      </li>
+    </ol>
+    <form v-if="isOwn" @submit.prevent="send">
+      <input
+        ref="input"
+        v-model="text"
+        maxlength="500"
+        placeholder="Write a message"
+        autocomplete="off"
+      />
+      <button type="submit" :disabled="!text.trim()" title="Send">
+        <font-awesome-icon icon="paper-plane" />
+      </button>
+    </form>
+    <p v-else class="hint">You are reading along.</p>
+  </section>
 </template>
 
 <script>
@@ -66,6 +75,11 @@ export default {
   },
   computed: {
     ...mapState(["chat", "session"]),
+    everybody: () => EVERYBODY,
+    // new messages in the conversations that are not open
+    unreadElsewhere() {
+      return Object.values(this.chat.unread).reduce((a, b) => a + b, 0);
+    },
     ...mapState("players", ["players"]),
     ...mapGetters("chat", ["conversations"]),
     own() {
@@ -93,9 +107,14 @@ export default {
       return [EVERYBODY, ...keys];
     },
   },
+  created() {
+    if (!this.chat.conversation) this.$store.commit("chat/open", EVERYBODY);
+  },
   watch: {
+    // the messages for everybody are open unless another conversation is
     "chat.conversation"(key) {
-      if (key) this.focus();
+      if (!key) this.$store.commit("chat/open", EVERYBODY);
+      else if (key !== EVERYBODY) this.focus();
     },
     messages() {
       this.$nextTick(() => {
@@ -137,19 +156,17 @@ export default {
 
 <style scoped lang="scss">
 #chat {
-  position: absolute;
-  bottom: 12px;
-  left: 12px;
-  z-index: 60; // above the seats and the other characters
-  width: min(360px, calc(100% - 24px));
-  max-height: min(420px, 60%);
+  flex: 0 0 auto;
+  height: min(340px, 42%);
   display: flex;
   flex-direction: column;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  box-shadow: var(--shadow);
+  border-top: 1px solid var(--line);
   overflow: hidden;
+}
+@media (max-width: 900px) {
+  #chat {
+    height: 220px;
+  }
 }
 header {
   display: flex;
@@ -168,6 +185,15 @@ header {
     border: 1px solid var(--line);
     border-radius: 8px;
   }
+}
+.unread {
+  padding: 1px 7px;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: var(--on-accent);
+  background: var(--accent);
+  border-radius: 8px;
 }
 button {
   display: grid;

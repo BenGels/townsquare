@@ -72,6 +72,10 @@
           <font-awesome-icon icon="theater-masks" @click="tab = 'characters'" />
           <font-awesome-icon icon="question" @click="tab = 'help'" />
         </li>
+        <li class="devices" @click="openDevices">
+          Camera &amp; microphone
+          <em><font-awesome-icon icon="video" /></em>
+        </li>
 
         <template v-if="tab === 'grimoire'">
           <!-- Grimoire -->
@@ -277,6 +281,10 @@ export default {
     };
   },
   methods: {
+    openDevices() {
+      this.$store.commit("toggleMenu");
+      this.$store.commit("openModal", "devices");
+    },
     voiceCommand(action) {
       this.$store.commit("voice/command", { action });
     },
