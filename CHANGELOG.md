@@ -9,6 +9,7 @@
 - players can answer the Storyteller's information with players, characters, yes, no, good, evil, numbers and own notes; the Storyteller sees an arrow above the seat, reads the answer with everything sent back and forth in the dialog, and can answer again
 - buttons to turn the microphone and camera on and off in the bar at the top
 - the information window shows the player's token at the top left with the night order text of the character, blue for good and red for evil; a text that is the same for every night is shown only once
+- the Storyteller can add more players to an information with "More players"; each of them gets the same information as an own message that can be seen and answered
 - hovering a seat shows buttons to ask for a private talk and to write a message, the character is now chosen from the menu of the name
 - the reminder selection has a "More" button that shows the reminders of all characters on the script, and it is no longer empty while the grimoire is hidden
 - the character sheet shows jinxes only when both characters are in play, the list of jinxes follows the official wiki (131 jinxes)

@@ -24,6 +24,47 @@
       :value="items"
       @input="setItems"
     >
+      <div class="to">
+        <span class="label">To:</span>
+        <span class="chip main">
+          <font-awesome-icon icon="user" /> {{ player.name }}
+        </span>
+        <button
+          v-for="other in extraPlayers"
+          :key="other.id"
+          type="button"
+          class="chip extra"
+          :title="`Don't send to ${other.name}`"
+          @click="toggleExtra(other.id)"
+        >
+          <font-awesome-icon icon="user" /> {{ other.name }}
+          <font-awesome-icon icon="times" />
+        </button>
+        <button
+          v-if="otherPlayers.length"
+          type="button"
+          class="chip add"
+          :class="{ active: adding }"
+          title="Send the same information to more players"
+          @click="adding = !adding"
+        >
+          <font-awesome-icon icon="plus-circle" /> More players
+        </button>
+      </div>
+      <ul class="others" v-if="adding && otherPlayers.length">
+        <li v-for="other in otherPlayers" :key="other.id">
+          <button
+            type="button"
+            :class="{ picked: extra.includes(other.id) }"
+            @click="toggleExtra(other.id)"
+          >
+            <font-awesome-icon
+              :icon="extra.includes(other.id) ? 'check' : 'user'"
+            />
+            {{ other.name }}
+          </button>
+        </li>
+      </ul>
       <div class="send">
         <span class="status" v-if="sent">
           <template v-if="sent.answered">
@@ -58,6 +99,9 @@ import { newInfoId } from "../../store/modules/info";
 /** The Storyteller puts together information for one player and sends it. */
 export default {
   components: { Modal, Token, InfoComposer, InfoThread },
+  data() {
+    return { extra: [], adding: false };
+  },
   computed: {
     ...mapState(["info"]),
     ...mapState("players", ["players"]),
@@ -84,6 +128,14 @@ export default {
         { label: "Other nights", text: role.otherNightReminder },
       ].filter(({ text }) => text);
     },
+    /** everyone else who sits in the game and can get information */
+    otherPlayers() {
+      return this.players.filter(({ id }) => id && id !== this.info.target);
+    },
+    /** the other players picked to get the same information */
+    extraPlayers() {
+      return this.otherPlayers.filter(({ id }) => this.extra.includes(id));
+    },
     items() {
       return this.info.drafts[this.info.target] || [];
     },
@@ -97,6 +149,8 @@ export default {
   watch: {
     "info.target"() {
       if (this.$refs.composer) this.$refs.composer.reset();
+      this.extra = [];
+      this.adding = false;
     },
   },
   methods: {
@@ -107,13 +161,25 @@ export default {
     send() {
       const to = this.info.target;
       if (!to || !this.items.length) return;
-      this.$store.commit("info/send", {
-        to,
-        id: newInfoId(),
-        items: this.items,
-      });
+      const items = this.items;
+      // every player gets an own message, so each one can be seen and answered
+      const recipients = [to, ...this.extraPlayers.map(({ id }) => id)];
+      recipients.forEach((playerId) =>
+        this.$store.commit("info/send", {
+          to: playerId,
+          id: newInfoId(),
+          items,
+        }),
+      );
+      this.extra = [];
+      this.adding = false;
       this.setItems([]);
       this.$refs.composer.reset();
+    },
+    toggleExtra(id) {
+      this.extra = this.extra.includes(id)
+        ? this.extra.filter((other) => other !== id)
+        : [...this.extra, id];
     },
     close() {
       this.$store.commit("info/close");
@@ -186,6 +252,81 @@ h3 {
   }
   .night {
     font-size: 0.85rem;
+  }
+}
+
+.to {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 4px;
+  .label {
+    font-weight: bold;
+    margin-right: 2px;
+  }
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  &.main {
+    border-color: var(--accent);
+  }
+  &.extra,
+  &.add {
+    cursor: pointer;
+    &:hover {
+      border-color: var(--accent);
+    }
+  }
+  &.add {
+    background: none;
+    color: var(--muted);
+    &.active {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+  }
+}
+
+.others {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 6px;
+  padding: 8px;
+  list-style: none;
+  border-radius: 10px;
+  background: var(--ground);
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--raised);
+    color: var(--text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    &:hover {
+      border-color: var(--accent);
+    }
+    &.picked {
+      border-color: var(--speaking, #4cd68a);
+      color: var(--speaking, #4cd68a);
+    }
   }
 }
 
