@@ -26,6 +26,7 @@ const faIcons = [
   "ExchangeAlt",
   "ExclamationTriangle",
   "Eye",
+  "EyeSlash",
   "FileCode",
   "FileUpload",
   "Font",

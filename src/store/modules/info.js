@@ -56,6 +56,12 @@ const mutations = {
     if (!sent || sent.id !== id) return;
     state.sent = { ...state.sent, [from]: { id, seen: true } };
   },
+  // the Storyteller no longer needs to see if it was seen
+  forget(state, playerId) {
+    const sent = { ...state.sent };
+    delete sent[playerId];
+    state.sent = sent;
+  },
   receive(state, info) {
     state.received = info;
   },

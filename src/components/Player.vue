@@ -39,6 +39,23 @@
 
       <Token :role="player.role" />
 
+      <!-- information sent by the Storyteller: closed eye until seen -->
+      <button
+        v-if="sentInfo"
+        type="button"
+        class="info-seen"
+        :class="{ seen: sentInfo.seen }"
+        :disabled="!sentInfo.seen"
+        :title="
+          sentInfo.seen
+            ? `${player.name} has seen your information (click to hide)`
+            : `${player.name} has not seen your information yet`
+        "
+        @click.stop="$store.commit('info/forget', player.id)"
+      >
+        <font-awesome-icon :icon="sentInfo.seen ? 'eye' : 'eye-slash'" />
+      </button>
+
       <!-- Shown on hover: ask for a private talk, write a message, inform -->
       <div class="talk" v-if="canCall || canChat || canInform">
         <button
@@ -308,6 +325,11 @@ export default {
       if (own < 0 || this.index === own || count < 2) return false;
       return [1, count - 1].includes((this.index - own + count) % count);
     },
+    // the last information the Storyteller sent this player
+    sentInfo: function () {
+      if (this.session.isSpectator || !this.player.id) return null;
+      return this.$store.state.info.sent[this.player.id] || null;
+    },
     // the Storyteller shows a player information, mostly at night
     canInform: function () {
       const { sessionId, isSpectator } = this.session;
@@ -533,6 +555,42 @@ export default {
 .player .token {
   cursor: default;
 }
+.player .info-seen {
+  position: absolute;
+  top: -12%;
+  left: 50%;
+  z-index: 4;
+  width: 44%;
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  display: grid;
+  place-content: center;
+  padding: 0;
+  font-size: inherit;
+  color: var(--accent);
+  background: rgba(13, 22, 29, 0.92);
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  svg {
+    width: 1.5em;
+    height: 1.5em;
+  }
+  &:disabled {
+    cursor: default;
+  }
+  &.seen {
+    color: var(--on-accent);
+    background: var(--speaking);
+    border-color: var(--speaking);
+    cursor: pointer;
+    &:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+  }
+}
+
 .player .talk {
   position: absolute;
   left: 0;
