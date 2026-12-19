@@ -1,14 +1,44 @@
 <template>
   <div id="controls">
     <span
+      class="again"
+      v-if="session.isSpectator && info.last"
+      title="Show the Storyteller's last information again"
+      @click="$store.commit('info/reopen')"
+    >
+      <font-awesome-icon icon="eye" />
+    </span>
+    <template v-if="voice.self">
+      <span
+        :class="{ off: !voice.audio }"
+        :title="voice.audio ? 'Mute microphone' : 'Unmute microphone'"
+        @click="voiceCommand('toggleAudio')"
+      >
+        <font-awesome-icon
+          :icon="voice.audio ? 'microphone' : 'microphone-slash'"
+        />
+      </span>
+      <span
+        :class="{ off: !voice.video, disabled: isCameraBlocked }"
+        :title="
+          isCameraBlocked
+            ? 'Cameras in the Town Square are off at night'
+            : voice.video
+            ? 'Turn camera off'
+            : 'Turn camera on'
+        "
+        @click="isCameraBlocked || voiceCommand('toggleVideo')"
+      >
+        <font-awesome-icon :icon="voice.video ? 'video' : 'video-slash'" />
+      </span>
+    </template>
+    <span
       class="nomlog-summary"
       v-show="session.voteHistory.length && session.sessionId"
       @click="toggleModal('voteHistory')"
-      :title="
-        `${session.voteHistory.length} recent ${
-          session.voteHistory.length == 1 ? 'nomination' : 'nominations'
-        }`
-      "
+      :title="`${session.voteHistory.length} recent ${
+        session.voteHistory.length == 1 ? 'nomination' : 'nominations'
+      }`"
     >
       <font-awesome-icon icon="book-dead" />
       {{ session.voteHistory.length }}
@@ -17,15 +47,13 @@
       class="session"
       :class="{
         spectator: session.isSpectator,
-        reconnecting: session.isReconnecting
+        reconnecting: session.isReconnecting,
       }"
       v-if="session.sessionId"
       @click="leaveSession"
-      :title="
-        `${session.playerCount} other players in this session${
-          session.ping ? ' (' + session.ping + 'ms latency)' : ''
-        }`
-      "
+      :title="`${session.playerCount} other players in this session${
+        session.ping ? ' (' + session.ping + 'ms latency)' : ''
+      }`"
     >
       <font-awesome-icon icon="broadcast-tower" />
       {{ session.playerCount }}
@@ -64,7 +92,7 @@
               <font-awesome-icon
                 :icon="[
                   'fas',
-                  grimoire.isNightOrder ? 'check-square' : 'square'
+                  grimoire.isNightOrder ? 'check-square' : 'square',
                 ]"
               />
             </em>
@@ -85,7 +113,7 @@
           </li>
           <li @click="setBackground">
             Background image
-            <em><font-awesome-icon icon="image"/></em>
+            <em><font-awesome-icon icon="image" /></em>
           </li>
           <li v-if="!edition.isOfficial" @click="imageOptIn">
             <small>Show Custom Images</small>
@@ -93,7 +121,7 @@
               ><font-awesome-icon
                 :icon="[
                   'fas',
-                  grimoire.isImageOptIn ? 'check-square' : 'square'
+                  grimoire.isImageOptIn ? 'check-square' : 'square',
                 ]"
             /></em>
           </li>
@@ -118,13 +146,11 @@
           <li class="headline" v-if="session.sessionId">
             {{ session.isSpectator ? "Playing" : "Hosting" }}
           </li>
-          <li class="headline" v-else>
-            Live Session
-          </li>
+          <li class="headline" v-else>Live Session</li>
           <li class="account" @click="toggleModal('account')">
             {{ account.user ? account.user.username : "Log in / Register" }}
             <em v-if="pendingCount">{{ pendingCount }} new</em>
-            <em v-else><font-awesome-icon icon="user"/></em>
+            <em v-else><font-awesome-icon icon="user" /></em>
           </li>
           <template v-if="!session.sessionId">
             <li @click="hostSession">Host (Storyteller)<em>[H]</em></li>
@@ -137,11 +163,11 @@
             </li>
             <li @click="copySessionUrl">
               Copy player link
-              <em><font-awesome-icon icon="copy"/></em>
+              <em><font-awesome-icon icon="copy" /></em>
             </li>
             <li v-if="!session.isSpectator" @click="distributeRoles">
               Send Characters
-              <em><font-awesome-icon icon="theater-masks"/></em>
+              <em><font-awesome-icon icon="theater-masks" /></em>
             </li>
             <li
               v-if="session.voteHistory.length || !session.isSpectator"
@@ -162,11 +188,11 @@
           <li @click="addPlayer" v-if="players.length < 20">Add<em>[A]</em></li>
           <li @click="randomizeSeatings" v-if="players.length > 2">
             Randomize
-            <em><font-awesome-icon icon="dice"/></em>
+            <em><font-awesome-icon icon="dice" /></em>
           </li>
           <li @click="clearPlayers" v-if="players.length">
             Remove all
-            <em><font-awesome-icon icon="trash-alt"/></em>
+            <em><font-awesome-icon icon="trash-alt" /></em>
           </li>
         </template>
 
@@ -186,11 +212,11 @@
           </li>
           <li v-if="!session.isSpectator" @click="toggleModal('fabled')">
             Add Fabled
-            <em><font-awesome-icon icon="dragon"/></em>
+            <em><font-awesome-icon icon="dragon" /></em>
           </li>
           <li @click="clearRoles" v-if="players.length">
             Remove all
-            <em><font-awesome-icon icon="trash-alt"/></em>
+            <em><font-awesome-icon icon="trash-alt" /></em>
           </li>
         </template>
 
@@ -207,7 +233,7 @@
           </li>
           <li @click="toggleModal('gameState')">
             Game State JSON
-            <em><font-awesome-icon icon="file-code"/></em>
+            <em><font-awesome-icon icon="file-code" /></em>
           </li>
           <li>
             <a href="https://discord.gg/Gd7ybwWbFk" target="_blank">
@@ -240,16 +266,20 @@ import { mapGetters, mapMutations, mapState } from "vuex";
 
 export default {
   computed: {
-    ...mapState(["account", "grimoire", "session", "edition"]),
+    ...mapState(["account", "grimoire", "session", "edition", "info", "voice"]),
     ...mapGetters("account", ["pendingCount"]),
-    ...mapState("players", ["players"])
+    ...mapGetters("voice", ["isCameraBlocked"]),
+    ...mapState("players", ["players"]),
   },
   data() {
     return {
-      tab: "grimoire"
+      tab: "grimoire",
     };
   },
   methods: {
+    voiceCommand(action) {
+      this.$store.commit("voice/command", { action });
+    },
     setBackground() {
       const background = prompt("Enter custom background URL");
       if (background || background === "") {
@@ -260,16 +290,16 @@ export default {
       if (this.session.sessionId) return;
       if (!this.account.user) {
         this.$store.commit("account/update", {
-          error: "Please log in to host a session."
+          error: "Please log in to host a session.",
         });
         return this.$store.commit("openModal", "account");
       }
       const sessionId = prompt(
         "Enter a channel number / name for your session",
         // hard to guess, because everybody with the name can join the voice chat
-        Array.from(crypto.getRandomValues(new Uint8Array(10)), n =>
-          (n % 36).toString(36)
-        ).join("")
+        Array.from(crypto.getRandomValues(new Uint8Array(10)), (n) =>
+          (n % 36).toString(36),
+        ).join(""),
       );
       if (sessionId) {
         this.$store.commit("session/clearVoteHistory");
@@ -293,7 +323,7 @@ export default {
           (() => {
             this.$store.commit("session/distributeRoles", false);
           }).bind(this),
-          2000
+          2000,
         );
       }
     },
@@ -307,7 +337,7 @@ export default {
     joinSession() {
       if (this.session.sessionId) return this.leaveSession();
       let sessionId = prompt(
-        "Enter the channel number / name of the session you want to join"
+        "Enter the channel number / name of the session you want to join",
       );
       if (sessionId.match(/^https?:\/\//i)) {
         sessionId = sessionId.split("#").pop();
@@ -368,9 +398,9 @@ export default {
       "toggleNightOrder",
       "toggleStatic",
       "setZoom",
-      "toggleModal"
-    ])
-  }
+      "toggleModal",
+    ]),
+  },
 };
 </script>
 
@@ -389,6 +419,19 @@ export default {
     &:hover {
       color: var(--accent);
     }
+  }
+  > span.off {
+    color: var(--danger);
+  }
+  > span.disabled {
+    opacity: 0.45;
+    cursor: default;
+    &:hover {
+      color: inherit;
+    }
+  }
+  > span.again {
+    color: var(--accent);
   }
   span.session {
     color: var(--accent);
@@ -434,7 +477,10 @@ export default {
     opacity: 0;
     visibility: hidden;
     transform: translateY(-8px);
-    transition: opacity 150ms, transform 150ms, visibility 150ms;
+    transition:
+      opacity 150ms,
+      transform 150ms,
+      visibility 150ms;
   }
   &.open ul {
     opacity: 1;

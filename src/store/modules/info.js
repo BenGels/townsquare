@@ -35,6 +35,7 @@ const initialState = () => ({
   drafts: {}, // player ID to the parts of the message being put together
   sent: {}, // player ID to { id, seen } of the last message sent
   received: null, // { id, items, at } shown to a player until seen
+  last: null, // the last information a player received, to see it again
 });
 
 const mutations = {
@@ -64,6 +65,11 @@ const mutations = {
   },
   receive(state, info) {
     state.received = info;
+    state.last = info;
+  },
+  // show the last information again, it was already seen
+  reopen(state) {
+    if (state.last) state.received = { ...state.last, isAgain: true };
   },
   // the socket tells the Storyteller, see socket.js
   // eslint-disable-next-line no-unused-vars

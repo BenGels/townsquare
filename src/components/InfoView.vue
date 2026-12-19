@@ -34,7 +34,9 @@ export default {
   },
   methods: {
     dismiss() {
-      this.$store.commit("info/dismiss", this.info.received.id);
+      // the Storyteller only needs to learn it once
+      const { id, isAgain } = this.info.received;
+      this.$store.commit("info/dismiss", isAgain ? "" : id);
     },
   },
 };
