@@ -71,3 +71,32 @@ test("the storyteller learns that the player has seen it", () => {
   info(host, "infoSeen", { id: "x1" });
   assert.equal(host.sent.length, 1);
 });
+
+test("players answer only the storyteller, without cards", () => {
+  const { clients, info } = setup("host", "a", "b");
+  const [host, a, b] = clients;
+  info(a, "infoReply", {
+    id: "x1",
+    items: [
+      { type: "card", id: "demon" },
+      { type: "player", id: "b", name: "Ben" },
+      { type: "word", id: "3" },
+      { type: "text", text: " Maybe " }
+    ]
+  });
+  assert.equal(host.sent.length, 1);
+  const [command, params] = host.sent[0];
+  assert.equal(command, "infoReply");
+  assert.equal(params.from, "a");
+  assert.equal(params.id, "x1");
+  assert.deepEqual(params.items, [
+    { type: "player", id: "b", name: "Ben" },
+    { type: "word", id: "3" },
+    { type: "text", text: "Maybe" }
+  ]);
+  assert.equal(b.sent.length, 0);
+  assert.equal(a.sent.length, 0);
+  info(a, "infoReply", { id: "x2", items: [{ type: "card", id: "demon" }] });
+  info(host, "infoReply", { id: "x3", items: [{ type: "word", id: "yes" }] });
+  assert.equal(host.sent.length, 1);
+});

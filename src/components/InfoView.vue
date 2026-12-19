@@ -2,6 +2,7 @@
   <transition name="modal-fade">
     <div class="info-view" v-if="info.received" role="dialog">
       <div class="panel">
+        <InfoThread :entries="earlier" own="player" class="earlier" />
         <h3>
           <font-awesome-icon icon="scroll" />
           The Storyteller shows you
@@ -14,9 +15,39 @@
             :class="{ wide: item.type === 'card' }"
           />
         </div>
-        <button type="button" class="button townsfolk" @click="dismiss">
-          <font-awesome-icon icon="thumbs-up" /> Got it
-        </button>
+
+        <InfoComposer
+          v-if="isAnswering"
+          ref="composer"
+          class="answer"
+          label="Answer:"
+          hint="Players, characters, words or a note."
+          v-model="answer"
+        />
+
+        <div class="actions">
+          <template v-if="isAnswering">
+            <button type="button" class="button" @click="isAnswering = false">
+              Cancel
+            </button>
+            <button
+              type="button"
+              class="button townsfolk"
+              :disabled="!answer.length"
+              @click="send"
+            >
+              <font-awesome-icon icon="paper-plane" /> Send answer
+            </button>
+          </template>
+          <template v-else>
+            <button type="button" class="button" @click="isAnswering = true">
+              <font-awesome-icon icon="reply" /> Answer
+            </button>
+            <button type="button" class="button townsfolk" @click="dismiss">
+              <font-awesome-icon icon="thumbs-up" /> Got it
+            </button>
+          </template>
+        </div>
       </div>
     </div>
   </transition>
@@ -25,18 +56,46 @@
 <script>
 import { mapState } from "vuex";
 import InfoItem from "./InfoItem";
+import InfoComposer from "./InfoComposer";
+import InfoThread from "./InfoThread";
 
-/** A player sees the Storyteller's information until they confirm it. */
+/**
+ * A player sees the Storyteller's information until they confirm it, and
+ * can answer it.
+ */
 export default {
-  components: { InfoItem },
+  components: { InfoItem, InfoComposer, InfoThread },
+  data() {
+    return { isAnswering: false, answer: [] };
+  },
   computed: {
     ...mapState(["info"]),
+    // what was sent back and forth before this information
+    earlier() {
+      const { thread, received } = this.info;
+      const index = thread.map(({ at }) => at).lastIndexOf(received.at);
+      return index < 0 ? thread : thread.slice(0, index);
+    },
+  },
+  watch: {
+    "info.received"(received, before) {
+      if (received && before && received.id === before.id) return;
+      this.isAnswering = false;
+      this.answer = [];
+    },
   },
   methods: {
     dismiss() {
       // the Storyteller only needs to learn it once
       const { id, isAgain } = this.info.received;
       this.$store.commit("info/dismiss", isAgain ? "" : id);
+    },
+    send() {
+      if (!this.answer.length) return;
+      const { id } = this.info.received;
+      this.$store.commit("info/answer", { id, items: this.answer });
+      this.answer = [];
+      this.isAnswering = false;
     },
   },
 };
@@ -88,9 +147,28 @@ h3 {
   }
 }
 
-.button {
+.answer {
+  align-self: stretch;
+  font-size: 0.95rem;
+}
+
+.earlier {
+  align-self: stretch;
+  max-height: 22vh;
   margin: 0;
-  font-size: 1.1rem;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  .button {
+    margin: 0;
+    font-size: 1.1rem;
+  }
 }
 
 @media (max-width: 600px) {

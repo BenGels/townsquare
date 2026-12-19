@@ -246,6 +246,10 @@ class LiveSession {
         if (this._isSpectator) return;
         this._store.commit("info/seen", params || {});
         break;
+      case "infoReply":
+        if (this._isSpectator) return;
+        this._handleInfoReply(params);
+        break;
     }
   }
 
@@ -309,6 +313,18 @@ class LiveSession {
   sendInfo({ to, id, items }) {
     if (this._isSpectator) return;
     this._send("info", { to, id, items });
+  }
+
+  /** A player answered the Storyteller's information. */
+  _handleInfoReply({ from, id, items, at } = {}) {
+    if (typeof from !== "string" || !Array.isArray(items)) return;
+    this._store.commit("info/reply", { from, id, items, at });
+    if (!this._store.state.grimoire.isMuted) playChime();
+  }
+
+  sendInfoReply({ id, items }) {
+    if (!this._isSpectator || !id) return;
+    this._send("infoReply", { id, items });
   }
 
   sendInfoSeen(id) {
@@ -981,6 +997,9 @@ export default (store) => {
         break;
       case "info/dismiss":
         session.sendInfoSeen(payload);
+        break;
+      case "info/answer":
+        session.sendInfoReply(payload);
         break;
       case "session/claimSeat":
         session.claimSeat(payload);

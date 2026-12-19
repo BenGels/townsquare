@@ -33,10 +33,16 @@ export const newInfoId = () =>
 const initialState = () => ({
   target: "", // player ID the Storyteller is writing to
   drafts: {}, // player ID to the parts of the message being put together
-  sent: {}, // player ID to { id, seen } of the last message sent
+  sent: {}, // player ID to { id, seen, answered } of the last message sent
+  threads: {}, // player ID to the { from, items, at } sent back and forth
   received: null, // { id, items, at } shown to a player until seen
   last: null, // the last information a player received, to see it again
+  thread: [], // a player's { from, items, at } with the Storyteller
 });
+
+// keep the most recent part of a thread
+const MAX_THREAD = 50;
+const append = (thread = [], entry) => [...thread, entry].slice(-MAX_THREAD);
 
 const mutations = {
   open(state, playerId) {
@@ -49,13 +55,27 @@ const mutations = {
     state.drafts = { ...state.drafts, [playerId]: items };
   },
   // the socket sends it, see socket.js
-  send(state, { to, id }) {
+  send(state, { to, id, items }) {
     state.sent = { ...state.sent, [to]: { id, seen: false } };
+    const entry = { from: "host", items, at: Date.now() };
+    state.threads = {
+      ...state.threads,
+      [to]: append(state.threads[to], entry),
+    };
   },
   seen(state, { from, id }) {
     const sent = state.sent[from];
     if (!sent || sent.id !== id) return;
-    state.sent = { ...state.sent, [from]: { id, seen: true } };
+    state.sent = { ...state.sent, [from]: { ...sent, seen: true } };
+  },
+  // a player answered, see socket.js
+  reply(state, { from, id, items, at }) {
+    const entry = { from: "player", items, at: at || Date.now() };
+    state.threads = {
+      ...state.threads,
+      [from]: append(state.threads[from], entry),
+    };
+    state.sent = { ...state.sent, [from]: { id, seen: true, answered: true } };
   },
   // the Storyteller no longer needs to see if it was seen
   forget(state, playerId) {
@@ -66,6 +86,17 @@ const mutations = {
   receive(state, info) {
     state.received = info;
     state.last = info;
+    const { items, at } = info;
+    state.thread = append(state.thread, { from: "host", items, at });
+  },
+  // the player answers, the socket sends it, see socket.js
+  answer(state, { items }) {
+    state.thread = append(state.thread, {
+      from: "player",
+      items,
+      at: Date.now(),
+    });
+    state.received = null;
   },
   // show the last information again, it was already seen
   reopen(state) {

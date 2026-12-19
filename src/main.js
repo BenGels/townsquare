@@ -46,6 +46,7 @@ const faIcons = [
   "Question",
   "Random",
   "RedoAlt",
+  "Reply",
   "Scroll",
   "Search",
   "SearchMinus",

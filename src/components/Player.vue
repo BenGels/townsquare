@@ -39,21 +39,28 @@
 
       <Token :role="player.role" />
 
-      <!-- information sent by the Storyteller: closed eye until seen -->
+      <!-- information sent by the Storyteller: closed eye until seen,
+        then an open eye, or an arrow when the player answered -->
       <button
         v-if="sentInfo"
         type="button"
         class="info-seen"
-        :class="{ seen: sentInfo.seen }"
+        :class="{ seen: sentInfo.seen, answered: sentInfo.answered }"
         :disabled="!sentInfo.seen"
         :title="
-          sentInfo.seen
+          sentInfo.answered
+            ? `${player.name} answered (click to read)`
+            : sentInfo.seen
             ? `${player.name} has seen your information (click to hide)`
             : `${player.name} has not seen your information yet`
         "
-        @click.stop="$store.commit('info/forget', player.id)"
+        @click.stop="clickSentInfo"
       >
-        <font-awesome-icon :icon="sentInfo.seen ? 'eye' : 'eye-slash'" />
+        <font-awesome-icon
+          :icon="
+            sentInfo.answered ? 'reply' : sentInfo.seen ? 'eye' : 'eye-slash'
+          "
+        />
       </button>
 
       <!-- Shown on hover: ask for a private talk, write a message, inform -->
@@ -406,6 +413,12 @@ export default {
       this.isMenuOpen = false;
       this.$emit("trigger", ["openRoleModal"]);
     },
+    // an answer opens the information, an open eye is only hidden
+    clickSentInfo() {
+      if (this.sentInfo.answered)
+        this.$store.commit("info/open", this.player.id);
+      this.$store.commit("info/forget", this.player.id);
+    },
     call() {
       const { user } = this.voiceUser;
       this.$store.commit("voice/command", { action: "invite", user });
@@ -588,6 +601,17 @@ export default {
       background: var(--accent);
       border-color: var(--accent);
     }
+  }
+  &.answered {
+    background: var(--accent);
+    border-color: #fff;
+    animation: answered 1.2s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes answered {
+  to {
+    box-shadow: 0 0 0 6px rgba(244, 179, 80, 0.35);
   }
 }
 

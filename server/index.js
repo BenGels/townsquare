@@ -309,6 +309,7 @@ wss.on("connection", function connection(ws, req) {
         break;
       case '"info"':
       case '"infoseen"':
+      case '"inforeply"':
         // never passed on as it is, see info.js
         try {
           const [command, params] = JSON.parse(data);
