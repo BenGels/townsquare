@@ -7,6 +7,8 @@ const LINE_DURATION = 3000; // how long others see that two players write
 // slow down or stop pages in the background, so this has to be generous
 const SEAT_TIMEOUT = 5 * 60 * 1000;
 const SEAT_KEY = "seat"; // the seat this browser had, to take it back
+// a player who took over as Storyteller connects with this token
+const hostTokenKey = (channel) => "hostToken:" + channel;
 
 /** the seat remembered for a session: { channel, name } or null */
 function rememberedSeat(channel) {
@@ -51,11 +53,13 @@ class LiveSession {
   _open(channel) {
     this.disconnect();
     this._channel = channel;
+    const token = localStorage.getItem(hostTokenKey(channel));
     this._socket = new WebSocket(
       this._wss +
         channel +
         "/" +
-        (this._isSpectator ? this._store.state.session.playerId : "host"),
+        (this._isSpectator ? this._store.state.session.playerId : "host") +
+        (!this._isSpectator && token ? "?token=" + token : ""),
     );
     this._socket.addEventListener("message", this._handleMessage.bind(this));
     this._socket.onopen = this._onOpen.bind(this);
@@ -127,6 +131,12 @@ class LiveSession {
         this._store.state.session.playerId,
       );
     } else {
+      // players on a seat count as there until they are silent for too long,
+      // so a Storyteller who reloads or takes over doesn't free every seat
+      const now = new Date().getTime();
+      this._store.state.players.players.forEach(({ id }) => {
+        if (id && !this._players[id]) this._players[id] = now;
+      });
       this.sendGamestate();
       this.setIsNight();
     }
@@ -241,6 +251,21 @@ class LiveSession {
         break;
       case "bye":
         this._handleBye(params);
+        break;
+      case "hostVacant":
+        if (!this._isSpectator) return;
+        this._store.commit("session/setHostVacant", !!params);
+        break;
+      case "hostGranted":
+        this._becomeStoryteller(params);
+        break;
+      case "hostTaken":
+        this._store.commit("session/setHostVacant", false);
+        alert("Somebody else became the Storyteller.");
+        break;
+      case "unseated":
+        // the Storyteller emptied the seat on purpose
+        if (this._isSpectator) this.forgetSeat();
         break;
       case "pronouns":
         this._updatePlayerPronouns(params);
@@ -373,6 +398,7 @@ class LiveSession {
     this._pings = {};
     this._store.commit("session/setPlayerCount", 0);
     this._store.commit("session/setPing", 0);
+    this._store.commit("session/setHostVacant", false);
     this._isSpectator = this._store.state.session.isSpectator;
     this._open(channel);
   }
@@ -394,6 +420,10 @@ class LiveSession {
       this.voice.reset();
       this._store.commit("chat/reset");
       this._store.commit("info/reset");
+      // the old connection must not take the session along when it closes
+      this._socket.onclose = null;
+      clearTimeout(this._pingTimer);
+      this._pingTimer = null;
       this._socket.close(1000);
       this._socket = null;
     }
@@ -423,22 +453,168 @@ class LiveSession {
         isLightweight,
       });
     } else {
-      const { session, grimoire } = this._store.state;
-      const { fabled } = this._store.state.players;
       this.sendEdition(playerId);
-      this._sendDirect(playerId, "gs", {
-        gamestate: this._gamestate,
-        isNight: grimoire.isNight,
-        isVoteHistoryAllowed: session.isVoteHistoryAllowed,
-        nomination: session.nomination,
-        votingSpeed: session.votingSpeed,
-        lockedVote: session.lockedVote,
-        isVoteInProgress: session.isVoteInProgress,
-        markedPlayer: session.markedPlayer,
-        fabled: fabled.map((f) => (f.isCustom ? f : { id: f.id })),
-        ...(session.nomination ? { votes: session.votes } : {}),
+      this._sendDirect(playerId, "gs", this._fullGamestate());
+    }
+  }
+
+  /**
+   * The full gamestate everybody may see. ST only
+   * @private
+   */
+  _fullGamestate() {
+    const { session, grimoire } = this._store.state;
+    const { fabled } = this._store.state.players;
+    return {
+      gamestate: this._gamestate,
+      isNight: grimoire.isNight,
+      isVoteHistoryAllowed: session.isVoteHistoryAllowed,
+      nomination: session.nomination,
+      votingSpeed: session.votingSpeed,
+      lockedVote: session.lockedVote,
+      isVoteInProgress: session.isVoteInProgress,
+      markedPlayer: session.markedPlayer,
+      fabled: fabled.map((f) => (f.isCustom ? f : { id: f.id })),
+      ...(session.nomination ? { votes: session.votes } : {}),
+    };
+  }
+
+  /**
+   * The edition update everybody may see. ST only
+   * @private
+   */
+  _editionUpdate() {
+    const { edition } = this._store.state;
+    return {
+      edition: edition.isOfficial ? { id: edition.id } : edition,
+      ...(edition.isOfficial
+        ? {}
+        : { roles: this._store.getters.customRolesStripped }),
+    };
+  }
+
+  /**
+   * The Storyteller sits down on an empty seat and becomes a player. The
+   * grimoire waits on the server for the player who takes the Storyteller's
+   * seat. ST only
+   * @param index the seat
+   */
+  giveUpStoryteller(index) {
+    if (this._isSpectator || !this._socket) return;
+    const store = this._store;
+    const { players, bluffs, fabled } = store.state.players;
+    const seat = players[index];
+    if (!seat || seat.id) return;
+    const { playerId } = store.state.session;
+    if (store.state.session.nomination) store.commit("session/nomination");
+    store.commit("players/update", {
+      player: seat,
+      property: "id",
+      value: playerId,
+    });
+    this.sendGamestate("", true);
+    const { edition, session, grimoire } = store.state;
+    const state = {
+      bluffs: bluffs.map(({ id }) => id || ""),
+      edition: edition.isOfficial ? { id: edition.id } : edition,
+      roles: edition.isOfficial ? "" : store.getters.customRolesStripped,
+      fabled: fabled.map((f) => (f.isCustom ? f : { id: f.id })),
+      players: players.map((player) => ({
+        ...player,
+        role: player.role.id || {},
+      })),
+      isNight: grimoire.isNight,
+      isVoteHistoryAllowed: session.isVoteHistoryAllowed,
+      votingSpeed: session.votingSpeed,
+      markedPlayer: session.markedPlayer,
+    };
+    this._send("handover", {
+      state,
+      public: { edition: this._editionUpdate(), gs: this._fullGamestate() },
+    });
+    // from now on this is a player, who only knows their own character
+    const ownRole = seat.role;
+    localStorage.removeItem(hostTokenKey(this._channel));
+    store.commit("session/setSpectator", true);
+    store.dispatch("players/clearRoles");
+    if (ownRole && ownRole.id) {
+      store.commit("players/update", {
+        player: store.state.players.players[index],
+        property: "role",
+        value: ownRole,
       });
     }
+    store.commit("toggleGrimoire", false);
+    this.connect(this._channel);
+    this.rememberSeat(seat.name);
+  }
+
+  /** A player asks for the free seat of the Storyteller. */
+  takeStoryteller() {
+    if (!this._isSpectator) return;
+    this._send("takeHost", true);
+  }
+
+  /**
+   * The server gave this player the Storyteller's seat: load the grimoire
+   * and connect again as Storyteller.
+   * @private
+   */
+  _becomeStoryteller(data) {
+    if (!this._isSpectator || !data || !data.token || !data.state) return;
+    const store = this._store;
+    const { playerId } = store.state.session;
+    const { state } = data;
+    localStorage.setItem(hostTokenKey(this._channel), data.token);
+    this.forgetSeat();
+    store.commit("session/setSpectator", false);
+    store.commit("session/setHostVacant", false);
+    if (state.roles) store.commit("setCustomRoles", state.roles);
+    if (state.edition) store.commit("setEdition", state.edition);
+    (state.bluffs || []).forEach((role, index) => {
+      store.commit("players/setBluff", {
+        index,
+        role: store.state.roles.get(role) || {},
+      });
+    });
+    store.commit("players/setFabled", {
+      fabled: (state.fabled || []).map(
+        (f) => store.state.fabled.get(f.id) || f,
+      ),
+    });
+    store.commit(
+      "players/set",
+      (state.players || []).map((player) => ({
+        ...player,
+        // the new Storyteller leaves their seat
+        id: player.id === playerId ? "" : player.id,
+        role:
+          store.state.roles.get(player.role) ||
+          store.getters.rolesJSONbyId.get(player.role) ||
+          {},
+      })),
+    );
+    store.commit("toggleNight", !!state.isNight);
+    store.commit("session/setVoteHistoryAllowed", !!state.isVoteHistoryAllowed);
+    if (state.votingSpeed) {
+      store.commit("session/setVotingSpeed", state.votingSpeed);
+    }
+    store.commit(
+      "session/setMarkedPlayer",
+      typeof state.markedPlayer === "number" ? state.markedPlayer : -1,
+    );
+    this._isSpectator = false;
+    this.connect(this._channel);
+  }
+
+  /**
+   * Tell a player that the Storyteller emptied their seat, so they don't
+   * take it back. ST only
+   * @param playerId
+   */
+  unseat(playerId) {
+    if (this._isSpectator || !playerId) return;
+    this._sendDirect(playerId, "unseated", true);
   }
 
   /**
@@ -588,15 +764,7 @@ class LiveSession {
    */
   sendEdition(playerId = "") {
     if (this._isSpectator) return;
-    const { edition } = this._store.state;
-    let roles;
-    if (!edition.isOfficial) {
-      roles = this._store.getters.customRolesStripped;
-    }
-    this._sendDirect(playerId, "edition", {
-      edition: edition.isOfficial ? { id: edition.id } : edition,
-      ...(roles ? { roles } : {}),
-    });
+    this._sendDirect(playerId, "edition", this._editionUpdate());
   }
 
   /**
@@ -1101,6 +1269,15 @@ export default (store) => {
       case "session/claimSeat":
         session.claimSeat(payload);
         break;
+      case "session/giveUpStoryteller":
+        session.giveUpStoryteller(payload);
+        break;
+      case "session/takeStoryteller":
+        session.takeStoryteller();
+        break;
+      case "session/unseat":
+        session.unseat(payload);
+        break;
       case "session/distributeRoles":
         if (payload) {
           session.distributeRoles();
@@ -1167,8 +1344,19 @@ export default (store) => {
   // check for session Id in hash
   const sessionId = window.location.hash.substr(1);
   if (sessionId) {
-    store.commit("session/setSpectator", true);
+    // a player who took over as Storyteller stays Storyteller after a reload
+    let isHost = false;
+    try {
+      const [spectator, saved] = JSON.parse(localStorage.getItem("session"));
+      isHost =
+        spectator === false &&
+        saved === sessionId.toLocaleLowerCase() &&
+        !!localStorage.getItem(hostTokenKey(saved));
+    } catch (e) {
+      isHost = false;
+    }
+    store.commit("session/setSpectator", !isHost);
     store.commit("session/setSessionId", sessionId);
-    store.commit("toggleGrimoire", false);
+    if (!isHost) store.commit("toggleGrimoire", false);
   }
 };

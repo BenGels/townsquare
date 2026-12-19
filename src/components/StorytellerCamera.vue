@@ -6,8 +6,18 @@
       name="Storyteller"
       :own="!session.isSpectator"
     />
+    <!-- The Storyteller handed over their role: anybody can take it -->
+    <button
+      v-if="session.isSpectator && session.isHostVacant"
+      type="button"
+      class="button take"
+      title="Take the Storyteller's seat and get the grimoire"
+      @click="takeOver"
+    >
+      <font-awesome-icon icon="book-open" /> Become Storyteller
+    </button>
     <!-- Shown on hover: ask for a private talk, write a message -->
-    <div class="talk" v-if="session.isSpectator">
+    <div class="talk" v-if="session.isSpectator && !session.isHostVacant">
       <button
         v-if="canCall"
         type="button"
@@ -52,6 +62,12 @@ export default {
     },
   },
   methods: {
+    takeOver() {
+      const question =
+        "Become the Storyteller? You leave your seat and get the grimoire " +
+        "with all characters.";
+      if (confirm(question)) this.$store.commit("session/takeStoryteller");
+    },
     call() {
       const { user } = this.user;
       this.$store.commit("voice/command", { action: "invite", user });
@@ -70,6 +86,21 @@ export default {
   flex-direction: column;
   align-items: center;
   gap: 4px;
+}
+.take {
+  margin: 4px 0 0;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
+  animation: take 1.6s ease-in-out infinite;
+}
+@keyframes take {
+  50% {
+    box-shadow: 0 0 14px var(--accent);
+  }
 }
 .talk {
   position: absolute;

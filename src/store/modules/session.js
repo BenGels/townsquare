@@ -16,6 +16,7 @@ const state = () => ({
   isSpectator: false,
   isReconnecting: false,
   isWaiting: false, // the Storyteller has not started the session yet
+  isHostVacant: false, // the Storyteller handed over, anybody can take over
   playerCount: 0,
   ping: 0,
   playerId: "",
@@ -45,6 +46,11 @@ const mutations = {
   setSpectator: set("isSpectator"),
   setReconnecting: set("isReconnecting"),
   setWaiting: set("isWaiting"),
+  setHostVacant: set("isHostVacant"),
+  // only passed on to the live session, see socket.js
+  giveUpStoryteller() {},
+  takeStoryteller() {},
+  unseat() {},
   setPlayerCount: set("playerCount"),
   setPing: set("ping"),
   setVotingSpeed: set("votingSpeed"),

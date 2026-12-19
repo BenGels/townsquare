@@ -166,6 +166,15 @@ module.exports = store => {
           localStorage.removeItem("players");
         }
         break;
+      case "session/setSpectator":
+        // a player became the Storyteller or the other way round
+        if (state.session.sessionId) {
+          localStorage.setItem(
+            "session",
+            JSON.stringify([payload, state.session.sessionId])
+          );
+        }
+        break;
       case "session/setSessionId":
         if (payload) {
           localStorage.setItem(

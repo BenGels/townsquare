@@ -203,12 +203,17 @@
               <font-awesome-icon icon="times-circle" />
               Remove
             </li>
-            <li
-              @click="updatePlayer('id', '', true)"
-              v-if="player.id && session.sessionId"
-            >
+            <li @click="emptySeat" v-if="player.id && session.sessionId">
               <font-awesome-icon icon="chair" />
               Empty seat
+            </li>
+            <li
+              @click="giveUpStoryteller"
+              v-if="!player.id && session.sessionId"
+              :class="{ disabled: session.nomination }"
+            >
+              <font-awesome-icon icon="chair" />
+              Sit here as a player
             </li>
             <template v-if="!session.nomination">
               <li @click="nominatePlayer()">
@@ -467,6 +472,21 @@ export default {
     },
     cancel() {
       this.$emit("trigger", ["cancel"]);
+    },
+    emptySeat() {
+      // tell the player, so their page doesn't take the seat back
+      this.$store.commit("session/unseat", this.player.id);
+      this.updatePlayer("id", "", true);
+    },
+    giveUpStoryteller() {
+      if (this.session.nomination) return;
+      this.isMenuOpen = false;
+      const question =
+        `Sit on ${this.player.name}'s seat as a player and give up the ` +
+        "Storyteller role? Your grimoire goes to whoever takes the " +
+        "Storyteller's seat next.";
+      if (!confirm(question)) return;
+      this.$store.commit("session/giveUpStoryteller", this.index);
     },
     claimSeat() {
       this.isMenuOpen = false;

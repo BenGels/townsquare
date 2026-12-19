@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const fs = require("fs");
 const http = require("http");
 const https = require("https");
@@ -62,7 +63,12 @@ const accounts = createAccounts(
 // Sessions that were started by an approved account. They stay reserved for
 // their Storyteller for a while, so that a lost connection is not a problem.
 const SESSION_GRACE = 30 * 60 * 1000; // 30 minutes
-const sessions = new Map(); // map of channel to {owner, hostSeen}
+// After the Storyteller handed over their role, the seat of the Storyteller is
+// free (vacant: the grimoire waits on the server) until a player takes it
+// (granted: that player has HANDOVER_WAIT to connect as the new Storyteller,
+// with the hostToken that they got).
+const HANDOVER_WAIT = 60 * 1000;
+const sessions = new Map(); // channel to {owner, hostSeen, hostToken, vacant, granted}
 
 function endSession(channel, reason) {
   sessions.delete(channel);
@@ -97,6 +103,16 @@ function refuseConnection(ws, req) {
   if (ws.playerId !== "host") {
     // the client keeps trying until the Storyteller is there
     return session ? undefined : [4404, "Waiting for the Storyteller."];
+  }
+  // a Storyteller who took over from somebody else connects with their token
+  if (session && (session.hostToken || session.vacant || session.granted)) {
+    if (!session.hostToken || ws.hostToken !== session.hostToken) {
+      return [1000, "This session has another Storyteller now."];
+    }
+    session.vacant = null;
+    session.granted = null;
+    session.hostSeen = Date.now();
+    return;
   }
   const account = api.authenticate(req);
   if (!account) return [4401, "Please log in to host a session."];
@@ -204,7 +220,9 @@ for (let metric in metrics) {
 // a new client connects
 wss.on("connection", function connection(ws, req) {
   // url pattern: clocktower.online/<channel>/<playerId|host>
-  const url = req.url.toLocaleLowerCase().split("/");
+  const [pathname, query = ""] = req.url.split("?");
+  const url = pathname.toLocaleLowerCase().split("/");
+  ws.hostToken = String(new URLSearchParams(query).get("token") || "");
   ws.playerId = url.pop();
   ws.channel = url.pop();
   const refusal = refuseConnection(ws, req);
@@ -217,7 +235,8 @@ wss.on("connection", function connection(ws, req) {
       client =>
         client !== ws &&
         client.readyState === WebSocket.OPEN &&
-        client.playerId === "host"
+        client.playerId === "host" &&
+        !client.handedOver
     )
   ) {
     console.log(ws.channel, "duplicate host");
@@ -240,9 +259,19 @@ wss.on("connection", function connection(ws, req) {
   // set up voice chat
   voice.connect(ws);
   ws.on("close", () => voice.disconnect(ws));
+  // while there is no Storyteller, the server shows the Town Square
+  const waiting = sessions.get(ws.channel);
+  const handover = waiting && (waiting.vacant || waiting.granted);
+  if (handover && ws.playerId !== "host") {
+    sendTo(ws, "edition", handover.public.edition);
+    sendTo(ws, "gs", handover.public.gs);
+    if (waiting.vacant) sendTo(ws, "hostVacant", true);
+  }
   // handle message
   ws.on("message", function incoming(data) {
     metrics.messages_incoming.inc();
+    // a Storyteller who handed over their role has nothing more to say
+    if (ws.handedOver) return;
     // voice messages are never logged and have their own limit, because
     // connecting to a full Town Square takes a burst of signaling messages
     if (typeof data === "string" && data.startsWith('["voice",')) {
@@ -327,6 +356,14 @@ wss.on("connection", function connection(ws, req) {
           console.log("error handling info message", e.message);
         }
         break;
+      case '"handover"':
+      case '"takehost"':
+        try {
+          handleHandover(ws, JSON.parse(data));
+        } catch (e) {
+          console.log("error handling handover", e.message);
+        }
+        break;
       case '"direct"':
         // handle "direct" messages differently
         console.log(
@@ -378,6 +415,45 @@ wss.on("connection", function connection(ws, req) {
   });
 });
 
+function sendTo(ws, command, params) {
+  if (ws.readyState !== WebSocket.OPEN) return;
+  ws.send(JSON.stringify([command, params]));
+  metrics.messages_outgoing.inc();
+}
+
+/**
+ * The Storyteller hands over their role ("handover", with the grimoire) and
+ * becomes a player; a player takes the free seat of the Storyteller
+ * ("takeHost") and gets the grimoire and a token to connect as Storyteller.
+ */
+function handleHandover(ws, [command, params]) {
+  const session = sessions.get(ws.channel);
+  if (!session) return;
+  const others = (channels[ws.channel] || []).filter(
+    client => client !== ws && client.readyState === WebSocket.OPEN
+  );
+  if (command === "handover") {
+    if (ws.playerId !== "host" || session.vacant || session.granted) return;
+    const { state, public: shown } = params || {};
+    if (!state || typeof state !== "object") return;
+    if (!shown || typeof shown !== "object" || !shown.gs) return;
+    ws.handedOver = true;
+    session.vacant = { state, public: shown };
+    session.granted = null;
+    session.hostToken = "";
+    others.forEach(client => sendTo(client, "hostVacant", true));
+  } else if (command === "takeHost") {
+    if (ws.playerId === "host") return;
+    if (!session.vacant) return sendTo(ws, "hostTaken", true);
+    const { state, public: shown } = session.vacant;
+    session.hostToken = crypto.randomBytes(16).toString("hex");
+    session.granted = { state, public: shown, at: Date.now() };
+    session.vacant = null;
+    sendTo(ws, "hostGranted", { token: session.hostToken, state });
+    others.forEach(client => sendTo(client, "hostVacant", false));
+  }
+}
+
 // start ping interval timer
 const interval = setInterval(function ping() {
   // ping each client
@@ -392,10 +468,27 @@ const interval = setInterval(function ping() {
   });
   // end sessions that have been without a Storyteller for too long
   sessions.forEach((session, channel) => {
-    const isHosted = (channels[channel] || []).some(
-      ws => ws.playerId === "host" && ws.readyState === WebSocket.OPEN
+    const clients = (channels[channel] || []).filter(
+      ws => ws.readyState === WebSocket.OPEN
     );
-    if (isHosted) {
+    const isHosted = clients.some(
+      ws => ws.playerId === "host" && !ws.handedOver
+    );
+    // the player who took the Storyteller's seat didn't come: free it again
+    if (
+      !isHosted &&
+      session.granted &&
+      Date.now() - session.granted.at > HANDOVER_WAIT
+    ) {
+      const { state, public: shown } = session.granted;
+      session.vacant = { state, public: shown };
+      session.granted = null;
+      session.hostToken = "";
+      clients.forEach(client => sendTo(client, "hostVacant", true));
+    }
+    // a session waiting for a new Storyteller stays while players are there
+    const isHandingOver = (session.vacant || session.granted) && clients.length;
+    if (isHosted || isHandingOver) {
       session.hostSeen = Date.now();
     } else if (Date.now() - session.hostSeen > SESSION_GRACE) {
       endSession(channel, "The Storyteller has left the session.");
