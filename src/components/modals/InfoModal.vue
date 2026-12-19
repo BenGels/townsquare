@@ -137,7 +137,7 @@
         :key="card.id"
         type="button"
         :class="['card', card.color]"
-        @click="add({ type: 'card', id: card.id })"
+        @click="addCard(card)"
       >
         {{ card.text }}
       </button>
@@ -209,6 +209,24 @@ export default {
     },
     addRole({ id, name, team }) {
       this.add({ type: "role", id, name, team });
+    },
+    // some cards come with the players or characters they are about
+    addCard({ id }) {
+      this.add({ type: "card", id });
+      const team = { demon: "demon", minions: "minion" }[id];
+      if (id === "notinplay") {
+        this.addBluffs();
+      } else if (team) {
+        this.players
+          .filter(({ role }) => role.team === team)
+          .forEach((other) =>
+            this.add({
+              type: "player",
+              id: other.id,
+              name: this.nameOf(other),
+            }),
+          );
+      }
     },
     addBluffs() {
       this.bluffs.filter(({ id }) => id).forEach(this.addRole);
