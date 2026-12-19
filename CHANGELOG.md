@@ -5,6 +5,7 @@
 - at night, private talks are only possible with the Storyteller and hidden from everybody else, the corners are closed and cameras in the Town Square are off
 - edition, number of players and teams moved from the middle to the lower right corner
 - players can be asked for a private talk from the night order sheet
+- the Storyteller can show a player information, mostly at night: from the seat or the night order sheet, a message is put together from cards ("This is the Demon", "You are" …), short answers, numbers, players, characters, the Demon bluffs and own words; only that player sees it, until they confirm with "Got it", and the Storyteller sees that they have seen it
 - hovering a seat shows buttons to ask for a private talk and to write a message, the character is now chosen from the menu of the name
 - the reminder selection has a "More" button that shows the reminders of all characters on the script, and it is no longer empty while the grimoire is hidden
 - the character sheet shows jinxes only when both characters are in play, the list of jinxes follows the official wiki (131 jinxes)

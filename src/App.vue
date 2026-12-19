@@ -59,6 +59,8 @@
     <GameStateModal />
     <AccountModal />
     <DeviceModal />
+    <InfoModal />
+    <InfoView />
     <div id="waiting" v-if="session.isWaiting" role="status">
       Waiting for the Storyteller to start this session…
     </div>
@@ -89,6 +91,8 @@ import FabledModal from "@/components/modals/FabledModal";
 import VoteHistoryModal from "@/components/modals/VoteHistoryModal";
 import AccountModal from "@/components/modals/AccountModal";
 import DeviceModal from "@/components/modals/DeviceModal";
+import InfoModal from "@/components/modals/InfoModal";
+import InfoView from "@/components/InfoView";
 import GameStateModal from "@/components/modals/GameStateModal";
 
 export default {
@@ -98,6 +102,8 @@ export default {
     StorytellerCamera,
     AccountModal,
     DeviceModal,
+    InfoModal,
+    InfoView,
     GameStateModal,
     VoteHistoryModal,
     FabledModal,

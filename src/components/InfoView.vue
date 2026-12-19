@@ -1,0 +1,99 @@
+<template>
+  <transition name="modal-fade">
+    <div class="info-view" v-if="info.received" role="dialog">
+      <div class="panel">
+        <h3>
+          <font-awesome-icon icon="scroll" />
+          The Storyteller shows you
+        </h3>
+        <div class="parts">
+          <InfoItem
+            v-for="(item, index) in info.received.items"
+            :key="index"
+            :item="item"
+            :class="{ wide: item.type === 'card' }"
+          />
+        </div>
+        <button type="button" class="button townsfolk" @click="dismiss">
+          <font-awesome-icon icon="thumbs-up" /> Got it
+        </button>
+      </div>
+    </div>
+  </transition>
+</template>
+
+<script>
+import { mapState } from "vuex";
+import InfoItem from "./InfoItem";
+
+/** A player sees the Storyteller's information until they confirm it. */
+export default {
+  components: { InfoItem },
+  computed: {
+    ...mapState(["info"]),
+  },
+  methods: {
+    dismiss() {
+      this.$store.commit("info/dismiss", this.info.received.id);
+    },
+  },
+};
+</script>
+
+<style scoped lang="scss">
+.info-view {
+  position: fixed;
+  inset: 0;
+  z-index: 90; // above the bar and the chat, below other dialogs
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(6, 14, 20, 0.7);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: min(640px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 22px 24px;
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+h3 {
+  margin: 0;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  font-size: 1.5rem;
+  .wide {
+    flex-basis: 100%;
+    justify-content: center;
+    padding: 0.5em 1em;
+  }
+}
+
+.button {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+@media (max-width: 600px) {
+  .parts {
+    font-size: 1.15rem;
+  }
+}
+</style>

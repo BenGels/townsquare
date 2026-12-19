@@ -16,6 +16,16 @@
       <small v-else :key="index" :class="{ dead: player.isDead }">{{
         player.name
       }}</small>
+      <button
+        v-if="canInform(player)"
+        :key="'info' + index"
+        type="button"
+        class="inform"
+        :title="`Show ${player.name} information`"
+        @click="$store.commit('info/open', player.id)"
+      >
+        <font-awesome-icon icon="scroll" />
+      </button>
     </template>
   </span>
 </template>
@@ -29,12 +39,15 @@ export default {
     players: { type: Array, required: true },
   },
   computed: {
-    ...mapState(["voice"]),
+    ...mapState(["voice", "session"]),
     ...mapGetters("voice", ["canInvite"]),
   },
   methods: {
     userOf({ id }) {
       return id && this.voice.users.find(({ playerId }) => playerId === id);
+    },
+    canInform({ id }) {
+      return !!id && !!this.session.sessionId && !this.session.isSpectator;
     },
     isAsked(player) {
       return this.voice.invited.includes(this.userOf(player).user);

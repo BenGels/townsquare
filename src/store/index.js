@@ -4,6 +4,7 @@ import persistence from "./persistence";
 import socket from "./socket";
 import account from "./modules/account";
 import chat from "./modules/chat";
+import info from "./modules/info";
 import players from "./modules/players";
 import session from "./modules/session";
 import voice from "./modules/voice";
@@ -98,6 +99,7 @@ export default new Vuex.Store({
   modules: {
     account,
     chat,
+    info,
     players,
     session,
     voice

@@ -9,6 +9,7 @@ const createApi = require("./api");
 const setupAdmin = require("./setupAdmin");
 const createVoice = require("./voice");
 const handleChat = require("./chat");
+const handleInfo = require("./info");
 
 // Create a Registry which registers the metrics
 const register = new client.Registry();
@@ -304,6 +305,25 @@ wss.on("connection", function connection(ws, req) {
           );
         } catch (e) {
           console.log("error handling chat message", e.message);
+        }
+        break;
+      case '"info"':
+      case '"infoseen"':
+        // never passed on as it is, see info.js
+        try {
+          const [command, params] = JSON.parse(data);
+          handleInfo(
+            ws,
+            command,
+            params,
+            channels[ws.channel].filter(c => c.readyState === WebSocket.OPEN),
+            (client, command, params) => {
+              client.send(JSON.stringify([command, params]));
+              metrics.messages_outgoing.inc();
+            }
+          );
+        } catch (e) {
+          console.log("error handling info message", e.message);
         }
         break;
       case '"direct"':

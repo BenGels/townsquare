@@ -39,8 +39,8 @@
 
       <Token :role="player.role" />
 
-      <!-- Shown on hover: ask for a private talk, write a message -->
-      <div class="talk" v-if="canCall || canChat">
+      <!-- Shown on hover: ask for a private talk, write a message, inform -->
+      <div class="talk" v-if="canCall || canChat || canInform">
         <button
           v-if="canCall"
           type="button"
@@ -61,6 +61,14 @@
           @click.stop="$store.dispatch('chat/openWith', player.id)"
         >
           <font-awesome-icon icon="comment" />
+        </button>
+        <button
+          v-if="canInform"
+          type="button"
+          :title="`Show ${player.name} information`"
+          @click.stop="$store.commit('info/open', player.id)"
+        >
+          <font-awesome-icon icon="scroll" />
         </button>
       </div>
 
@@ -300,6 +308,11 @@ export default {
       if (own < 0 || this.index === own || count < 2) return false;
       return [1, count - 1].includes((this.index - own + count) % count);
     },
+    // the Storyteller shows a player information, mostly at night
+    canInform: function () {
+      const { sessionId, isSpectator } = this.session;
+      return !!sessionId && !isSpectator && !!this.player.id;
+    },
     voteLocked: function () {
       const session = this.session;
       const players = this.players.length;
@@ -528,12 +541,13 @@ export default {
   z-index: 3;
   display: flex;
   justify-content: center;
-  gap: 8%;
+  gap: 4%;
   opacity: 0;
   pointer-events: none;
   transition: opacity 150ms;
   button {
-    width: 32%;
+    flex: 0 1 32%; // three buttons share the width
+    min-width: 0;
     aspect-ratio: 1;
     display: grid;
     place-content: center;

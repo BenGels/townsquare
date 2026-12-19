@@ -238,6 +238,14 @@ class LiveSession {
       case "chatLine":
         this._handleChatLine(params);
         break;
+      case "info":
+        if (!this._isSpectator) return;
+        this._handleInfo(params);
+        break;
+      case "infoSeen":
+        if (this._isSpectator) return;
+        this._store.commit("info/seen", params || {});
+        break;
     }
   }
 
@@ -291,6 +299,23 @@ class LiveSession {
     if (conversation !== key || document.hidden) playChime();
   }
 
+  /** Information from the Storyteller, shown until the player has seen it. */
+  _handleInfo({ id, items, at } = {}) {
+    if (typeof id !== "string" || !Array.isArray(items)) return;
+    this._store.commit("info/receive", { id, items, at });
+    if (!this._store.state.grimoire.isMuted) playChime();
+  }
+
+  sendInfo({ to, id, items }) {
+    if (this._isSpectator) return;
+    this._send("info", { to, id, items });
+  }
+
+  sendInfoSeen(id) {
+    if (!this._isSpectator || !id) return;
+    this._send("infoSeen", { id });
+  }
+
   _handleChatLine({ from, to } = {}) {
     if (!this._areNeighbours(from, to)) return;
     this._store.commit("chat/addLine", { from, to });
@@ -332,6 +357,7 @@ class LiveSession {
       }
       this.voice.reset();
       this._store.commit("chat/reset");
+      this._store.commit("info/reset");
       this._socket.close(1000);
       this._socket = null;
     }
@@ -949,6 +975,12 @@ export default (store) => {
         break;
       case "chat/send":
         session.sendChat(payload);
+        break;
+      case "info/send":
+        session.sendInfo(payload);
+        break;
+      case "info/dismiss":
+        session.sendInfoSeen(payload);
         break;
       case "session/claimSeat":
         session.claimSeat(payload);
