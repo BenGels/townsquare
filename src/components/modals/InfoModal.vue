@@ -10,7 +10,7 @@
           Info for {{ player.name || "this seat" }}
         </h3>
         <p class="night" v-for="line in nightTexts" :key="line.label">
-          <em>{{ line.label }}:</em> {{ line.text }}
+          <em v-if="line.label">{{ line.label }}:</em> {{ line.text }}
         </p>
       </div>
     </div>
@@ -75,6 +75,10 @@ export default {
     /** the night order texts of the player's character, if there are any */
     nightTexts() {
       const role = this.player.role;
+      const first = (role.firstNightReminder || "").trim();
+      const other = (role.otherNightReminder || "").trim();
+      // the same text for every night is shown only once, without a label
+      if (first && first === other) return [{ label: "", text: first }];
       return [
         { label: "First night", text: role.firstNightReminder },
         { label: "Other nights", text: role.otherNightReminder },
