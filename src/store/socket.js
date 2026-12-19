@@ -3,6 +3,20 @@ import { EVERYBODY, keyOf, ownChatId } from "./modules/chat";
 import playChime from "../chime";
 
 const LINE_DURATION = 3000; // how long others see that two players write
+// a seat is freed when its player hasn't been seen for this long; browsers
+// slow down or stop pages in the background, so this has to be generous
+const SEAT_TIMEOUT = 5 * 60 * 1000;
+const SEAT_KEY = "seat"; // the seat this browser had, to take it back
+
+/** the seat remembered for a session: { channel, name } or null */
+function rememberedSeat(channel) {
+  try {
+    const seat = JSON.parse(localStorage.getItem(SEAT_KEY));
+    return seat && seat.channel === channel ? seat : null;
+  } catch (e) {
+    return null;
+  }
+}
 
 class LiveSession {
   constructor(store) {
@@ -20,6 +34,9 @@ class LiveSession {
     this._players = {}; // map of players connected to a session
     this._pings = {}; // map of player IDs to ping
     this.voice = new VoiceClient(store, this._send.bind(this));
+    this._reclaimPending = false; // take the seat back with the next gamestate
+    this._channel = "";
+    document.addEventListener("visibilitychange", () => this._onVisible());
     // reconnect to previous session
     if (this._store.state.session.sessionId) {
       this.connect(this._store.state.session.sessionId);
@@ -33,6 +50,7 @@ class LiveSession {
    */
   _open(channel) {
     this.disconnect();
+    this._channel = channel;
     this._socket = new WebSocket(
       this._wss +
         channel +
@@ -102,6 +120,7 @@ class LiveSession {
    */
   _onOpen() {
     if (this._isSpectator) {
+      this._reclaimPending = true;
       this._sendDirect(
         "host",
         "getGamestate",
@@ -370,6 +389,7 @@ class LiveSession {
     if (this._socket) {
       if (this._isSpectator) {
         this._sendDirect("host", "bye", this._store.state.session.playerId);
+        this.forgetSeat();
       }
       this.voice.reset();
       this._store.commit("chat/reset");
@@ -498,6 +518,68 @@ class LiveSession {
         fabled: fabled.map((f) => this._store.state.fabled.get(f.id) || f),
       });
     }
+    if (this._reclaimPending) {
+      this._reclaimPending = false;
+      this._reclaimSeat();
+    }
+  }
+
+  /**
+   * The page is visible again: browsers slow down or stop pages in the
+   * background, so say hello right away, reconnect at once if the connection
+   * broke, and take the seat back if it was freed in the meantime.
+   * @private
+   */
+  _onVisible() {
+    if (document.visibilityState !== "visible") return;
+    if (!this._store.state.session.sessionId) return;
+    if (this._socket && this._socket.readyState === 1) {
+      this._ping();
+      this._reclaimSeat();
+    } else if (this._reconnectTimer && !this._socket) {
+      clearTimeout(this._reconnectTimer);
+      this._reconnectTimer = null;
+      this.connect(this._channel);
+    }
+  }
+
+  /**
+   * Remember the seat this player sits on, to take it back after a
+   * connection problem. Players only.
+   * @param name name of the seat
+   */
+  rememberSeat(name) {
+    if (!this._isSpectator || !this._channel || !name) return;
+    localStorage.setItem(
+      SEAT_KEY,
+      JSON.stringify({ channel: this._channel, name }),
+    );
+  }
+
+  /** Forget the remembered seat, when the player leaves it on purpose. */
+  forgetSeat() {
+    localStorage.removeItem(SEAT_KEY);
+  }
+
+  /**
+   * Take the remembered seat back, if the player lost it and it is free.
+   * @private
+   */
+  _reclaimSeat() {
+    if (!this._isSpectator) return;
+    const seat = rememberedSeat(this._channel);
+    if (!seat) return;
+    const { playerId } = this._store.state.session;
+    const players = this._store.state.players.players;
+    if (players.some(({ id }) => id === playerId)) return;
+    const index = players.findIndex(({ name }) => name === seat.name);
+    if (index < 0) return;
+    if (players[index].id) {
+      // somebody else sits there now
+      this.forgetSeat();
+      return;
+    }
+    this._send("claim", [index, playerId]);
   }
 
   /**
@@ -680,23 +762,13 @@ class LiveSession {
   _handlePing([playerIdOrCount = 0, latency] = []) {
     const now = new Date().getTime();
     if (!this._isSpectator) {
-      // remove players that haven't sent a ping in twice the timespan
+      // remove players that haven't been seen for a while
       for (let player in this._players) {
-        if (now - this._players[player] > this._pingInterval * 2) {
+        if (now - this._players[player] > SEAT_TIMEOUT) {
           delete this._players[player];
           delete this._pings[player];
         }
       }
-      // remove claimed seats from players that are no longer connected
-      this._store.state.players.players.forEach((player) => {
-        if (player.id && !this._players[player.id]) {
-          this._store.commit("players/update", {
-            player,
-            property: "id",
-            value: "",
-          });
-        }
-      });
       // store new player data
       if (playerIdOrCount) {
         this._players[playerIdOrCount] = now;
@@ -711,6 +783,16 @@ class LiveSession {
           );
         }
       }
+      // remove claimed seats from players that are no longer connected
+      this._store.state.players.players.forEach((player) => {
+        if (player.id && !this._players[player.id]) {
+          this._store.commit("players/update", {
+            player,
+            property: "id",
+            value: "",
+          });
+        }
+      });
     } else if (latency) {
       // ping to ST
       this._store.commit("session/setPing", parseInt(latency, 10));
@@ -747,6 +829,7 @@ class LiveSession {
     if (!this._isSpectator) return;
     const players = this._store.state.players.players;
     if (players.length > seat && (seat < 0 || !players[seat].id)) {
+      if (seat < 0) this.forgetSeat();
       this._send("claim", [seat, this._store.state.session.playerId]);
     }
   }
@@ -761,6 +844,10 @@ class LiveSession {
     if (this._isSpectator) return;
     const property = "id";
     const players = this._store.state.players.players;
+    // a seat somebody else sits on can't be claimed
+    if (index >= 0 && players[index] && players[index].id) {
+      if (players[index].id !== value) return;
+    }
     // remove previous seat
     const oldIndex = players.findIndex(({ id }) => id === value);
     if (oldIndex >= 0 && oldIndex !== index) {
@@ -777,7 +864,7 @@ class LiveSession {
       this._store.commit("players/update", { player, property, value });
     }
     // update player session list as if this was a ping
-    this._handlePing([true, value, 0]);
+    this._handlePing([value]);
   }
 
   /**
@@ -973,6 +1060,16 @@ class LiveSession {
 export default (store) => {
   // setup
   const session = new LiveSession(store);
+
+  // remember the own seat, to take it back after a connection problem
+  store.watch(
+    ({ session, players }) => {
+      if (!session.isSpectator || !session.playerId) return "";
+      const seat = players.players.find(({ id }) => id === session.playerId);
+      return seat ? seat.name : "";
+    },
+    (name) => name && session.rememberSeat(name),
+  );
 
   // listen to mutations
   store.subscribe(({ type, payload }, state) => {
