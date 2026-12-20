@@ -3,8 +3,60 @@
     <!-- the hands and the countdown stay in the middle of the circle -->
     <div class="dial">
       <div class="arrows">
-        <span class="nominee" :style="nomineeStyle"></span>
-        <span class="nominator" :style="nominatorStyle"></span>
+        <!-- one wrought iron hand of a gothic tower clock, used twice -->
+        <svg class="defs" aria-hidden="true">
+          <defs>
+            <symbol id="gothic-hand" viewBox="-24 0 48 236">
+              <g class="iron">
+                <!-- lancet tip with an eye and two curls below it -->
+                <path
+                  d="M0 0 C7 14 20 24 18 40 C17 50 8 52 3 45 L3 60 L-3 60 L-3 45
+                     C-8 52 -17 50 -18 40 C-20 24 -7 14 0 0 Z"
+                />
+                <path
+                  class="line"
+                  d="M3 60 C12 54 21 60 16 69 M-3 60 C-12 54 -21 60 -16 69"
+                />
+                <!-- the shaft, wider towards the axle -->
+                <path d="M-2.5 60 L2.5 60 L4.5 200 L-4.5 200 Z" />
+                <!-- tracery: a ring with a quatrefoil -->
+                <circle class="line" cx="0" cy="118" r="13" />
+                <g class="line thin">
+                  <circle cx="0" cy="111.5" r="5.5" />
+                  <circle cx="0" cy="124.5" r="5.5" />
+                  <circle cx="-6.5" cy="118" r="5.5" />
+                  <circle cx="6.5" cy="118" r="5.5" />
+                </g>
+                <!-- a diamond on the shaft -->
+                <path d="M0 152 L7 160 L0 168 L-7 160 Z" />
+                <!-- tail with a ring as counterweight -->
+                <path d="M-4.5 200 L4.5 200 L3 218 L-3 218 Z" />
+                <circle class="line" cx="0" cy="226" r="8" />
+              </g>
+              <circle class="eye" cx="0" cy="31" r="3.5" />
+            </symbol>
+          </defs>
+        </svg>
+        <span class="nominee" :style="nomineeStyle">
+          <svg class="hand"><use href="#gothic-hand" /></svg>
+        </span>
+        <span class="nominator" :style="nominatorStyle">
+          <svg class="hand"><use href="#gothic-hand" /></svg>
+        </span>
+        <!-- the axle in the middle: a golden rosette -->
+        <svg class="boss" viewBox="-20 -20 40 40" aria-hidden="true">
+          <g class="petals">
+            <ellipse
+              v-for="angle in [0, 45, 90, 135]"
+              :key="angle"
+              rx="17"
+              ry="6"
+              :transform="`rotate(${angle})`"
+            />
+          </g>
+          <circle r="9" class="ring" />
+          <circle r="4" class="pin" />
+        </svg>
       </div>
       <transition name="blur">
         <div
@@ -493,32 +545,99 @@ export default {
   }
 }
 
-// hands that point from the middle to the two players
+// hands of a gothic tower clock that point from the middle to the two players
 .arrows {
   position: absolute;
   width: 100%;
   height: 135%;
   pointer-events: none;
+  --gilt: #e2bd62;
+  .defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+  }
   span {
     position: absolute;
     inset: 0;
     transition: transform 2.9s ease-in-out;
   }
-  span:before {
-    content: " ";
+  // the pivot of the drawing (y 200 of 236) lies on the middle of the circle,
+  // the tip stops short of the seats
+  .hand {
     position: absolute;
-    left: calc(50% - 4px);
-    top: 0;
-    width: 8px;
-    height: 50%;
-    border-radius: 99px;
-    background: $townsfolk;
-    transform-origin: bottom center;
+    top: 7.5%;
+    left: 43.115%;
+    width: 13.77%;
+    height: 50.15%;
+    overflow: visible;
+    transform-origin: 50% 84.75%;
     animation: arrow-ccw 1s ease-out;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.7))
+      drop-shadow(0 0 6px currentColor);
   }
-  .nominee:before {
-    background: $demon;
-    animation-name: arrow-cw;
+  // the nominator's hand is the shorter, like the hour hand
+  .nominator {
+    color: $townsfolk;
+    .hand {
+      top: 16%;
+      left: 44.49%;
+      width: 11.02%;
+      height: 40.12%;
+    }
+  }
+  .nominee {
+    color: $demon;
+    .hand {
+      animation-name: arrow-cw;
+    }
+  }
+  .boss {
+    position: absolute;
+    left: 42.5%;
+    top: 44.44%;
+    width: 15%;
+    height: 11.11%;
+    overflow: visible;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.7));
+    .petals ellipse {
+      fill: #6d5323;
+      stroke: var(--gilt);
+      stroke-width: 1.2;
+    }
+    .ring {
+      fill: var(--gilt);
+      stroke: #4a3815;
+      stroke-width: 1.5;
+    }
+    .pin {
+      fill: #2a2117;
+    }
+  }
+}
+
+// drawn in the colour of the hand, with gilded edges
+#gothic-hand {
+  .iron > * {
+    fill: currentColor;
+    stroke: var(--gilt, #e2bd62);
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+  }
+  .iron > .line,
+  .iron .line circle {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3.5;
+  }
+  .iron .thin circle {
+    stroke-width: 2;
+  }
+  .eye {
+    fill: #1c1712;
+    stroke: var(--gilt, #e2bd62);
+    stroke-width: 1;
   }
 }
 
