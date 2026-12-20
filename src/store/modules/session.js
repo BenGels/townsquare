@@ -31,6 +31,7 @@ const state = () => ({
   voteHistory: [],
   markedPlayer: -1,
   isVoteHistoryAllowed: true,
+  isSecretVote: false, // Organ Grinder: players see only their own vote
   isRolesDistributed: false,
 });
 
@@ -61,6 +62,7 @@ const mutations = {
   setMarkedPlayer: set("markedPlayer"),
   setNomination: set("nomination"),
   setVoteHistoryAllowed: set("isVoteHistoryAllowed"),
+  setSecretVote: set("isSecretVote"),
   claimSeat: set("claimedSeat"),
   distributeRoles: set("isRolesDistributed"),
   setSessionId(state, sessionId) {
@@ -87,6 +89,8 @@ const mutations = {
    */
   addHistory(state, players) {
     if (!state.isVoteHistoryAllowed && state.isSpectator) return;
+    // players know only their own vote, there is nothing to write down
+    if (state.isSecretVote && state.isSpectator) return;
     if (!state.nomination || state.lockedVote <= players.length) return;
     const nominee = players[state.nomination[1]];
     const isExile = nominee.role.team === "traveler";

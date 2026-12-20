@@ -11,6 +11,15 @@ export const hasReminder = (player, role, name) =>
 export const isVoudonActive = (players) =>
   players.some(({ role, isDead }) => role.id === "voudon" && !isDead);
 
+/** a living Organ Grinder not drunk by the own ability: the vote is secret */
+export const isOrganGrinderActive = (players) =>
+  players.some(
+    (player) =>
+      player.role.id === "organgrinder" &&
+      !player.isDead &&
+      !hasReminder(player, "organgrinder", "Drunk"),
+  );
+
 /** a Banshee killed by the Demon may vote twice, even while dead */
 export const votesTwice = (player) =>
   !!player.canVoteTwice ||

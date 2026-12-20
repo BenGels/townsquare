@@ -10,7 +10,7 @@
           'no-vote': player.isVoteless,
           you: session.sessionId && player.id && player.id === session.playerId,
           'vote-yes': session.votes[index],
-          'vote-lock': voteLocked,
+          'vote-lock': voteLocked && !isSecretOther,
         },
         player.role.team,
       ]"
@@ -367,6 +367,15 @@ export default {
     canInform: function () {
       const { sessionId, isSpectator } = this.session;
       return !!sessionId && !isSpectator && !!this.player.id;
+    },
+    // a secret vote (Organ Grinder): a player sees no other hands
+    isSecretOther: function () {
+      const { session } = this;
+      return (
+        session.isSpectator &&
+        session.isSecretVote &&
+        this.player.id !== session.playerId
+      );
     },
     voteLocked: function () {
       const session = this.session;

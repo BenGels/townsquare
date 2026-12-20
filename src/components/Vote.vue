@@ -39,12 +39,20 @@
       >!
       <br v-if="!isFolded" />
       <span v-else> · </span>
-      <em class="blue">
-        {{ tally.hands }} vote{{ tally.hands !== 1 ? "s" : "" }}
-      </em>
-      in favor
-      <em v-if="majority">(majority is {{ majority }})</em>
-      <em v-else>(no majority needed, Voudon)</em>
+      <template v-if="isHidden">
+        <em class="blue">The vote is secret.</em>
+      </template>
+      <template v-else>
+        <em class="blue">
+          {{ tally.hands }} vote{{ tally.hands !== 1 ? "s" : "" }}
+        </em>
+        in favor
+        <em v-if="majority">(majority is {{ majority }})</em>
+        <em v-else>(no majority needed, Voudon)</em>
+      </template>
+      <div class="hint" v-if="isSecretForST && !isFolded">
+        Organ Grinder: players see neither votes nor count nor the mark.
+      </div>
       <template v-if="!session.isSpectator && !isFolded">
         <div
           class="counted"
@@ -150,6 +158,7 @@
 import { mapGetters, mapState } from "vuex";
 import {
   countVotes,
+  isOrganGrinderActive,
   isVoudonActive,
   majorityOf,
   mayVote,
@@ -204,6 +213,13 @@ export default {
         this.session.nomination,
         this.session.lockedVote,
       );
+    },
+    // a player in a secret vote knows only the own vote
+    isHidden: function () {
+      return this.session.isSpectator && this.session.isSecretVote;
+    },
+    isSecretForST: function () {
+      return !this.session.isSpectator && isOrganGrinderActive(this.players);
     },
     majority: function () {
       return majorityOf(this.players, this.nominee);

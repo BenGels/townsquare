@@ -1,7 +1,7 @@
 import VoiceClient from "./voiceClient";
 import { EVERYBODY, keyOf, ownChatId } from "./modules/chat";
 import playChime from "../chime";
-import { alignmentOf, votesTwice } from "../votes";
+import { alignmentOf, isOrganGrinderActive, votesTwice } from "../votes";
 
 const LINE_DURATION = 3000; // how long others see that two players write
 // a seat is freed when its player hasn't been seen for this long; browsers
@@ -473,6 +473,7 @@ class LiveSession {
       });
     } else {
       this.sendEdition(playerId);
+      if (!playerId) this._secretSent = this._isSecretVote();
       this._sendDirect(playerId, "gs", this._fullGamestate());
     }
   }
@@ -492,10 +493,22 @@ class LiveSession {
       votingSpeed: session.votingSpeed,
       lockedVote: session.lockedVote,
       isVoteInProgress: session.isVoteInProgress,
-      markedPlayer: session.markedPlayer,
+      // a secret vote: nobody learns the votes of others or the mark
+      isSecretVote: this._isSecretVote(),
+      markedPlayer: this._isSecretVote() ? -1 : session.markedPlayer,
       fabled: fabled.map((f) => (f.isCustom ? f : { id: f.id })),
-      ...(session.nomination ? { votes: session.votes } : {}),
+      ...(session.nomination && !this._isSecretVote()
+        ? { votes: session.votes }
+        : {}),
     };
+  }
+
+  /**
+   * Is the vote secret because of the Organ Grinder? ST only
+   * @private
+   */
+  _isSecretVote() {
+    return isOrganGrinderActive(this._store.state.players.players);
   }
 
   /**
@@ -655,6 +668,7 @@ class LiveSession {
       isVoteInProgress,
       markedPlayer,
       fabled,
+      isSecretVote,
     } = data;
     const players = this._store.state.players.players;
     // adjust number of players
@@ -709,13 +723,25 @@ class LiveSession {
     if (!isLightweight) {
       this._store.commit("toggleNight", !!isNight);
       this._store.commit("session/setVoteHistoryAllowed", isVoteHistoryAllowed);
+      // in a secret vote only the own vote is known, keep it
+      const { session } = this._store.state;
+      const own = players.findIndex(({ id }) => id && id === session.playerId);
+      const ownVote =
+        isSecretVote &&
+        own >= 0 &&
+        String(session.nomination) === String(nomination)
+          ? session.votes[own]
+          : undefined;
+      this._store.commit("session/setSecretVote", !!isSecretVote);
       this._store.commit("session/nomination", {
         nomination,
-        votes,
+        votes: isSecretVote ? [] : votes,
         votingSpeed,
         lockedVote,
         isVoteInProgress,
       });
+      if (ownVote !== undefined)
+        this._store.commit("session/vote", [own, ownVote]);
       this._store.commit("session/setMarkedPlayer", markedPlayer);
       this._store.commit("players/setFabled", {
         fabled: fabled.map((f) => this._store.state.fabled.get(f.id) || f),
@@ -863,6 +889,14 @@ class LiveSession {
       !!this._gamestate[index].canVoteTwice !== votesTwice(player)
     ) {
       this.sendGamestate("", true);
+    }
+    // the Organ Grinder came into play, died or got drunk
+    if (
+      ["reminders", "role", "isDead"].includes(property) &&
+      this._secretSent !== this._isSecretVote()
+    ) {
+      this._secretSent = this._isSecretVote();
+      this.sendGamestate("");
     }
     if (property === "reminders") return;
     if (property === "role") {
@@ -1160,7 +1194,7 @@ class LiveSession {
    */
   setMarked(playerIndex) {
     if (this._isSpectator) return;
-    this._send("marked", playerIndex);
+    this._send("marked", this._isSecretVote() ? -1 : playerIndex);
   }
 
   /**
@@ -1183,11 +1217,20 @@ class LiveSession {
       !this._isSpectator
     ) {
       // send vote only if it is your own vote or you are the storyteller
-      this._send("vote", [
+      const message = [
         index,
         this._store.state.session.votes[index],
         !this._isSpectator,
-      ]);
+      ];
+      if (this._isSpectator && this._store.state.session.isSecretVote) {
+        // a secret vote goes only to the Storyteller
+        this._sendDirect("host", "vote", message);
+      } else if (!this._isSpectator && this._isSecretVote()) {
+        // the Storyteller changes a vote: only that player learns it
+        if (player.id) this._sendDirect(player.id, "vote", message);
+      } else {
+        this._send("vote", message);
+      }
     }
   }
 
@@ -1215,6 +1258,11 @@ class LiveSession {
     const { lockedVote, votes, nomination } = this._store.state.session;
     const { players } = this._store.state.players;
     const index = (nomination[1] + lockedVote - 1) % players.length;
+    if (this._isSecretVote()) {
+      // the hand moves on, but nobody learns how the player voted
+      this._send("lock", [lockedVote]);
+      return;
+    }
     this._send("lock", [this._store.state.session.lockedVote, votes[index]]);
   }
 
@@ -1227,7 +1275,7 @@ class LiveSession {
   _handleLock([lock, vote]) {
     if (!this._isSpectator) return;
     this._store.commit("session/lockVote", lock);
-    if (lock > 1) {
+    if (lock > 1 && vote !== undefined) {
       const { lockedVote, nomination } = this._store.state.session;
       const { players } = this._store.state.players;
       const index = (nomination[1] + lockedVote - 1) % players.length;
