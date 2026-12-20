@@ -1,5 +1,9 @@
 <template>
-  <Modal v-if="modals.role && availableRoles.length" @close="close">
+  <Modal
+    class="characters"
+    v-if="modals.role && availableRoles.length"
+    @close="close"
+  >
     <h3>
       Choose a new character for
       {{
@@ -127,10 +131,16 @@ export default {
 <style scoped lang="scss">
 @import "../../vars.scss";
 
+// keep the title clear of the buttons in the upper right corner
+h3 {
+  padding: 0 56px;
+}
+
 ul.tokens li {
   border-radius: 50%;
-  width: 6vw;
-  margin: 1%;
+  // large enough to tap on a phone, the list scrolls if needed
+  width: max(6vw, 58px);
+  margin: 5px;
   transition: transform 500ms ease;
 
   &.townsfolk {

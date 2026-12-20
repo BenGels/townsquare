@@ -16,6 +16,7 @@
 - Voting characters: the Thief and Bureaucrat reminders change how a vote counts (the Storyteller sees the counted total), a Banshee with her reminder may vote with both hands, the Beggar needs a vote token that dead players can give, a living Voudon lets only the dead and the Voudon vote without a majority, the Butler counts only with the Master, Legion and Zealot get hints, and the dead spend their vote token after an execution vote
 - Organ Grinder: while a living Organ Grinder is not drunk by the own ability, players see only their own vote, no count, no majority and no mark; their votes go only to the Storyteller
 - Nomination hands in the style of a gothic tower clock: wrought iron hands with a lancet tip, quatrefoil tracery and a counterweight ring, turning on a golden rosette
+- Larger character and fabled tokens on phones when changing a character or adding a fabled, the list scrolls
 - hovering a seat shows buttons to ask for a private talk and to write a message, the character is now chosen from the menu of the name
 - the reminder selection has a "More" button that shows the reminders of all characters on the script, and it is no longer empty while the grimoire is hidden
 - the character sheet shows jinxes only when both characters are in play, the list of jinxes follows the official wiki (131 jinxes)
