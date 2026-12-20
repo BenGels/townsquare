@@ -110,6 +110,7 @@
           title="Hand DOWN"
           @click="vote()"
         />
+        <span class="twice" v-if="session.votes[index] === 2">×2</span>
         <font-awesome-icon
           icon="times-circle"
           class="cancel"
@@ -148,9 +149,9 @@
       <font-awesome-icon
         icon="vote-yea"
         class="has-vote"
-        v-if="player.isDead && !player.isVoteless"
+        v-if="hasToken"
         @click="updatePlayer('isVoteless', true)"
-        title="Ghost vote"
+        :title="player.isDead ? 'Ghost vote' : 'Vote token'"
       />
 
       <!-- On block icon -->
@@ -222,6 +223,10 @@
               </li>
             </template>
           </template>
+          <li @click="giveVoteToken" v-if="canGiveToken">
+            <font-awesome-icon icon="vote-yea" />
+            Give your vote token
+          </li>
           <li
             @click="claimSeat"
             v-if="session.isSpectator"
@@ -307,6 +312,22 @@ export default {
     ...mapGetters({ nightOrder: "players/nightOrder" }),
     index: function () {
       return this.players.indexOf(this.player);
+    },
+    // a ghost vote, or the token a dead player gave the Beggar
+    hasToken: function () {
+      return (
+        (this.player.isDead || this.player.role.id === "beggar") &&
+        !this.player.isVoteless
+      );
+    },
+    // a dead player with a vote token may give it to the Beggar
+    canGiveToken: function () {
+      if (!this.session.isSpectator || this.player.role.id !== "beggar")
+        return false;
+      const me = this.players.find(
+        ({ id }) => id && id === this.session.playerId,
+      );
+      return !!me && me !== this.player && me.isDead && !me.isVoteless;
     },
     // the space for cameras exists during every live session
     hasCameras: function () {
@@ -487,6 +508,11 @@ export default {
         "Storyteller's seat next.";
       if (!confirm(question)) return;
       this.$store.commit("session/giveUpStoryteller", this.index);
+    },
+    giveVoteToken() {
+      this.isMenuOpen = false;
+      if (!confirm(`Give your vote token to ${this.player.name}?`)) return;
+      this.$store.commit("session/giveVoteToken", this.index);
     },
     claimSeat() {
       this.isMenuOpen = false;
@@ -840,6 +866,25 @@ export default {
 #townsquare.vote .player.vote-lock:not(.vote-yes) .overlay svg.vote.fa-times {
   opacity: 1;
   transform: scale(1);
+}
+
+// a Banshee votes with both hands
+.player .overlay .twice {
+  display: none;
+}
+#townsquare.vote .player.vote-yes .overlay .twice {
+  display: block;
+  position: absolute;
+  left: 4%;
+  top: 8%;
+  z-index: 1;
+  padding: 0 6px;
+  font-weight: bold;
+  font-size: 1.1em;
+  color: #fff;
+  background: $demon;
+  border-radius: 999px;
+  pointer-events: none;
 }
 
 // a locked vote can be clicked on by the ST

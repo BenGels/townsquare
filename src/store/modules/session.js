@@ -5,6 +5,8 @@
  * @param index seat of the player in the circle
  * @param vote true or false
  */
+import { countVotes, handsOf, majorityOf } from "../../votes";
+
 const handleVote = (state, [index, vote]) => {
   if (!state.nomination) return;
   state.votes = [...state.votes];
@@ -29,7 +31,7 @@ const state = () => ({
   voteHistory: [],
   markedPlayer: -1,
   isVoteHistoryAllowed: true,
-  isRolesDistributed: false
+  isRolesDistributed: false,
 });
 
 const getters = {};
@@ -37,7 +39,7 @@ const getters = {};
 const actions = {};
 
 // mutations helper functions
-const set = key => (state, val) => {
+const set = (key) => (state, val) => {
   state[key] = val;
 };
 
@@ -51,6 +53,7 @@ const mutations = {
   giveUpStoryteller() {},
   takeStoryteller() {},
   unseat() {},
+  giveVoteToken() {},
   setPlayerCount: set("playerCount"),
   setPing: set("ping"),
   setVotingSpeed: set("votingSpeed"),
@@ -68,7 +71,7 @@ const mutations = {
   },
   nomination(
     state,
-    { nomination, votes, votingSpeed, lockedVote, isVoteInProgress } = {}
+    { nomination, votes, votingSpeed, lockedVote, isVoteInProgress } = {},
   ) {
     state.nomination = nomination || false;
     state.votes = votes || [];
@@ -85,18 +88,27 @@ const mutations = {
   addHistory(state, players) {
     if (!state.isVoteHistoryAllowed && state.isSpectator) return;
     if (!state.nomination || state.lockedVote <= players.length) return;
-    const isExile = players[state.nomination[1]].role.team === "traveler";
+    const nominee = players[state.nomination[1]];
+    const isExile = nominee.role.team === "traveler";
+    const { hands, counted } = countVotes(
+      players,
+      state.votes,
+      state.nomination,
+      state.lockedVote,
+    );
     state.voteHistory.push({
       timestamp: new Date(),
       nominator: players[state.nomination[0]].name,
       nominee: players[state.nomination[1]].name,
       type: isExile ? "Exile" : "Execution",
-      majority: Math.ceil(
-        players.filter(player => !player.isDead || isExile).length / 2
-      ),
+      majority: majorityOf(players, nominee),
+      hands,
+      // only the Storyteller knows how the votes really counted
+      ...(state.isSpectator ? {} : { counted }),
       votes: players
-        .filter((player, index) => state.votes[index])
-        .map(({ name }) => name)
+        .map(({ name }, index) => [name, handsOf(state.votes[index])])
+        .filter(([, hands]) => hands)
+        .map(([name, hands]) => (hands === 2 ? `${name} (×2)` : name)),
     });
   },
   clearVoteHistory(state) {
@@ -112,7 +124,7 @@ const mutations = {
   voteSync: handleVote,
   lockVote(state, lock) {
     state.lockedVote = lock !== undefined ? lock : state.lockedVote + 1;
-  }
+  },
 };
 
 export default {
@@ -120,5 +132,5 @@ export default {
   state,
   getters,
   actions,
-  mutations
+  mutations,
 };

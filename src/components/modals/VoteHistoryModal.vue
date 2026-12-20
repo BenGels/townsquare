@@ -20,7 +20,7 @@
           <font-awesome-icon
             :icon="[
               'fas',
-              session.isVoteHistoryAllowed ? 'check-square' : 'square'
+              session.isVoteHistoryAllowed ? 'check-square' : 'square',
             ]"
           />
           Accessible to players
@@ -49,33 +49,37 @@
       <tbody>
         <tr v-for="(vote, index) in session.voteHistory" :key="index">
           <td>
-            {{
-              vote.timestamp
-                .getHours()
-                .toString()
-                .padStart(2, "0")
-            }}:{{
-              vote.timestamp
-                .getMinutes()
-                .toString()
-                .padStart(2, "0")
+            {{ vote.timestamp.getHours().toString().padStart(2, "0") }}:{{
+              vote.timestamp.getMinutes().toString().padStart(2, "0")
             }}
           </td>
           <td>{{ vote.nominator }}</td>
           <td>{{ vote.nominee }}</td>
           <td>{{ vote.type }}</td>
           <td>
-            {{ vote.votes.length }}
+            {{ handsOf(vote) }}
             <font-awesome-icon icon="hand-paper" />
+            <span
+              v-if="
+                vote.counted !== undefined && vote.counted !== handsOf(vote)
+              "
+              class="counted"
+              title="Counted by the grimoire"
+            >
+              ({{ vote.counted }})
+            </span>
           </td>
           <td>
-            {{ vote.majority }}
-            <font-awesome-icon
-              :icon="[
-                'fas',
-                vote.votes.length >= vote.majority ? 'check-square' : 'square'
-              ]"
-            />
+            <template v-if="vote.majority">
+              {{ vote.majority }}
+              <font-awesome-icon
+                :icon="[
+                  'fas',
+                  countOf(vote) >= vote.majority ? 'check-square' : 'square',
+                ]"
+              />
+            </template>
+            <template v-else>–</template>
           </td>
           <td>
             {{ vote.votes.join(", ") }}
@@ -92,23 +96,30 @@ import { mapMutations, mapState } from "vuex";
 
 export default {
   components: {
-    Modal
+    Modal,
   },
   computed: {
-    ...mapState(["session", "modals"])
+    ...mapState(["session", "modals"]),
   },
   methods: {
+    // older entries have no hands, every voter was one hand then
+    handsOf(vote) {
+      return vote.hands !== undefined ? vote.hands : vote.votes.length;
+    },
+    countOf(vote) {
+      return vote.counted !== undefined ? vote.counted : this.handsOf(vote);
+    },
     clearVoteHistory() {
       this.$store.commit("session/clearVoteHistory");
     },
     setRecordVoteHistory() {
       this.$store.commit(
         "session/setVoteHistoryAllowed",
-        !this.session.isVoteHistoryAllowed
+        !this.session.isVoteHistoryAllowed,
       );
     },
-    ...mapMutations(["toggleModal"])
-  }
+    ...mapMutations(["toggleModal"]),
+  },
 };
 </script>
 

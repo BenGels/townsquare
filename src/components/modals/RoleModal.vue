@@ -60,12 +60,12 @@ export default {
     availableRoles() {
       const availableRoles = [];
       const players = this.$store.state.players.players;
-      this.$store.state.roles.forEach(role => {
+      this.$store.state.roles.forEach((role) => {
         // don't show bluff roles that are already assigned to players
         if (
           this.playerIndex >= 0 ||
           (this.playerIndex < 0 &&
-            !players.some(player => player.role.id === role.id))
+            !players.some((player) => player.role.id === role.id))
         ) {
           availableRoles.push(role);
         }
@@ -75,11 +75,11 @@ export default {
     },
     ...mapState(["modals", "roles", "session"]),
     ...mapState("players", ["players"]),
-    ...mapState(["otherTravelers"])
+    ...mapState(["otherTravelers"]),
   },
   data() {
     return {
-      tab: "editionRoles"
+      tab: "editionRoles",
     };
   },
   methods: {
@@ -88,17 +88,29 @@ export default {
         // assign to bluff slot (index < 0)
         this.$store.commit("players/setBluff", {
           index: this.playerIndex * -1 - 1,
-          role
+          role,
         });
       } else {
         if (this.session.isSpectator && role.team === "traveler") return;
         // assign to player
         const player = this.$store.state.players.players[this.playerIndex];
+        const wasBeggar = player.role.id === "beggar";
         this.$store.commit("players/update", {
           player,
           property: "role",
-          value: role
+          value: role,
         });
+        // the Beggar starts without a vote token, see votes.js
+        const isBeggar = role.id === "beggar";
+        if (!this.session.isSpectator && !player.isDead) {
+          if (isBeggar !== wasBeggar && isBeggar !== player.isVoteless) {
+            this.$store.commit("players/update", {
+              player,
+              property: "isVoteless",
+              value: isBeggar,
+            });
+          }
+        }
       }
       this.tab = "editionRoles";
       this.$store.commit("toggleModal", "role");
@@ -107,8 +119,8 @@ export default {
       this.tab = "editionRoles";
       this.toggleModal("role");
     },
-    ...mapMutations(["toggleModal"])
-  }
+    ...mapMutations(["toggleModal"]),
+  },
 };
 </script>
 

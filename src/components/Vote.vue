@@ -40,13 +40,22 @@
       <br v-if="!isFolded" />
       <span v-else> · </span>
       <em class="blue">
-        {{ voters.length }} vote{{ voters.length !== 1 ? "s" : "" }}
+        {{ tally.hands }} vote{{ tally.hands !== 1 ? "s" : "" }}
       </em>
       in favor
-      <em v-if="nominee.role.team !== 'traveler'">
-        (majority is {{ Math.ceil(alive / 2) }})
-      </em>
-      <em v-else>(majority is {{ Math.ceil(players.length / 2) }})</em>
+      <em v-if="majority">(majority is {{ majority }})</em>
+      <em v-else>(no majority needed, Voudon)</em>
+      <template v-if="!session.isSpectator && !isFolded">
+        <div
+          class="counted"
+          v-if="tally.counted !== tally.hands || tally.notes.length"
+        >
+          Counted: <em class="blue">{{ tally.counted }}</em>
+          <ul>
+            <li v-for="note in tally.notes" :key="note">{{ note }}</li>
+          </ul>
+        </div>
+      </template>
 
       <template v-if="isFolded"></template>
       <template v-else-if="!session.isSpectator">
@@ -89,20 +98,21 @@
           <div
             class="button"
             :class="{
-              disabled: session.nomination[1] === session.markedPlayer
+              disabled: session.nomination[1] === session.markedPlayer,
             }"
             @click="setMarked"
           >
             Mark for execution
           </div>
-          <div class="button" @click="removeMarked">
-            Clear mark
-          </div>
+          <div class="button" @click="removeMarked">Clear mark</div>
         </div>
       </template>
       <template v-else-if="canVote">
         <div v-if="!session.isVoteInProgress">
           {{ session.votingSpeed / 1000 }} seconds between votes
+        </div>
+        <div class="hint" v-if="isZealot">
+          Zealot: you must vote for every nomination.
         </div>
         <div class="button-group">
           <div
@@ -115,62 +125,115 @@
           <div
             class="button demon"
             @click="vote(true)"
-            :class="{ disabled: currentVote }"
+            :class="{ disabled: currentVote === true }"
           >
             Hand UP
           </div>
+          <div
+            class="button demon"
+            v-if="twice"
+            @click="vote(2)"
+            :class="{ disabled: currentVote === 2 }"
+            title="Banshee: vote twice"
+          >
+            Both hands
+          </div>
         </div>
       </template>
-      <div v-else-if="!player">
-        Please claim a seat to vote.
-      </div>
+      <div v-else-if="!player">Please claim a seat to vote.</div>
+      <div v-else-if="!isFolded && whyNot" class="hint">{{ whyNot }}</div>
     </div>
   </div>
 </template>
 
 <script>
 import { mapGetters, mapState } from "vuex";
+import {
+  countVotes,
+  isVoudonActive,
+  majorityOf,
+  mayVote,
+  spentTokens,
+  votesTwice,
+} from "../votes";
 
 export default {
   computed: {
     ...mapState("players", ["players"]),
     ...mapState(["session", "grimoire"]),
     ...mapGetters({ alive: "players/alive" }),
-    nominator: function() {
+    nominator: function () {
       return this.players[this.session.nomination[0]];
     },
-    nominatorStyle: function() {
+    nominatorStyle: function () {
       const players = this.players.length;
       const nomination = this.session.nomination[0];
       return {
         transform: `rotate(${Math.round((nomination / players) * 360)}deg)`,
-        transitionDuration: this.session.votingSpeed - 100 + "ms"
+        transitionDuration: this.session.votingSpeed - 100 + "ms",
       };
     },
-    nominee: function() {
+    nominee: function () {
       return this.players[this.session.nomination[1]];
     },
-    nomineeStyle: function() {
+    nomineeStyle: function () {
       const players = this.players.length;
       const nomination = this.session.nomination[1];
       const lock = this.session.lockedVote;
       const rotation = (360 * (nomination + Math.min(lock, players))) / players;
       return {
         transform: `rotate(${Math.round(rotation)}deg)`,
-        transitionDuration: this.session.votingSpeed - 100 + "ms"
+        transitionDuration: this.session.votingSpeed - 100 + "ms",
       };
     },
-    player: function() {
-      return this.players.find(p => p.id === this.session.playerId);
+    player: function () {
+      return this.players.find((p) => p.id === this.session.playerId);
     },
-    currentVote: function() {
-      const index = this.players.findIndex(p => p.id === this.session.playerId);
-      return index >= 0 ? !!this.session.votes[index] : undefined;
+    currentVote: function () {
+      const index = this.players.findIndex(
+        (p) => p.id === this.session.playerId,
+      );
+      if (index < 0) return undefined;
+      const vote = this.session.votes[index];
+      return vote === 2 ? 2 : !!vote;
     },
-    canVote: function() {
-      if (!this.player) return false;
-      if (this.player.isVoteless && this.nominee.role.team !== "traveler")
-        return false;
+    tally: function () {
+      return countVotes(
+        this.players,
+        this.session.votes,
+        this.session.nomination,
+        this.session.lockedVote,
+      );
+    },
+    majority: function () {
+      return majorityOf(this.players, this.nominee);
+    },
+    isExile: function () {
+      return this.nominee.role.team === "traveler";
+    },
+    twice: function () {
+      return !this.isExile && !!this.player && votesTwice(this.player);
+    },
+    isZealot: function () {
+      return (
+        !this.isExile &&
+        this.player.role.id === "zealot" &&
+        !this.player.isDead &&
+        this.alive >= 5
+      );
+    },
+    // why a seated player may not vote
+    whyNot: function () {
+      if (mayVote(this.player, this.nominee, this.players)) return "";
+      if (isVoudonActive(this.players))
+        return "Only the Voudon and the dead may vote.";
+      if (this.player.role.id === "beggar" && !this.player.isDead)
+        return "Beggar: you need a vote token from a dead player to vote.";
+      if (this.player.isVoteless) return "You have used your vote token.";
+      return "";
+    },
+    canVote: function () {
+      if (!mayVote(this.player, this.nominee, this.players)) return false;
       const session = this.session;
       const players = this.players.length;
       const index = this.players.indexOf(this.player);
@@ -178,27 +241,11 @@ export default {
         (index - 1 + players - session.nomination[1]) % players;
       return indexAdjusted >= session.lockedVote - 1;
     },
-    voters: function() {
-      const nomination = this.session.nomination[1];
-      const voters = Array(this.players.length)
-        .fill("")
-        .map((x, index) =>
-          this.session.votes[index] ? this.players[index].name : ""
-        );
-      const reorder = [
-        ...voters.slice(nomination + 1),
-        ...voters.slice(0, nomination + 1)
-      ];
-      return (this.session.lockedVote
-        ? reorder.slice(0, this.session.lockedVote - 1)
-        : reorder
-      ).filter(n => !!n);
-    }
   },
   data() {
     return {
       voteTimer: null,
-      isFolded: false // only one line in the corner
+      isFolded: false, // only one line in the corner
     };
   },
   methods: {
@@ -243,13 +290,26 @@ export default {
     },
     finish() {
       clearInterval(this.voteTimer);
+      const done = this.session.lockedVote > this.players.length;
+      if (done && !this.isExile) {
+        // the dead who voted and the Beggar have spent their vote token
+        spentTokens(this.players, this.session.votes).forEach((player) =>
+          this.$store.commit("players/update", {
+            player,
+            property: "isVoteless",
+            value: true,
+          }),
+        );
+      }
       this.$store.commit("session/addHistory", this.players);
       this.$store.commit("session/nomination");
     },
     vote(vote) {
       if (!this.canVote) return false;
-      const index = this.players.findIndex(p => p.id === this.session.playerId);
-      if (index >= 0 && !!this.session.votes[index] !== vote) {
+      const index = this.players.findIndex(
+        (p) => p.id === this.session.playerId,
+      );
+      if (index >= 0 && this.currentVote !== vote) {
         this.$store.commit("session/voteSync", [index, vote]);
       }
     },
@@ -264,8 +324,8 @@ export default {
     },
     removeMarked() {
       this.$store.commit("session/setMarkedPlayer", -1);
-    }
-  }
+    },
+  },
 };
 </script>
 
@@ -333,6 +393,23 @@ export default {
         left: auto;
       }
     }
+  }
+
+  .counted {
+    margin-top: 4px;
+    ul {
+      margin: 2px 0 0;
+      padding: 0;
+      list-style: none;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+  }
+
+  .hint {
+    margin-top: 4px;
+    font-size: 0.85rem;
+    color: var(--muted);
   }
 
   .fold {

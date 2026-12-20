@@ -1,6 +1,7 @@
 import VoiceClient from "./voiceClient";
 import { EVERYBODY, keyOf, ownChatId } from "./modules/chat";
 import playChime from "../chime";
+import { alignmentOf, votesTwice } from "../votes";
 
 const LINE_DURATION = 3000; // how long others see that two players write
 // a seat is freed when its player hasn't been seen for this long; browsers
@@ -277,6 +278,9 @@ class LiveSession {
         this._store.commit("session/setHostVacant", false);
         alert("Somebody else became the Storyteller.");
         break;
+      case "giveToken":
+        this._handleGiveToken(params);
+        break;
       case "unseated":
         // the Storyteller emptied the seat on purpose
         if (this._isSpectator) this.forgetSeat();
@@ -457,6 +461,7 @@ class LiveSession {
       isDead: player.isDead,
       isVoteless: player.isVoteless,
       pronouns: player.pronouns,
+      ...(votesTwice(player) ? { canVoteTwice: true } : {}),
       ...(player.role && player.role.team === "traveler"
         ? { roleId: player.role.id }
         : {}),
@@ -673,6 +678,14 @@ class LiveSession {
           this._store.commit("players/update", { player, property, value });
         }
       });
+      // a Banshee killed by the Demon, everybody learns it
+      if (!!player.canVoteTwice !== !!state.canVoteTwice) {
+        this._store.commit("players/update", {
+          player,
+          property: "canVoteTwice",
+          value: !!state.canVoteTwice,
+        });
+      }
       // roles are special, because of travelers
       if (roleId && player.role.id !== roleId) {
         const role =
@@ -841,8 +854,17 @@ class LiveSession {
    * @param value
    */
   sendPlayer({ player, property, value }) {
-    if (this._isSpectator || property === "reminders") return;
+    if (this._isSpectator) return;
     const index = this._store.state.players.players.indexOf(player);
+    // the Banshee's reminder says if everybody may see two hands
+    if (
+      (property === "reminders" || property === "role") &&
+      this._gamestate[index] &&
+      !!this._gamestate[index].canVoteTwice !== votesTwice(player)
+    ) {
+      this.sendGamestate("", true);
+    }
+    if (property === "reminders") return;
     if (property === "role") {
       if (value.team && value.team === "traveler") {
         // update local gamestate to remember this player as a traveler
@@ -1216,6 +1238,55 @@ class LiveSession {
   }
 
   /**
+   * A dead player gives the vote token to the Beggar. Player only
+   * @param to seat of the Beggar
+   */
+  giveVoteToken(to) {
+    if (!this._isSpectator) return;
+    const { players } = this._store.state.players;
+    const from = players.findIndex(
+      ({ id }) => id && id === this._store.state.session.playerId,
+    );
+    if (from < 0 || !players[to]) return;
+    this._send("giveToken", { from, to, id: players[from].id });
+  }
+
+  /**
+   * The Storyteller moves the vote token and writes to the Beggar what they
+   * learn. ST only
+   * @private
+   */
+  _handleGiveToken({ from, to, id } = {}) {
+    if (this._isSpectator) return;
+    const { players } = this._store.state.players;
+    const giver = players[from];
+    const beggar = players[to];
+    if (!giver || !beggar || giver.id !== id) return;
+    if (!giver.isDead || giver.isVoteless || beggar.role.id !== "beggar")
+      return;
+    const update = (player, value) =>
+      this._store.commit("players/update", {
+        player,
+        property: "isVoteless",
+        value,
+      });
+    update(giver, true);
+    update(beggar, false);
+    // the Beggar learns the alignment, the Storyteller only has to send it
+    if (beggar.id) {
+      this._store.commit("info/setDraft", {
+        playerId: beggar.id,
+        items: [
+          { type: "card", id: "playeris" },
+          { type: "player", id: giver.id, name: giver.name },
+          { type: "word", id: alignmentOf(giver) },
+        ],
+      });
+      this._store.commit("info/open", beggar.id);
+    }
+  }
+
+  /**
    * Swap two player seats. ST only
    * @param payload
    */
@@ -1305,6 +1376,9 @@ export default (store) => {
         break;
       case "session/unseat":
         session.unseat(payload);
+        break;
+      case "session/giveVoteToken":
+        session.giveVoteToken(payload);
         break;
       case "session/distributeRoles":
         if (payload) {
