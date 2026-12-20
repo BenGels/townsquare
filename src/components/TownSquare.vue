@@ -5,7 +5,7 @@
     :class="{
       public: grimoire.isPublic,
       spectator: session.isSpectator,
-      vote: session.nomination
+      vote: session.nomination,
     }"
   >
     <div class="ring">
@@ -19,68 +19,74 @@
             from: Math.max(swap, move, nominate) === index,
             swap: swap > -1,
             move: move > -1,
-            nominate: nominate > -1
+            nominate: nominate > -1,
           }"
         ></Player>
       </ul>
     </div>
 
-    <div
-      class="bluffs"
-      v-if="players.length"
-      ref="bluffs"
-      :class="{ closed: !isBluffsOpen }"
-    >
-      <h3>
-        <span v-if="session.isSpectator">Other characters</span>
-        <span v-else>Demon bluffs</span>
-        <font-awesome-icon icon="times-circle" @click.stop="toggleBluffs" />
-        <font-awesome-icon icon="plus-circle" @click.stop="toggleBluffs" />
-      </h3>
-      <ul>
-        <li
-          v-for="index in bluffSize"
-          :key="index"
-          @click="openRoleModal(index * -1)"
-        >
-          <Token :role="bluffs[index - 1]"></Token>
-        </li>
-      </ul>
-    </div>
-
-    <div class="fabled" :class="{ closed: !isFabledOpen }" v-if="fabled.length">
-      <h3>
-        <span>Fabled</span>
-        <font-awesome-icon icon="times-circle" @click.stop="toggleFabled" />
-        <font-awesome-icon icon="plus-circle" @click.stop="toggleFabled" />
-      </h3>
-      <ul>
-        <li
-          v-for="(role, index) in fabled"
-          :key="index"
-          @click="removeFabled(index)"
-        >
-          <div
-            class="night-order first"
-            v-if="nightOrder.get(role).first && grimoire.isNightOrder"
+    <!-- lower left corner: the fabled above the bluffs -->
+    <div class="corner-left">
+      <div
+        class="fabled"
+        :class="{ closed: !isFabledOpen }"
+        v-if="fabled.length"
+      >
+        <h3>
+          <span>Fabled</span>
+          <font-awesome-icon icon="times-circle" @click.stop="toggleFabled" />
+          <font-awesome-icon icon="plus-circle" @click.stop="toggleFabled" />
+        </h3>
+        <ul>
+          <li
+            v-for="(role, index) in fabled"
+            :key="index"
+            @click="removeFabled(index)"
           >
-            <em>{{ nightOrder.get(role).first }}.</em>
-            <span v-if="role.firstNightReminder">{{
-              role.firstNightReminder
-            }}</span>
-          </div>
-          <div
-            class="night-order other"
-            v-if="nightOrder.get(role).other && grimoire.isNightOrder"
+            <div
+              class="night-order first"
+              v-if="nightOrder.get(role).first && grimoire.isNightOrder"
+            >
+              <em>{{ nightOrder.get(role).first }}.</em>
+              <span v-if="role.firstNightReminder">{{
+                role.firstNightReminder
+              }}</span>
+            </div>
+            <div
+              class="night-order other"
+              v-if="nightOrder.get(role).other && grimoire.isNightOrder"
+            >
+              <em>{{ nightOrder.get(role).other }}.</em>
+              <span v-if="role.otherNightReminder">{{
+                role.otherNightReminder
+              }}</span>
+            </div>
+            <Token :role="role"></Token>
+          </li>
+        </ul>
+      </div>
+      <div
+        class="bluffs"
+        v-if="players.length"
+        ref="bluffs"
+        :class="{ closed: !isBluffsOpen }"
+      >
+        <h3>
+          <span v-if="session.isSpectator">Other characters</span>
+          <span v-else>Demon bluffs</span>
+          <font-awesome-icon icon="times-circle" @click.stop="toggleBluffs" />
+          <font-awesome-icon icon="plus-circle" @click.stop="toggleBluffs" />
+        </h3>
+        <ul>
+          <li
+            v-for="index in bluffSize"
+            :key="index"
+            @click="openRoleModal(index * -1)"
           >
-            <em>{{ nightOrder.get(role).other }}.</em>
-            <span v-if="role.otherNightReminder">{{
-              role.otherNightReminder
-            }}</span>
-          </div>
-          <Token :role="role"></Token>
-        </li>
-      </ul>
+            <Token :role="bluffs[index - 1]"></Token>
+          </li>
+        </ul>
+      </div>
     </div>
 
     <ReminderModal :player-index="selectedPlayer"></ReminderModal>
@@ -100,12 +106,12 @@ export default {
     Player,
     Token,
     RoleModal,
-    ReminderModal
+    ReminderModal,
   },
   computed: {
     ...mapGetters({ nightOrder: "players/nightOrder" }),
     ...mapState(["grimoire", "roles", "session"]),
-    ...mapState("players", ["players", "bluffs", "fabled"])
+    ...mapState("players", ["players", "bluffs", "fabled"]),
   },
   data() {
     return {
@@ -115,7 +121,7 @@ export default {
       move: -1,
       nominate: -1,
       isBluffsOpen: window.innerWidth > 1200,
-      isFabledOpen: true
+      isFabledOpen: true,
     };
   },
   methods: {
@@ -157,7 +163,7 @@ export default {
       if (this.session.isSpectator || this.session.lockedVote) return;
       if (
         confirm(
-          `Do you really want to remove ${this.players[playerIndex].name}?`
+          `Do you really want to remove ${this.players[playerIndex].name}?`,
         )
       ) {
         const { nomination } = this.session;
@@ -172,7 +178,7 @@ export default {
             // update nomination array if removed player has lower index
             this.$store.commit("session/setNomination", [
               nomination[0] > playerIndex ? nomination[0] - 1 : nomination[0],
-              nomination[1] > playerIndex ? nomination[1] - 1 : nomination[1]
+              nomination[1] > playerIndex ? nomination[1] - 1 : nomination[1],
             ]);
           }
         }
@@ -188,7 +194,7 @@ export default {
         if (this.session.nomination) {
           // update nomination if one of the involved players is swapped
           const swapTo = this.players.indexOf(to);
-          const updatedNomination = this.session.nomination.map(nom => {
+          const updatedNomination = this.session.nomination.map((nom) => {
             if (nom === this.swap) return swapTo;
             if (nom === swapTo) return this.swap;
             return nom;
@@ -202,7 +208,7 @@ export default {
         }
         this.$store.commit("players/swap", [
           this.swap,
-          this.players.indexOf(to)
+          this.players.indexOf(to),
         ]);
         this.cancel();
       }
@@ -216,7 +222,7 @@ export default {
         if (this.session.nomination) {
           // update nomination if it is affected by the move
           const moveTo = this.players.indexOf(to);
-          const updatedNomination = this.session.nomination.map(nom => {
+          const updatedNomination = this.session.nomination.map((nom) => {
             if (nom === this.move) return moveTo;
             if (nom > this.move && nom <= moveTo) return nom - 1;
             if (nom < this.move && nom >= moveTo) return nom + 1;
@@ -231,7 +237,7 @@ export default {
         }
         this.$store.commit("players/move", [
           this.move,
-          this.players.indexOf(to)
+          this.players.indexOf(to),
         ]);
         this.cancel();
       }
@@ -253,8 +259,8 @@ export default {
       this.move = -1;
       this.swap = -1;
       this.nominate = -1;
-    }
-  }
+    },
+  },
 };
 </script>
 
@@ -415,16 +421,23 @@ export default {
 }
 
 /***** Demon bluffs / Fabled *******/
-#townsquare > .bluffs,
-#townsquare > .fabled {
+// the fabled sit above the bluffs, both grow upwards
+.corner-left {
   position: absolute;
-  &.bluffs {
-    bottom: 10px;
-  }
-  &.fabled {
-    top: 10px;
-  }
   left: 10px;
+  bottom: 10px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.corner-left > .bluffs,
+.corner-left > .fabled {
+  position: relative;
+  pointer-events: auto;
   background: var(--surface);
   border-radius: 10px;
   border: 1px solid var(--line);
@@ -505,9 +518,9 @@ export default {
   }
 }
 
-#townsquare.public > .bluffs {
-  opacity: 0;
-  transform: scale(0.1);
+// hidden, and the fabled move down into their place
+#townsquare.public .corner-left > .bluffs {
+  display: none;
 }
 
 .fabled ul li .token:before {

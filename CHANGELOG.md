@@ -17,6 +17,7 @@
 - Organ Grinder: while a living Organ Grinder is not drunk by the own ability, players see only their own vote, no count, no majority and no mark; their votes go only to the Storyteller
 - Nomination hands in the style of a gothic tower clock: wrought iron hands with a lancet tip, quatrefoil tracery and a counterweight ring, turning on a golden rosette
 - Larger character and fabled tokens on phones when changing a character or adding a fabled, the list scrolls
+- The fabled sit in the lower left corner above the Demon bluffs instead of over the Storyteller camera, in rows on phones
 - hovering a seat shows buttons to ask for a private talk and to write a message, the character is now chosen from the menu of the name
 - the reminder selection has a "More" button that shows the reminders of all characters on the script, and it is no longer empty while the grimoire is hidden
 - the character sheet shows jinxes only when both characters are in play, the list of jinxes follows the official wiki (131 jinxes)

@@ -44,15 +44,19 @@
 @media screen and (max-width: 575.98px) {
 }
 
-// odd aspect ratio
+// odd aspect ratio: the fabled sit above the bluffs in the lower left
+// corner, so both stay in rows with smaller tokens
 @media (max-aspect-ratio: 11/7) {
-  .bluffs,
-  .fabled {
-    h3 {
-      max-width: 14vh;
-    }
+  .corner-left .bluffs,
+  .corner-left .fabled {
     ul {
-      flex-direction: column;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      max-width: 66vw;
+      li {
+        width: min(10vh, 13vw);
+        height: min(10vh, 13vw);
+      }
     }
   }
 }
