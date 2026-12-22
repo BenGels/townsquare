@@ -5,6 +5,7 @@
   "author": "Steffen Baumgart",
   "scripts": {
     "start": "node server/index.js",
+    "translation": "node --env-file=.env scripts/fetchTranslation.js",
     "test": "node --test server/voice.test.js server/chat.test.js server/info.test.js server/scripts.test.js server/accounts.test.js server/i18n.test.js",
     "serve": "vue-cli-service serve",
     "build": "vue-cli-service build ./src/main.js",

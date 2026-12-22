@@ -15,7 +15,7 @@
           :key="edition.id"
           @click="setEdition(edition)"
         >
-          {{ $tEdition(edition) }}
+          {{ edition.name }}
         </li>
         <li
           class="edition edition-custom"

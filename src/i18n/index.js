@@ -3,12 +3,19 @@
 // translated when it is shown. So everybody in a session can use their own.
 import Vue from "vue";
 import de from "./de.json";
-import deGame from "./de.game.json";
 import rolesJSON from "../roles.json";
+
+// official texts of the characters, not part of the source: they are fetched
+// with scripts/fetchTranslation.js and may be missing
+const games = require.context("./", false, /\.game\.json$/);
+const rolesIn = (id) => {
+  const file = `./${id}.game.json`;
+  return games.keys().includes(file) ? games(file).roles : {};
+};
 
 export const LANGUAGES = [
   { id: "en", name: "English" },
-  { id: "de", name: "Deutsch", texts: de, game: deGame },
+  { id: "de", name: "Deutsch", texts: de, roles: rolesIn("de") },
 ];
 
 const KEY = "language";
@@ -99,37 +106,20 @@ export const tMessage = (text) => {
  */
 export const tRole = (role, property = "name") => {
   if (!role) return "";
-  const { game } = current();
+  const { roles } = current();
   const own = role[property] || "";
-  if (!game || role.isCustom || !own) return own;
-  const translated = game.roles[role.id];
-  return (translated && translated[property]) || own;
+  if (!roles || role.isCustom || !own) return own;
+  const translated = roles[role.id];
+  return (translated && translated[property]) || t(own);
 };
 
 /** The text on a reminder token, own notes stay as they are. */
-export const tReminder = ({ role, name }) => {
-  const { game } = current();
-  if (!game || !name || role === "custom") return name;
-  return game.reminders[name.toLowerCase()] || t(name);
-};
-
-/** Why two characters are jinxed, in any order. */
-export const tJinx = (first, second, reason) => {
-  const { game } = current();
-  return (game && game.jinxes[[first, second].sort().join("|")]) || reason;
-};
-
-export const tEdition = (edition) => {
-  const { game } = current();
-  const translated = edition.isOfficial && game && game.editions[edition.id];
-  return translated || edition.name || t("Custom Script");
-};
+export const tReminder = ({ role, name }) =>
+  role === "custom" ? name : t(name);
 
 Object.assign(Vue.prototype, {
   $t: t,
   $tMessage: tMessage,
   $tRole: tRole,
   $tReminder: tReminder,
-  $tJinx: tJinx,
-  $tEdition: tEdition,
 });

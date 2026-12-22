@@ -4,3 +4,4 @@ dist
 *.pem
 server/data
 .env
+src/i18n/*.game.json

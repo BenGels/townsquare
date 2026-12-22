@@ -13,7 +13,7 @@
     <h3>
       {{ $t("Night Order") }}
       <font-awesome-icon icon="cloud-moon" />
-      {{ $tEdition(edition) }}
+      {{ edition.name || $t("Custom Script") }}
     </h3>
     <div class="night">
       <ul class="first">

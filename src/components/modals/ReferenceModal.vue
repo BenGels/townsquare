@@ -13,7 +13,7 @@
     <h3>
       {{ $t("Character Reference") }}
       <font-awesome-icon icon="address-card" />
-      {{ $tEdition(edition) }}
+      {{ edition.name || $t("Custom Script") }}
     </h3>
     <div
       v-for="(teamRoles, team) in rolesGrouped"
@@ -78,7 +78,7 @@
               >{{ $tRole(jinx.first) }} & {{ $tRole(jinx.second) }}</span
             >
             <span class="ability">{{
-              $tJinx(jinx.first.id, jinx.second.id, jinx.reason)
+              $t(jinx.reason)
             }}</span>
           </div>
         </li>

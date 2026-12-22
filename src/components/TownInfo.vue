@@ -2,7 +2,7 @@
   <ul class="info">
     <li class="edition">
       <img v-if="edition.logo && grimoire.isImageOptIn" :src="edition.logo" />
-      <strong>{{ $tEdition(edition) }}</strong>
+      <strong>{{ edition.name }}</strong>
     </li>
     <li v-if="players.length - teams.traveler < 5">
       {{ $t("Please add more players!") }}
