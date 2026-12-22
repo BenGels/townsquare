@@ -96,10 +96,19 @@ module.exports = function createApi({
       limit("scripts " + account.username, 120);
       return { scripts: await scripts.search(query.get("search")) };
     },
+    "GET /api/scripts/popular": async ({ account, query }) => {
+      if (!account) throw new AccountError("Please log in first.");
+      limit("scripts " + account.username, 120);
+      return { scripts: await scripts.popular(query.get("type")) };
+    },
     "GET /api/script": async ({ account, query }) => {
       if (!account) throw new AccountError("Please log in first.");
       limit("scripts " + account.username, 120);
-      return { script: await scripts.load(query.get("id")) };
+      return {
+        script: query.has("script")
+          ? await scripts.loadVersion(query.get("script"), query.get("version"))
+          : await scripts.load(query.get("id")),
+      };
     },
     "GET /api/admin/accounts": () => ({ accounts: accounts.list() }),
     "POST /api/admin/accounts": ({ body: { username, action } }) => {

@@ -101,13 +101,19 @@
       on how to write a custom character definition file.
       <b>Only load custom JSON files from sources that you trust!</b>
       <h3>Some popular custom scripts:</h3>
-      <ul class="scripts">
+      <p class="hint" v-if="!account.user">
+        Log in to see the popular scripts of botcscripts.com.
+      </p>
+      <p class="error" v-else-if="popularError">{{ popularError }}</p>
+      <p class="hint" v-else-if="!popular">Loading…</p>
+      <ul class="scripts" v-else>
         <li
-          v-for="(script, index) in scripts"
-          :key="index"
-          @click="handleURL(script[1])"
+          v-for="script in popular"
+          :key="script.url"
+          :title="script.author ? 'by ' + script.author : ''"
+          @click="loadScript(script)"
         >
-          {{ script[0] }}
+          {{ script.name }}{{ isTeensy ? " (Teensyville)" : "" }}
         </li>
       </ul>
       <input
@@ -153,36 +159,43 @@ export default {
       isSearching: false,
       isLoading: false,
       searchError: "",
-      scripts: [
-        [
-          "Deadly Penance Day",
-          "https://gist.githubusercontent.com/bra1n/0337cc44c6fd2c44f7589256ed5486d2/raw/16be38fa3c01aaf49827303ac80577bdb52c0b25/penanceday.json"
-        ],
-        [
-          "Catfishing 11.1",
-          "https://gist.githubusercontent.com/bra1n/8a5ec41a7bbf945f6b7dfc1cef72b569/raw/a312ab93c2f302e0ef83c8b65a4e8e82760fda3a/catfishing.json"
-        ],
-        [
-          "On Thin Ice (Teensyville)",
-          "https://gist.githubusercontent.com/bra1n/8dacd9f2abc6f428331ea1213ab153f5/raw/0cacbcaf8ed9bddae0cca25a9ada97e9958d868b/on-thin-ice.json"
-        ],
-        [
-          "Race To The Bottom (Teensyville)",
-          "https://gist.githubusercontent.com/bra1n/63e1354cb3dc9d4032bcd0623dc48888/raw/5acb0eedcc0a67a64a99c7e0e6271de0b7b2e1b2/race-to-the-bottom.json"
-        ],
-        [
-          "Frankenstein's Mayor by Ted (Teensyville)",
-          "https://gist.githubusercontent.com/bra1n/32c52b422cc01b934a4291eeb81dbcee/raw/5bf770693bbf7aff5e86601c82ca4af3222f4ba6/Frankensteins_Mayor_by_Ted.json"
-        ],
-        [
-          "Vigormortis High School (Teensyville)",
-          "https://gist.githubusercontent.com/bra1n/1f65bd4a999524719d5dabe98c3c2d27/raw/22bbec6bf56a51a7459e5ae41ed47e41971c5445/VigormortisHighSchool.json"
-        ]
-      ]
+      popular: null, // popular scripts, null while they are loading
+      popularError: ""
     };
   },
-  computed: mapState(["modals", "account"]),
+  computed: {
+    // few seats are played with the small scripts
+    isTeensy() {
+      return this.players.length < 7;
+    },
+    // changes whenever other popular scripts are needed, empty for none
+    popularType() {
+      if (!this.modals.edition || !this.isCustom || !this.account.user) {
+        return "";
+      }
+      return this.isTeensy ? "Teensyville" : "Full";
+    },
+    ...mapState(["modals", "account"]),
+    ...mapState("players", ["players"])
+  },
+  watch: {
+    popularType: "loadPopular"
+  },
   methods: {
+    async loadPopular(type) {
+      this.popular = null;
+      this.popularError = "";
+      if (!type) return;
+      try {
+        const { scripts } = await this.request(
+          "/api/scripts/popular?type=" + type
+        );
+        // seats may have changed in the meantime
+        if (type === this.popularType) this.popular = scripts;
+      } catch (e) {
+        if (type === this.popularType) this.popularError = e.message;
+      }
+    },
     async search() {
       const query = this.query.trim();
       if (query.length < 2) {
@@ -202,11 +215,16 @@ export default {
       }
       this.isSearching = false;
     },
-    async loadScript({ id }) {
+    async loadScript({ id, script: number, version }) {
+      if (this.isLoading) return;
       this.isLoading = true;
       this.searchError = "";
       try {
-        const { script } = await this.request("/api/script?id=" + id);
+        const { script } = await this.request(
+          id
+            ? "/api/script?id=" + id
+            : `/api/script?script=${number}&version=${version}`
+        );
         this.parseRoles(script.content);
         this.results = null;
         this.selected = null;
@@ -418,6 +436,8 @@ ul.editions .edition {
     }
   }
   .scripts {
+  // names from the site can be long, without any space
+  overflow-wrap: anywhere;
     list-style-type: disc;
     font-size: 120%;
     cursor: pointer;
