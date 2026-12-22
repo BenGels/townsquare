@@ -5,17 +5,17 @@ import Vue from "vue";
 import de from "./de.json";
 import rolesJSON from "../roles.json";
 
-// official texts of the characters, not part of the source: they are fetched
+// official texts of the characters and jinxes, not part of the source: they are fetched
 // with scripts/fetchTranslation.js and may be missing
 const games = require.context("./", false, /\.game\.json$/);
-const rolesIn = (id) => {
+const gameIn = (id) => {
   const file = `./${id}.game.json`;
-  return games.keys().includes(file) ? games(file).roles : {};
+  return games.keys().includes(file) ? games(file) : {};
 };
 
 export const LANGUAGES = [
   { id: "en", name: "English" },
-  { id: "de", name: "Deutsch", texts: de, roles: rolesIn("de") },
+  { id: "de", name: "Deutsch", texts: de, ...gameIn("de") },
 ];
 
 const KEY = "language";
@@ -113,6 +113,12 @@ export const tRole = (role, property = "name") => {
   return (translated && translated[property]) || t(own);
 };
 
+/** The rule for two characters that are jinxed, whatever their order is. */
+export const tJinx = (first, second, reason) => {
+  const { jinxes = {} } = current();
+  return jinxes[[first.id, second.id].sort().join("-")] || t(reason);
+};
+
 /** The text on a reminder token, own notes stay as they are. */
 export const tReminder = ({ role, name }) =>
   role === "custom" ? name : t(name);
@@ -121,5 +127,6 @@ Object.assign(Vue.prototype, {
   $t: t,
   $tMessage: tMessage,
   $tRole: tRole,
+  $tJinx: tJinx,
   $tReminder: tReminder,
 });

@@ -1,5 +1,5 @@
-// Fetches name, ability and night texts of our characters in another language
-// from translation.botc.app, with the key of your own account there:
+// Fetches name, ability and night texts of our characters and the texts of
+// their jinxes in another language from translation.botc.app, with the key of your own account there:
 //
 //   echo "TRANSLATION_API_KEY=…" > .env
 //   npm run translation -- de
@@ -34,10 +34,10 @@ const clean = (text) =>
     .replace(/\s+/g, " ")
     .trim();
 
-async function fetchUnits(language, property, key) {
+async function fetchUnits(language, pattern, key) {
   const units = [];
   const query = new URLSearchParams({
-    q: `key:r"^roles\\.[a-z0-9_]+\\.${property}$"`,
+    q: `key:r"${pattern}"`,
     page_size: "100",
   });
   let url = `${URL_BASE}/${language}/units/?${query}`;
@@ -48,7 +48,7 @@ async function fetchUnits(language, property, key) {
         "User-Agent": "townsquare translation import",
       },
     });
-    if (!res.ok) throw new Error(`${property}: status ${res.status}`);
+    if (!res.ok) throw new Error(`${pattern}: status ${res.status}`);
     const page = await res.json();
     units.push(...page.results);
     url = page.next;
@@ -58,6 +58,10 @@ async function fetchUnits(language, property, key) {
   }
   return units;
 }
+
+const toId = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
+const textOf = ({ target, state }) =>
+  state < TRANSLATED ? "" : clean((target || [])[0] || "");
 
 async function main() {
   const language = process.argv[2] || "de";
@@ -73,22 +77,32 @@ async function main() {
   );
   const roles = {};
   for (const [property, target] of Object.entries(PROPERTIES)) {
-    for (const { context, target: texts, state } of await fetchUnits(
-      language,
-      property,
-      key,
-    )) {
-      const id = context.split(".")[1].replace(/[^a-z0-9]/g, "");
-      const text = clean((texts || [])[0] || "");
-      if (!ids.has(id) || !text || state < TRANSLATED) continue;
+    const pattern = `^roles\\.[a-z0-9_]+\\.${property}$`;
+    for (const unit of await fetchUnits(language, pattern, key)) {
+      const id = toId(unit.context.split(".")[1]);
+      const text = textOf(unit);
+      if (!ids.has(id) || !text) continue;
       (roles[id] = roles[id] || {})[target] = text;
     }
+  }
+  // jinxes.alchemist-boffin, in our file the order may be the other way round
+  const pairs = new Set(
+    read("hatred.json").flatMap(({ id, hatred }) =>
+      hatred.map((other) => [toId(id), toId(other.id)].sort().join("-")),
+    ),
+  );
+  const jinxes = {};
+  for (const unit of await fetchUnits(language, "^jinxes\\.", key)) {
+    const pair = unit.context.split(".")[1].split("-").map(toId).sort();
+    const text = textOf(unit);
+    if (pairs.has(pair.join("-")) && text) jinxes[pair.join("-")] = text;
   }
   const missing = [...ids].filter((id) => !roles[id] || !roles[id].name);
   if (missing.length === ids.size) throw new Error("No texts were found.");
   const file = path.join(SOURCE, "i18n", `${language}.game.json`);
-  fs.writeFileSync(file, JSON.stringify({ roles }, null, 1) + "\n");
+  fs.writeFileSync(file, JSON.stringify({ roles, jinxes }, null, 1) + "\n");
   console.log(`${Object.keys(roles).length} characters in ${file}`);
+  console.log(`${Object.keys(jinxes).length} of ${pairs.size} jinxes`);
   if (missing.length) console.log(`Without a name: ${missing.join(", ")}`);
 }
 

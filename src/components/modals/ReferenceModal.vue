@@ -78,7 +78,7 @@
               >{{ $tRole(jinx.first) }} & {{ $tRole(jinx.second) }}</span
             >
             <span class="ability">{{
-              $t(jinx.reason)
+              $tJinx(jinx.first, jinx.second, jinx.reason)
             }}</span>
           </div>
         </li>
@@ -218,6 +218,7 @@ h3 {
   display: flex;
   align-items: stretch;
   width: 100%;
+  min-height: 80px;
   &:not(:last-child):after {
     content: " ";
     display: block;
@@ -327,6 +328,20 @@ ul {
 @media screen and (max-width: 991.98px) {
   .characters .modal.maximized ul li .icon {
     width: 5.1vh;
+  }
+}
+
+/** a character is wider than a phone otherwise **/
+@media screen and (max-width: 599.98px) {
+  ul {
+    min-width: 0;
+    li {
+      width: 100%;
+      min-width: 0;
+      .role {
+        min-width: 0;
+      }
+    }
   }
 }
 
