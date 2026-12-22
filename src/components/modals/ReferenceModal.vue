@@ -1,90 +1,60 @@
 <template>
   <Modal
-    class="characters"
+    class="characters script-sheet"
     @close="toggleModal('reference')"
     v-if="modals.reference && roles.size"
   >
-    <font-awesome-icon
-      @click="toggleModal('nightOrder')"
-      icon="cloud-moon"
-      class="toggle"
-      :title="$t('Show Night Order')"
-    />
-    <h3>
-      {{ $t("Character Reference") }}
-      <font-awesome-icon icon="address-card" />
-      {{ edition.name || $t("Custom Script") }}
-    </h3>
-    <div
-      v-for="(teamRoles, team) in rolesGrouped"
-      :key="team"
-      :class="['team', team]"
-    >
-      <aside>
-        <h4>{{ $t(team) }}</h4>
-      </aside>
-      <ul>
-        <li v-for="role in teamRoles" :class="[team]" :key="role.id">
-          <span
-            class="icon"
-            v-if="role.id"
-            :style="{
-              backgroundImage: `url(${
-                role.image && grimoire.isImageOptIn
-                  ? role.image
-                  : require('../../assets/icons/' +
-                      (role.imageAlt || role.id) +
-                      '.png')
-              })`
-            }"
-          ></span>
-          <div class="role">
-            <span class="player" v-if="Object.keys(playersByRole).length">{{
-              playersByRole[role.id] ? playersByRole[role.id].join(", ") : ""
-            }}</span>
-            <span class="name">{{ $tRole(role) }}</span>
-            <span class="ability">{{ $tRole(role, "ability") }}</span>
-          </div>
-        </li>
-        <li :class="[team]"></li>
-        <li :class="[team]"></li>
-      </ul>
-    </div>
+    <div class="sheet">
+      <font-awesome-icon
+        @click="toggleModal('nightOrder')"
+        icon="cloud-moon"
+        class="toggle"
+        :title="$t('Show Night Order')"
+      />
+      <header>
+        <img v-if="logo" :src="logo" alt="" />
+        <h3>{{ edition.name || $t("Custom Script") }}</h3>
+      </header>
 
-    <div class="team jinxed" v-if="jinxed.length">
-      <aside>
+      <section
+        v-for="(teamRoles, team) in rolesGrouped"
+        :key="team"
+        :class="['team', team]"
+      >
+        <h4>{{ $t(team) }}</h4>
+        <ul>
+          <li v-for="role in teamRoles" :key="role.id">
+            <span class="icon" v-if="role.id" :style="iconOf(role)"></span>
+            <div class="role">
+              <span class="player" v-if="playersByRole[role.id]">{{
+                playersByRole[role.id].join(", ")
+              }}</span>
+              <span class="name">{{ $tRole(role) }}</span>
+              <span class="ability">{{ $tRole(role, "ability") }}</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <section class="team jinxed" v-if="jinxed.length">
         <h4>{{ $t("Jinxed") }}</h4>
-      </aside>
-      <ul>
-        <li v-for="(jinx, index) in jinxed" :key="index">
-          <span
-            class="icon"
-            :style="{
-              backgroundImage: `url(${require('../../assets/icons/' +
-                (jinx.first.imageAlt || jinx.first.id) +
-                '.png')})`
-            }"
-          ></span>
-          <span
-            class="icon"
-            :style="{
-              backgroundImage: `url(${require('../../assets/icons/' +
-                (jinx.second.imageAlt || jinx.second.id) +
-                '.png')})`
-            }"
-          ></span>
-          <div class="role">
-            <span class="name"
-              >{{ $tRole(jinx.first) }} & {{ $tRole(jinx.second) }}</span
-            >
-            <span class="ability">{{
-              $tJinx(jinx.first, jinx.second, jinx.reason)
-            }}</span>
-          </div>
-        </li>
-        <li></li>
-        <li></li>
-      </ul>
+        <ul>
+          <li v-for="(jinx, index) in jinxed" :key="index">
+            <span class="icon" :style="iconOf(jinx.first)"></span>
+            <span class="icon" :style="iconOf(jinx.second)"></span>
+            <div class="role">
+              <span class="name"
+                >{{ $tRole(jinx.first) }} & {{ $tRole(jinx.second) }}</span
+              >
+              <span class="ability">{{
+                $tJinx(jinx.first, jinx.second, jinx.reason)
+              }}</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <footer>{{ $t("* not on the first night") }}</footer>
     </div>
   </Modal>
 </template>
@@ -98,6 +68,15 @@ export default {
     Modal
   },
   computed: {
+    /**
+     * The logo of the edition, own ones only if images are allowed
+     * @returns {string}
+     */
+    logo: function() {
+      const { id, logo, isOfficial } = this.edition;
+      if (isOfficial) return require("../../assets/editions/" + id + ".png");
+      return (this.grimoire.isImageOptIn && logo) || "";
+    },
     /**
      * Return the jinxes of characters that are both in play, as set in our
      * own grimoire, in the form of roles and a reason
@@ -147,206 +126,197 @@ export default {
     ...mapState("players", ["players"])
   },
   methods: {
+    iconOf(role) {
+      const url =
+        role.image && this.grimoire.isImageOptIn
+          ? role.image
+          : require("../../assets/icons/" + (role.imageAlt || role.id) + ".png");
+      return { backgroundImage: `url(${url})` };
+    },
     ...mapMutations(["toggleModal"])
   }
 };
 </script>
 
 <style lang="scss" scoped>
-@import "../../vars.scss";
+@import "~@fontsource/almendra-sc/index.css";
+@import "~@fontsource/libre-franklin/400.css";
+@import "~@fontsource/libre-franklin/600.css";
+
+$ink: #1f1a17;
+$gold: #8a6a35;
+
+// the sheet of a printed script: parchment with a blue binding on the left.
+// The binding is 7% of the width of the picture, which is seamless downwards.
+.script-sheet ::v-deep .modal {
+  width: 900px;
+  padding: 0;
+  background: #efe7d6;
+  border-color: #1d215a;
+  color: $ink;
+
+  &.maximized {
+    width: 100%;
+  }
+  > .slot {
+    width: 100%;
+  }
+  > .top-right-buttons > .top-right-button:hover {
+    color: $gold;
+  }
+}
+
+.sheet {
+  position: relative;
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: 20px 5% 20px 10%;
+  background: url("../../assets/parchment.webp") top left / 100% auto repeat-y,
+    url("../../assets/binding.svg") top left / 40px repeat;
+  font-family: "Libre Franklin", system-ui, sans-serif;
+}
 
 .toggle {
   position: absolute;
-  left: 20px;
-  top: 15px;
+  left: 10%;
+  top: 18px;
   cursor: pointer;
   &:hover {
-    color: var(--accent);
+    color: $gold;
   }
 }
 
-h3 {
-  margin: 0 64px;
-  svg {
-    vertical-align: middle;
+header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 64px;
+  margin: 0 56px 4px 32px;
+  img {
+    max-width: 130px;
+    max-height: 84px;
   }
-}
-
-.townsfolk {
-  .name {
-    color: $townsfolk;
-  }
-  aside {
-    background: linear-gradient(-90deg, $townsfolk, transparent);
-  }
-}
-.outsider {
-  .name {
-    color: $outsider;
-  }
-  aside {
-    background: linear-gradient(-90deg, $outsider, transparent);
-  }
-}
-.minion {
-  .name {
-    color: $minion;
-  }
-  aside {
-    background: linear-gradient(-90deg, $minion, transparent);
-  }
-}
-.demon {
-  .name {
-    color: $demon;
-  }
-  aside {
-    background: linear-gradient(-90deg, $demon, transparent);
-  }
-}
-
-.jinxed {
-  .name {
-    color: $fabled;
-  }
-  aside {
-    background: linear-gradient(-90deg, $fabled, transparent);
+  h3 {
+    margin: 0;
+    font-family: "Almendra SC", serif;
+    font-size: 2.1rem;
+    font-weight: 400;
+    line-height: 1.05;
+    text-align: center;
+    overflow-wrap: anywhere;
   }
 }
 
 .team {
-  display: flex;
-  align-items: stretch;
-  width: 100%;
-  min-height: 80px;
-  &:not(:last-child):after {
-    content: " ";
-    display: block;
-    width: 25%;
-    height: 1px;
-    background: linear-gradient(90deg, #ffffffaa, transparent);
-    position: absolute;
-    left: 0;
-    bottom: 0;
-  }
-  aside {
-    width: 30px;
-    display: flex;
-    flex-grow: 0;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    align-content: center;
-    overflow: hidden;
-    text-shadow: 0 0 4px black;
-  }
-
+  // a golden line that fades out towards the name of the team
   h4 {
-    text-transform: uppercase;
-    text-align: center;
-    transform: rotate(90deg);
-    transform-origin: center;
-    font-size: 80%;
-  }
-
-  &.jinxed {
-    .icon {
-      margin: 0 -5px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 10px 0 4px;
+    font-family: "Almendra SC", serif;
+    font-size: 1.1rem;
+    font-weight: 400;
+    text-transform: capitalize;
+    &:before {
+      content: "\2766";
+      color: $gold;
+      font-size: 1.3rem;
+      line-height: 1;
+      order: -2;
+    }
+    &:after {
+      content: "";
+      order: -1;
+      flex-grow: 1;
+      height: 2px;
+      background: linear-gradient(90deg, $gold, rgba($gold, 0.15));
     }
   }
 }
 
 ul {
-  flex-grow: 1;
-  display: flex;
-  padding: 5px 0;
-
+  display: block;
   li {
     display: flex;
     align-items: center;
-    flex-grow: 1;
-    width: 420px;
-    .icon {
-      width: 8vh;
-      background-size: cover;
-      background-position: 0 -5px;
-      flex-shrink: 0;
-      flex-grow: 0;
-      &:after {
-        content: " ";
-        display: block;
-        padding-top: 75%;
-      }
-    }
-    .role {
-      line-height: 80%;
-      flex-grow: 1;
-    }
-    .name {
-      font-weight: bold;
-      font-size: 75%;
-      display: block;
-    }
-    .player {
-      color: #888;
-      float: right;
-      font-size: 60%;
-    }
-    .ability {
-      font-size: 70%;
-    }
+    gap: 14px;
+    padding: 5px 0;
   }
 }
 
-/** break into 1 column below 1200px **/
-@media screen and (max-width: 1199.98px) {
-  .modal {
-    max-width: 60%;
-  }
-  ul {
-    li {
-      .icon {
-        width: 6vh;
-      }
-      .role {
-        line-height: 100%;
-      }
-      .name {
-        font-size: 100%;
-      }
-      .player {
-        font-size: 100%;
-      }
-      .ability {
-        font-size: 90%;
-      }
-    }
-  }
+.icon {
+  flex: none;
+  width: 58px;
+  height: 58px;
+  // the pictures have a wide empty border, and are drawn for a dark table
+  background: center / 138% no-repeat;
+  filter: brightness(0.72) contrast(1.15)
+    drop-shadow(1px 2px 1px rgba(0, 0, 0, 0.25));
 }
 
-/** trim icon size on maximized one-column sheet **/
-@media screen and (max-width: 991.98px) {
-  .characters .modal.maximized ul li .icon {
-    width: 5.1vh;
-  }
+.role {
+  flex-grow: 1;
+  min-width: 0;
 }
 
-/** a character is wider than a phone otherwise **/
+.name {
+  display: block;
+  font-family: "Almendra SC", serif;
+  font-size: 1.3rem;
+  line-height: 1.15;
+}
+
+.ability {
+  font-size: 0.92rem;
+  line-height: 1.3;
+}
+
+.player {
+  float: right;
+  margin-left: 10px;
+  color: #6b4f22;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+footer {
+  margin-top: 14px;
+  text-align: center;
+  font-size: 0.8rem;
+  color: #5c4d38;
+}
+
 @media screen and (max-width: 599.98px) {
-  ul {
-    min-width: 0;
-    li {
-      width: 100%;
-      min-width: 0;
-      .role {
-        min-width: 0;
-      }
+  .sheet {
+    padding: 14px 14px 16px 11%;
+  }
+  header {
+    margin: 26px 0 4px;
+    h3 {
+      font-size: 1.6rem;
     }
+    img {
+      max-width: 90px;
+      max-height: 60px;
+    }
+  }
+  ul li {
+    gap: 9px;
+  }
+  .icon {
+    width: 42px;
+    height: 42px;
+  }
+  .jinxed .icon {
+    width: 34px;
+    height: 34px;
   }
 }
 
 /** hide players when town square is set to "public" **/
-#app.is-public .characters .modal .player {
+#app.is-public .player {
   display: none;
 }
 </style>
