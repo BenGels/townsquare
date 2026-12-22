@@ -43,6 +43,9 @@
             <span class="icon" :style="iconOf(jinx.first)"></span>
             <span class="icon" :style="iconOf(jinx.second)"></span>
             <div class="role">
+              <span class="player" v-if="jinx.players.length">{{
+                jinx.players.join(", ")
+              }}</span>
               <span class="name"
                 >{{ $tRole(jinx.first) }} & {{ $tRole(jinx.second) }}</span
               >
@@ -71,23 +74,26 @@ export default {
   },
   computed: {
     /**
-     * Return the jinxes of characters that are both in play, as set in our
-     * own grimoire, in the form of roles and a reason
-     * @returns {*[]} [{first, second, reason}]
+     * Return the jinxes between the characters of the script. Characters in
+     * our own grimoire count as well, like a Traveller added to the game.
+     * @returns {*[]} [{first, second, reason, players}]
      */
     jinxed: function() {
-      const inPlay = new Map();
+      const characters = new Map(this.roles);
       this.players.forEach(({ role }) => {
-        if (role && role.id) inPlay.set(role.id, role);
+        if (role && role.id) characters.set(role.id, role);
       });
       const jinxed = [];
-      inPlay.forEach((role, id) => {
+      characters.forEach((first, id) => {
         const jinxes = this.jinxes.get(id);
         if (!jinxes) return;
-        jinxes.forEach((reason, second) => {
-          if (second !== id && inPlay.has(second)) {
-            jinxed.push({ first: role, second: inPlay.get(second), reason });
-          }
+        jinxes.forEach((reason, other) => {
+          const second = characters.get(other);
+          if (other === id || !second) return;
+          // only named if the jinx matters in this game
+          const names = [id, other].map(role => this.playersByRole[role]);
+          const players = names.every(Boolean) ? [].concat(...names) : [];
+          jinxed.push({ first, second, reason, players });
         });
       });
       return jinxed;

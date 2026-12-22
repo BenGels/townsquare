@@ -26,7 +26,7 @@
 - The character reference looks like a printed script sheet, with one character per line; the night order looks like its back
 - hovering a seat shows buttons to ask for a private talk and to write a message, the character is now chosen from the menu of the name
 - the reminder selection has a "More" button that shows the reminders of all characters on the script, and it is no longer empty while the grimoire is hidden
-- the character sheet shows jinxes only when both characters are in play, the list of jinxes follows the official wiki (131 jinxes)
+- the character sheet ends with the jinxes of all characters on the script, the list of jinxes follows the official wiki (131 jinxes)
 - 39 characters from the official wiki that were missing: 27 experimental characters and Travellers, and 12 Fabled and Loric (Loric are listed with the Fabled); they have the icons from the wiki
 - the night order follows a new list in src/nightorder.json, which also places the Minion and Demon info
 - the Balloonist has the current ability and its "Know" reminder from the wiki
