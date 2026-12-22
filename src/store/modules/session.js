@@ -55,6 +55,8 @@ const mutations = {
   takeStoryteller() {},
   unseat() {},
   giveVoteToken() {},
+  // a player changes their own name, see socket.js
+  rename() {},
   setPlayerCount: set("playerCount"),
   setPing: set("ping"),
   setVotingSpeed: set("votingSpeed"),

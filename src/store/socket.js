@@ -7,6 +7,9 @@ const LINE_DURATION = 3000; // how long others see that two players write
 // a seat is freed when its player hasn't been seen for this long; browsers
 // slow down or stop pages in the background, so this has to be generous
 const SEAT_TIMEOUT = 5 * 60 * 1000;
+// names like "Seat 2" belong to the seat, not to the person on it
+const SEAT_NAME = /^\s*(seat|platz|sitz|player|spieler)?\s*\d+\s*$/i;
+const MAX_NAME = 40;
 const SEAT_KEY = "seat"; // the seat this browser had, to take it back
 // a player who took over as Storyteller connects with this token
 const hostTokenKey = (channel) => "hostToken:" + channel;
@@ -284,6 +287,9 @@ class LiveSession {
       case "unseated":
         // the Storyteller emptied the seat on purpose
         if (this._isSpectator) this.forgetSeat();
+        break;
+      case "rename":
+        this._handleRename(params);
         break;
       case "pronouns":
         this._updatePlayerPronouns(params);
@@ -992,6 +998,28 @@ class LiveSession {
   }
 
   /**
+   * A player asks the Storyteller for another name. Player only
+   * @param name
+   */
+  rename(name) {
+    if (!this._isSpectator) return;
+    const { playerId } = this._store.state.session;
+    this._sendDirect("host", "rename", { id: playerId, name });
+  }
+
+  /**
+   * Rename the seat of a player, everybody else learns it from there. ST only
+   * @private
+   */
+  _handleRename({ id, name } = {}) {
+    if (this._isSpectator || !id || typeof name !== "string") return;
+    const value = name.trim().slice(0, MAX_NAME);
+    const player = this._store.state.players.players.find((p) => p.id === id);
+    if (!player || !value) return;
+    this._store.commit("players/update", { player, property: "name", value });
+  }
+
+  /**
    * Handle a ping message by another player / storyteller
    * @param playerIdOrCount
    * @param latency
@@ -1084,8 +1112,9 @@ class LiveSession {
    */
   _updateSeat([index, value]) {
     if (this._isSpectator) return;
-    const property = "id";
     const players = this._store.state.players.players;
+    const update = (player, property, value) =>
+      this._store.commit("players/update", { player, property, value });
     // a seat somebody else sits on can't be claimed
     if (index >= 0 && players[index] && players[index].id) {
       if (players[index].id !== value) return;
@@ -1093,17 +1122,24 @@ class LiveSession {
     // remove previous seat
     const oldIndex = players.findIndex(({ id }) => id === value);
     if (oldIndex >= 0 && oldIndex !== index) {
-      this._store.commit("players/update", {
-        player: players[oldIndex],
-        property,
-        value: "",
-      });
+      const old = players[oldIndex];
+      const { name, pronouns } = old;
+      update(old, "id", "");
+      // moving to another seat: name and pronouns come along
+      if (players[index]) {
+        update(old, "name", `Seat ${oldIndex + 1}`);
+        update(old, "pronouns", "");
+        if (name && !SEAT_NAME.test(name)) {
+          update(players[index], "name", name);
+        }
+        update(players[index], "pronouns", pronouns || "");
+      }
     }
     // add playerId to new seat
     if (index >= 0) {
       const player = players[index];
       if (!player) return;
-      this._store.commit("players/update", { player, property, value });
+      update(player, "id", value);
     }
     // update player session list as if this was a ping
     this._handlePing([value]);
@@ -1424,6 +1460,9 @@ export default (store) => {
         break;
       case "session/unseat":
         session.unseat(payload);
+        break;
+      case "session/rename":
+        session.rename(payload);
         break;
       case "session/giveVoteToken":
         session.giveVoteToken(payload);

@@ -19,6 +19,7 @@
 - Larger character and fabled tokens on phones when changing a character or adding a fabled, the list scrolls
 - The fabled sit in the lower left corner above the Demon bluffs instead of over the Storyteller camera, in rows on phones
 - The popular custom scripts come live from botcscripts.com: 3 trending and 2 with the most likes, Teensyville below 7 seats, each with a link to its page
+- Players can rename themselves, and take name and pronouns along to another seat; the seat they leave is called "Seat 2" again, by its position
 - hovering a seat shows buttons to ask for a private talk and to write a message, the character is now chosen from the menu of the name
 - the reminder selection has a "More" button that shows the reminders of all characters on the script, and it is no longer empty while the grimoire is hidden
 - the character sheet shows jinxes only when both characters are in play, the list of jinxes follows the official wiki (131 jinxes)

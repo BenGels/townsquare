@@ -188,10 +188,13 @@
           >
             <font-awesome-icon icon="theater-masks" />Change character
           </li>
+          <li
+            @click="changeName"
+            v-if="!session.isSpectator || player.id === session.playerId"
+          >
+            <font-awesome-icon icon="user-edit" />Rename
+          </li>
           <template v-if="!session.isSpectator">
-            <li @click="changeName">
-              <font-awesome-icon icon="user-edit" />Rename
-            </li>
             <li @click="movePlayer()" :class="{ disabled: session.lockedVote }">
               <font-awesome-icon icon="redo-alt" />
               Move player
@@ -459,7 +462,14 @@ export default {
       this.$store.commit("voice/command", { action: "invite", user });
     },
     changeName() {
-      if (this.session.isSpectator) return;
+      if (this.session.isSpectator) {
+        // players only rename themselves, through the Storyteller
+        if (this.player.id !== this.session.playerId) return;
+        const name = (prompt("Your name", this.player.name) || "").trim();
+        if (name) this.$store.commit("session/rename", name);
+        this.isMenuOpen = false;
+        return;
+      }
       const name = prompt("Player name", this.player.name) || this.player.name;
       this.updatePlayer("name", name, true);
     },
