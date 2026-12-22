@@ -113,7 +113,16 @@
           :title="script.author ? 'by ' + script.author : ''"
           @click="loadScript(script)"
         >
-          {{ script.name }}{{ isTeensy ? " (Teensyville)" : "" }}
+          {{ script.name }}{{ isTeensy ? " (Teensyville)" : "" }}&nbsp;<a
+            class="external"
+            :href="script.url"
+            target="_blank"
+            rel="noopener"
+            title="Show on botcscripts.com"
+            :aria-label="'Show ' + script.name + ' on botcscripts.com'"
+            @click.stop
+            >↗</a
+          >
         </li>
       </ul>
       <input
@@ -442,11 +451,16 @@ ul.editions .edition {
     font-size: 120%;
     cursor: pointer;
     display: block;
-    width: 50%;
+    width: max(50%, 220px);
     text-align: left;
     margin: 10px auto;
     li:hover {
       color: var(--accent);
+    }
+    .external {
+      // easier to hit with a finger
+      padding: 0 8px 0 4px;
+      text-decoration: none;
     }
   }
 }

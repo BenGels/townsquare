@@ -4,7 +4,7 @@ const SITE = "https://www.botcscripts.com";
 const BASE = `${SITE}/api/scripts/`;
 const MAX_RESULTS = 25;
 const TIMEOUT = 10000;
-const POPULAR_DURATION = 60 * 60 * 1000;
+const POPULAR_DURATION = 24 * 60 * 60 * 1000;
 const TYPES = ["Full", "Teensyville"];
 
 class ScriptError extends Error {}
