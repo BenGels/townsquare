@@ -61,22 +61,15 @@
 
 <script>
 import Modal from "./Modal";
+import sheet from "./sheet";
 import { mapMutations, mapState } from "vuex";
 
 export default {
+  mixins: [sheet],
   components: {
     Modal
   },
   computed: {
-    /**
-     * The logo of the edition, own ones only if images are allowed
-     * @returns {string}
-     */
-    logo: function() {
-      const { id, logo, isOfficial } = this.edition;
-      if (isOfficial) return require("../../assets/editions/" + id + ".png");
-      return (this.grimoire.isImageOptIn && logo) || "";
-    },
     /**
      * Return the jinxes of characters that are both in play, as set in our
      * own grimoire, in the form of roles and a reason
@@ -122,90 +115,27 @@ export default {
       });
       return players;
     },
-    ...mapState(["roles", "modals", "edition", "grimoire", "jinxes"]),
+    ...mapState(["roles", "modals", "jinxes"]),
     ...mapState("players", ["players"])
   },
   methods: {
-    iconOf(role) {
-      const url =
-        role.image && this.grimoire.isImageOptIn
-          ? role.image
-          : require("../../assets/icons/" + (role.imageAlt || role.id) + ".png");
-      return { backgroundImage: `url(${url})` };
-    },
     ...mapMutations(["toggleModal"])
   }
 };
 </script>
 
 <style lang="scss" scoped>
-@import "~@fontsource/almendra-sc/index.css";
-@import "~@fontsource/libre-franklin/400.css";
-@import "~@fontsource/libre-franklin/600.css";
+@import "./sheet.scss";
 
-$ink: #1f1a17;
-$gold: #8a6a35;
-
-// the sheet of a printed script: parchment with a blue binding on the left.
-// The binding is 7% of the width of the picture, which is seamless downwards.
-.script-sheet ::v-deep .modal {
-  width: 900px;
-  padding: 0;
-  background: #efe7d6;
-  border-color: #1d215a;
-  color: $ink;
-
-  &.maximized {
-    width: 100%;
-  }
-  > .slot {
-    width: 100%;
-  }
-  > .top-right-buttons > .top-right-button:hover {
-    color: $gold;
-  }
-}
-
+// the binding on the left is 7% of the width of the picture
 .sheet {
-  position: relative;
-  box-sizing: border-box;
-  min-height: 100%;
   padding: 20px 5% 20px 10%;
   background: url("../../assets/parchment.webp") top left / 100% auto repeat-y,
     url("../../assets/binding.svg") top left / 40px repeat;
-  font-family: "Libre Franklin", system-ui, sans-serif;
 }
 
 .toggle {
-  position: absolute;
   left: 10%;
-  top: 18px;
-  cursor: pointer;
-  &:hover {
-    color: $gold;
-  }
-}
-
-header {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  min-height: 64px;
-  margin: 0 56px 4px 32px;
-  img {
-    max-width: 130px;
-    max-height: 84px;
-  }
-  h3 {
-    margin: 0;
-    font-family: "Almendra SC", serif;
-    font-size: 2.1rem;
-    font-weight: 400;
-    line-height: 1.05;
-    text-align: center;
-    overflow-wrap: anywhere;
-  }
 }
 
 .team {
@@ -216,6 +146,7 @@ header {
     gap: 10px;
     margin: 10px 0 4px;
     font-family: "Almendra SC", serif;
+    word-spacing: 0.12em;
     font-size: 1.1rem;
     font-weight: 400;
     text-transform: capitalize;
@@ -246,16 +177,6 @@ ul {
   }
 }
 
-.icon {
-  flex: none;
-  width: 58px;
-  height: 58px;
-  // the pictures have a wide empty border, and are drawn for a dark table
-  background: center / 138% no-repeat;
-  filter: brightness(0.72) contrast(1.15)
-    drop-shadow(1px 2px 1px rgba(0, 0, 0, 0.25));
-}
-
 .role {
   flex-grow: 1;
   min-width: 0;
@@ -264,6 +185,7 @@ ul {
 .name {
   display: block;
   font-family: "Almendra SC", serif;
+  word-spacing: 0.12em;
   font-size: 1.3rem;
   line-height: 1.15;
 }
@@ -291,16 +213,6 @@ footer {
 @media screen and (max-width: 599.98px) {
   .sheet {
     padding: 14px 14px 16px 11%;
-  }
-  header {
-    margin: 26px 0 4px;
-    h3 {
-      font-size: 1.6rem;
-    }
-    img {
-      max-width: 90px;
-      max-height: 60px;
-    }
   }
   ul li {
     gap: 9px;

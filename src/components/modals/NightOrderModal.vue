@@ -1,85 +1,69 @@
 <template>
   <Modal
-    class="night-reference"
+    class="night-reference script-sheet"
     @close="toggleModal('nightOrder')"
     v-if="modals.nightOrder && roles.size"
   >
-    <font-awesome-icon
-      @click="toggleModal('reference')"
-      icon="address-card"
-      class="toggle"
-      :title="$t('Show Character Reference')"
-    />
-    <h3>
-      {{ $t("Night Order") }}
-      <font-awesome-icon icon="cloud-moon" />
-      {{ edition.name || $t("Custom Script") }}
-    </h3>
-    <div class="night">
-      <ul class="first">
-        <li class="headline">{{ $t("First Night") }}</li>
-        <li
-          v-for="role in rolesFirstNight"
-          :key="role.name"
-          :class="[role.team]"
-        >
-          <span class="name">
-            {{ $tRole(role) }}
-            <span class="player" v-if="role.players.length">
-              <br />
-              <PlayerCalls :players="role.players" />
-            </span>
-          </span>
-          <span
-            class="icon"
-            v-if="role.id"
-            :style="{
-              backgroundImage: `url(${
-                role.image && grimoire.isImageOptIn
-                  ? role.image
-                  : require('../../assets/icons/' +
-                      (role.imageAlt || role.id) +
-                      '.png')
-              })`
-            }"
-          ></span>
-          <span class="reminder" v-if="role.firstNightReminder">
-            {{ $tRole(role, "firstNightReminder") }}
-          </span>
-        </li>
-      </ul>
-      <ul class="other">
-        <li class="headline">{{ $t("Other Nights") }}</li>
-        <li
-          v-for="role in rolesOtherNight"
-          :key="role.name"
-          :class="[role.team]"
-        >
-          <span
-            class="icon"
-            v-if="role.id"
-            :style="{
-              backgroundImage: `url(${
-                role.image && grimoire.isImageOptIn
-                  ? role.image
-                  : require('../../assets/icons/' +
-                      (role.imageAlt || role.id) +
-                      '.png')
-              })`
-            }"
-          ></span>
-          <span class="name">
-            {{ $tRole(role) }}
-            <span class="player" v-if="role.players.length">
-              <br />
-              <PlayerCalls :players="role.players" />
-            </span>
-          </span>
-          <span class="reminder" v-if="role.otherNightReminder">
-            {{ $tRole(role, "otherNightReminder") }}
-          </span>
-        </li>
-      </ul>
+    <div class="sheet">
+      <font-awesome-icon
+        @click="toggleModal('reference')"
+        icon="address-card"
+        class="toggle"
+        :title="$t('Show Character Reference')"
+      />
+      <header>
+        <img v-if="logo" :src="logo" alt="" />
+        <h3>
+          {{ edition.name || $t("Custom Script") }}
+          <small>{{ $t("Night Order") }}</small>
+        </h3>
+      </header>
+      <div class="night">
+        <section class="first">
+          <h4>{{ $t("First Night") }}</h4>
+          <ul>
+            <li
+              v-for="role in rolesFirstNight"
+              :key="role.name"
+              :class="[role.team]"
+              tabindex="0"
+            >
+              <span class="icon" v-if="role.id" :style="iconOf(role)"></span>
+              <div class="role">
+                <span class="name">{{ $tRole(role) }}</span>
+                <span class="player" v-if="role.players.length">
+                  <PlayerCalls :players="role.players" />
+                </span>
+              </div>
+              <span class="reminder" v-if="role.firstNightReminder">
+                {{ $tRole(role, "firstNightReminder") }}
+              </span>
+            </li>
+          </ul>
+        </section>
+        <section class="other">
+          <h4>{{ $t("Other Nights") }}</h4>
+          <ul>
+            <li
+              v-for="role in rolesOtherNight"
+              :key="role.name"
+              :class="[role.team]"
+              tabindex="0"
+            >
+              <span class="icon" v-if="role.id" :style="iconOf(role)"></span>
+              <div class="role">
+                <span class="name">{{ $tRole(role) }}</span>
+                <span class="player" v-if="role.players.length">
+                  <PlayerCalls :players="role.players" />
+                </span>
+              </div>
+              <span class="reminder" v-if="role.otherNightReminder">
+                {{ $tRole(role, "otherNightReminder") }}
+              </span>
+            </li>
+          </ul>
+        </section>
+      </div>
     </div>
   </Modal>
 </template>
@@ -88,9 +72,11 @@
 import nightOrder from "../../nightorder.json";
 import Modal from "./Modal";
 import PlayerCalls from "../PlayerCalls";
+import sheet from "./sheet";
 import { mapGetters, mapMutations, mapState } from "vuex";
 
 export default {
+  mixins: [sheet],
   components: {
     Modal,
     PlayerCalls
@@ -153,7 +139,7 @@ export default {
       rolesOtherNight.sort((a, b) => a.otherNight - b.otherNight);
       return rolesOtherNight;
     },
-    ...mapState(["roles", "modals", "edition", "grimoire"]),
+    ...mapState(["roles", "modals"]),
     ...mapState("players", ["players", "fabled"]),
     ...mapGetters("voice", ["isTalking"])
   },
@@ -170,189 +156,154 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-@import "../../vars.scss";
+@import "./sheet.scss";
+
+// the binding is 15% of the width of the picture on both sides, the picture is
+// wider than the sheet to show less of it
+.sheet {
+  padding: 20px 10% 28px;
+  background: url("../../assets/parchment-back.webp") top center / 122% auto
+      repeat-y,
+    url("../../assets/binding.svg") top left / 40px repeat;
+}
+
+.script-sheet ::v-deep .modal > .top-right-buttons {
+  top: 18px;
+  right: 10%;
+}
 
 .toggle {
-  position: absolute;
-  left: 20px;
-  top: 15px;
-  cursor: pointer;
-  &:hover {
-    color: var(--accent);
-  }
+  left: 10%;
 }
 
-h3 {
-  margin: 0 64px;
-  svg {
-    vertical-align: middle;
-  }
-}
-
-h4 {
-  text-transform: capitalize;
-  display: flex;
-  align-items: center;
-  height: 20px;
-  &:before,
-  &:after {
-    content: " ";
-    width: 100%;
-    height: 1px;
-    border-radius: 2px;
-  }
-  &:before {
-    margin-right: 15px;
-  }
-  &:after {
-    margin-left: 15px;
-  }
-}
-
-.fabled {
-  .name {
-    background: linear-gradient(90deg, $fabled, transparent 35%);
-    .night .other & {
-      background: linear-gradient(-90deg, $fabled, transparent 35%);
-    }
-  }
-}
-.townsfolk {
-  .name {
-    background: linear-gradient(90deg, $townsfolk, transparent 35%);
-    .night .other & {
-      background: linear-gradient(-90deg, $townsfolk, transparent 35%);
-    }
-  }
-}
-.outsider {
-  .name {
-    background: linear-gradient(90deg, $outsider, transparent 35%);
-    .night .other & {
-      background: linear-gradient(-90deg, $outsider, transparent 35%);
-    }
-  }
-}
-.minion {
-  .name {
-    background: linear-gradient(90deg, $minion, transparent 35%);
-    .night .other & {
-      background: linear-gradient(-90deg, $minion, transparent 35%);
-    }
-  }
-}
-.demon {
-  .name {
-    background: linear-gradient(90deg, $demon, transparent 35%);
-    .night .other & {
-      background: linear-gradient(-90deg, $demon, transparent 35%);
-    }
-  }
-}
-ul {
-  li {
-    display: flex;
-    width: 100%;
-    margin-bottom: 3px;
-    .icon {
-      width: 6vh;
-      background-size: cover;
-      background-position: 0 0;
-      flex-grow: 0;
-      flex-shrink: 0;
-      text-align: center;
-      margin: 0 2px;
-      &:after {
-        content: " ";
-        display: block;
-        padding-top: 66%;
-      }
-    }
-    .name {
-      flex-grow: 0;
-      flex-shrink: 0;
-      width: 15%;
-      text-align: right;
-      font-size: 110%;
-      padding: 5px;
-      border-left: 1px solid rgba(255, 255, 255, 0.4);
-      border-right: 1px solid rgba(255, 255, 255, 0.4);
-    }
-    .reminder {
-      position: fixed;
-      padding: 5px 10px;
-      left: 50%;
-      bottom: 10%;
-      width: 500px;
-      z-index: 25;
-      background: var(--surface);
-      border-radius: 10px;
-      border: 1px solid var(--line);
-      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5));
-      text-align: left;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 200ms ease-in-out;
-      margin-left: -250px;
-    }
-    &:hover .reminder {
-      opacity: 1;
-    }
-  }
-  &.legend {
-    font-weight: bold;
-    height: 20px;
-    margin-top: 10px;
-    li span {
-      background: none;
-      height: auto;
-      font-family: inherit;
-      font-size: inherit;
-    }
-    .icon:after {
-      padding-top: 0;
-    }
-  }
+h3 small {
+  display: block;
+  color: $gold;
+  font-size: 1.25rem;
 }
 
 .night {
   display: flex;
   align-items: flex-start;
-  justify-content: center;
-  > *:first-child {
-    margin-right: 2vh;
+  gap: 28px;
+  section {
+    flex: 1 1 0;
+    min-width: 0;
   }
-  > * {
-    flex-grow: 0;
-    flex-wrap: nowrap;
-    flex-direction: column;
-  }
-  .headline {
-    display: block;
-    font-weight: bold;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.4);
-    padding: 5px 10px;
-    border-radius: 0;
+  h4 {
+    margin: 8px 0 6px;
+    padding-bottom: 4px;
+    font-family: "Almendra SC", serif;
+    word-spacing: 0.12em;
+    font-size: 1.3rem;
+    font-weight: 400;
     text-align: center;
+    border-bottom: 2px solid;
+    border-image: linear-gradient(90deg, transparent, $gold, transparent) 1;
+  }
+}
+
+ul {
+  display: block;
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 2px 0;
+    outline: none;
+  }
+}
+
+.icon {
+  width: 42px;
+  height: 42px;
+}
+
+.role {
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.name {
+  display: block;
+  font-family: "Almendra SC", serif;
+  word-spacing: 0.12em;
+  font-size: 1.2rem;
+  line-height: 1.1;
+  color: #1c4a8c;
+  .minion &,
+  .demon & {
+    color: #8f1a1a;
+  }
+  .fabled &,
+  .traveler & {
+    color: #6b4f22;
+  }
+}
+
+.player {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+// what to do, for the character under the mouse
+.reminder {
+  position: fixed;
+  left: 50%;
+  bottom: 6%;
+  z-index: 25;
+  box-sizing: border-box;
+  width: min(520px, 92vw);
+  padding: 10px 16px;
+  transform: translateX(-50%);
+  background: #fbf6ea;
+  border: 2px solid $gold;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  font-size: 0.95rem;
+  line-height: 1.35;
+  text-align: left;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms ease-in-out;
+  li:hover &,
+  li:focus & {
+    opacity: 1;
+  }
+}
+
+@media screen and (max-width: 599.98px) {
+  .sheet {
+    padding: 14px 9% 20px;
+  }
+  .toggle {
+    left: 9%;
+  }
+  .script-sheet ::v-deep .modal > .top-right-buttons {
+    right: 9%;
+  }
+  .night {
+    gap: 12px;
+    h4 {
+      font-size: 1.1rem;
+    }
+  }
+  ul li {
+    gap: 6px;
+  }
+  .icon {
+    width: 30px;
+    height: 30px;
   }
   .name {
-    flex-grow: 1;
-  }
-  .first {
-    .name {
-      border-left: 0;
-    }
-  }
-  .other {
-    li .name {
-      text-align: left;
-      border-right: 0;
-    }
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+    hyphens: auto;
   }
 }
 
 /** hide players when town square is set to "public" **/
-#app.is-public .night-reference .modal .player {
+#app.is-public .player {
   display: none;
 }
 </style>
