@@ -1,6 +1,8 @@
 // Characters that change who may vote and how much a vote counts.
 // The Storyteller knows the reminders, the players only what is public.
 
+import { t } from "./i18n";
+
 /** the player carries a reminder of this character (and with this name) */
 export const hasReminder = (player, role, name) =>
   (player.reminders || []).some(
@@ -81,16 +83,24 @@ export const countVotes = (players, votes, nomination, lockedVote) => {
     voters.push(player);
     let value = shown === 2 && !votesTwice(player) ? 1 : shown;
     if (!isExile && player.role.id === "butler" && master && !masterVotes) {
-      notes.push(`${player.name} does not count, the Master did not vote`);
+      notes.push(
+        t("{name} does not count, the Master did not vote", {
+          name: player.name,
+        }),
+      );
       return;
     }
     if (hasReminder(player, "bureaucrat")) {
       value *= 3;
-      notes.push(`${player.name} counts 3 times (Bureaucrat)`);
+      notes.push(
+        t("{name} counts 3 times (Bureaucrat)", { name: player.name }),
+      );
     }
     if (hasReminder(player, "thief")) {
       value = -value;
-      notes.push(`${player.name} counts negatively (Thief)`);
+      notes.push(
+        t("{name} counts negatively (Thief)", { name: player.name }),
+      );
     }
     counted += value;
   });
@@ -100,7 +110,7 @@ export const countVotes = (players, votes, nomination, lockedVote) => {
     players.some(({ role }) => role.id === "legion") &&
     voters.every(isEvil)
   ) {
-    notes.push("Only evil voted: the execution fails (Legion)");
+    notes.push(t("Only evil voted: the execution fails (Legion)"));
   }
   return { hands, counted, notes, voters };
 };

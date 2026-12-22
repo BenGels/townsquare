@@ -1,13 +1,13 @@
 <template>
   <span v-if="card" class="info-item card" :class="card.color">
-    {{ card.text }}
+    {{ $t(card.text) }}
   </span>
   <span v-else-if="word" class="info-item word">
     <span v-if="word.number !== undefined" class="number">{{
       word.number
     }}</span>
     <font-awesome-icon v-else :icon="word.icon" />
-    {{ word.text }}
+    {{ $t(word.text) }}
   </span>
   <span v-else-if="item.type === 'player'" class="info-item player">
     <font-awesome-icon icon="user" />
@@ -15,7 +15,7 @@
   </span>
   <span v-else-if="item.type === 'role'" class="info-item role" :class="team">
     <span class="icon" :style="{ backgroundImage: `url(${icon})` }"></span>
-    {{ role.name || item.name }}
+    {{ $tRole(role) || item.name }}
   </span>
   <span v-else class="info-item text">{{ item.text }}</span>
 </template>

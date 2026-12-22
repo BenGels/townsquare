@@ -2,6 +2,7 @@ import VoiceClient from "./voiceClient";
 import { EVERYBODY, keyOf, ownChatId } from "./modules/chat";
 import playChime from "../chime";
 import { alignmentOf, isOrganGrinderActive, votesTwice } from "../votes";
+import { t, tMessage } from "../i18n";
 
 const LINE_DURATION = 3000; // how long others see that two players write
 // a seat is freed when its player hasn't been seen for this long; browsers
@@ -89,7 +90,7 @@ class LiveSession {
       } else {
         this.voice.reset();
         this._store.commit("session/setSessionId", "");
-        if (err.reason) alert(err.reason);
+        if (err.reason) alert(tMessage(err.reason));
       }
     };
   }
@@ -279,7 +280,7 @@ class LiveSession {
         break;
       case "hostTaken":
         this._store.commit("session/setHostVacant", false);
-        alert("Somebody else became the Storyteller.");
+        alert(t("Somebody else became the Storyteller."));
         break;
       case "giveToken":
         this._handleGiveToken(params);
@@ -845,9 +846,10 @@ class LiveSession {
           }
         });
         alert(
-          `This session contains custom characters that can't be found. ` +
-            `Please load them before joining! ` +
-            `Missing roles: ${missing.join(", ")}`,
+          t(
+            "This session contains custom characters that can't be found. Please load them before joining! Missing roles: {roles}",
+            { roles: missing.join(", ") },
+          ),
         );
         this.disconnect();
         this._store.commit("toggleModal", "edition");
@@ -1127,7 +1129,7 @@ class LiveSession {
       update(old, "id", "");
       // moving to another seat: name and pronouns come along
       if (players[index]) {
-        update(old, "name", `Seat ${oldIndex + 1}`);
+        update(old, "name", t("Seat {number}", { number: oldIndex + 1 }));
         update(old, "pronouns", "");
         if (name && !SEAT_NAME.test(name)) {
           update(players[index], "name", name);

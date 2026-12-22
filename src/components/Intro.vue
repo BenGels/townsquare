@@ -1,16 +1,15 @@
 <template>
   <section class="intro">
-    <h1>Gather your town</h1>
+    <h1>{{ $t("Gather your town") }}</h1>
     <p>
-      Host a game as the Storyteller, or join your friends with the link they
-      sent you.
+      {{ $t("Host a game as the Storyteller, or join your friends with the link they sent you.") }}
     </p>
     <div class="button-group">
       <template v-if="!session.sessionId">
         <button class="button townsfolk" @click="$emit('host')">
-          Host a game
+          {{ $t("Host a game") }}
         </button>
-        <button class="button" @click="$emit('join')">Join a game</button>
+        <button class="button" @click="$emit('join')">{{ $t("Join a game") }}</button>
       </template>
       <button
         v-if="!session.isSpectator"
@@ -18,17 +17,20 @@
         :class="{ townsfolk: session.sessionId }"
         @click="$emit('add')"
       >
-        Add a player
+        {{ $t("Add a player") }}
       </button>
     </div>
     <small>
-      Free and open source on
+      {{ $t("Free and open source on") }}
       <a href="https://github.com/BenGels/townsquare" target="_blank">GitHub</a
-      >, based on
+      >{{ $t(", based on") }}
       <a href="https://github.com/bra1n/townsquare" target="_blank"
         >bra1n/townsquare</a
-      >. Not affiliated with The Pandemonium Institute. "Blood on the
-      Clocktower" is a trademark of Steven Medway and The Pandemonium Institute.
+      >{{
+        $t(
+          '. Not affiliated with The Pandemonium Institute. "Blood on the Clocktower" is a trademark of Steven Medway and The Pandemonium Institute.'
+        )
+      }}
     </small>
   </section>
 </template>

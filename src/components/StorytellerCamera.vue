@@ -2,8 +2,8 @@
   <div id="storyteller" v-if="session.sessionId">
     <CameraTile
       player-id="host"
-      label="Storyteller"
-      name="Storyteller"
+      :label="$t('Storyteller')"
+      :name="$t('Storyteller')"
       :own="!session.isSpectator"
     />
     <!-- The Storyteller handed over their role: anybody can take it -->
@@ -11,10 +11,10 @@
       v-if="session.isSpectator && session.isHostVacant"
       type="button"
       class="button take"
-      title="Take the Storyteller's seat and get the grimoire"
+      :title="$t('Take the Storyteller\'s seat and get the grimoire')"
       @click="takeOver"
     >
-      <font-awesome-icon icon="book-open" /> Become Storyteller
+      <font-awesome-icon icon="book-open" /> {{ $t("Become Storyteller") }}
     </button>
     <!-- Shown on hover: ask for a private talk, write a message -->
     <div class="talk" v-if="session.isSpectator && !session.isHostVacant">
@@ -23,9 +23,11 @@
         type="button"
         :disabled="isAsked"
         :title="
-          isAsked
-            ? 'The Storyteller has been asked'
-            : 'Ask the Storyteller for a private talk'
+          $t(
+            isAsked
+              ? 'The Storyteller has been asked'
+              : 'Ask the Storyteller for a private talk',
+          )
         "
         @click="call"
       >
@@ -33,7 +35,7 @@
       </button>
       <button
         type="button"
-        title="Write to the Storyteller"
+        :title="$t('Write to the Storyteller')"
         @click="$store.dispatch('chat/openWith', 'host')"
       >
         <font-awesome-icon icon="comment" />
@@ -63,9 +65,9 @@ export default {
   },
   methods: {
     takeOver() {
-      const question =
-        "Become the Storyteller? You leave your seat and get the grimoire " +
-        "with all characters.";
+      const question = this.$t(
+        "Become the Storyteller? You leave your seat and get the grimoire with all characters.",
+      );
       if (confirm(question)) this.$store.commit("session/takeStoryteller");
     },
     call() {
@@ -86,6 +88,14 @@ export default {
   flex-direction: column;
   align-items: center;
   gap: 4px;
+}
+// the camera is smaller than its name there and the edge of the screen near
+@media (max-width: 600px) {
+  #storyteller ::v-deep .label {
+    left: 0;
+    max-width: 140px;
+    transform: translate(-6px, -50%);
+  }
 }
 .take {
   margin: 4px 0 0;

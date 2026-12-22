@@ -5,7 +5,7 @@
       <select
         :value="chat.conversation"
         @change="$store.commit('chat/open', $event.target.value)"
-        title="Conversation"
+        :title="$t('Conversation')"
       >
         <option v-for="key in options" :key="key" :value="key">
           {{ titleOf(key)
@@ -15,13 +15,15 @@
       <em
         v-if="unreadElsewhere"
         class="unread"
-        :title="`${unreadElsewhere} new in other conversations`"
+        :title="
+          $t('{count} new in other conversations', { count: unreadElsewhere })
+        "
         >{{ unreadElsewhere }}</em
       >
       <button
         v-if="chat.conversation !== everybody"
         type="button"
-        title="Back to the messages for everybody"
+        :title="$t('Back to the messages for everybody')"
         @click="close"
       >
         <font-awesome-icon icon="times" />
@@ -30,11 +32,13 @@
     <ol ref="list">
       <li v-if="!messages.length" class="empty">
         {{
-          isPublic
-            ? "Everybody can read this."
-            : isOwn
-            ? "Only you two can read this, and the Storyteller."
-            : "No messages yet."
+          $t(
+            isPublic
+              ? "Everybody can read this."
+              : isOwn
+              ? "Only you two can read this, and the Storyteller."
+              : "No messages yet.",
+          )
         }}
       </li>
       <li
@@ -53,14 +57,14 @@
         ref="input"
         v-model="text"
         maxlength="500"
-        placeholder="Write a message"
+        :placeholder="$t('Write a message')"
         autocomplete="off"
       />
-      <button type="submit" :disabled="!text.trim()" title="Send">
+      <button type="submit" :disabled="!text.trim()" :title="$t('Send')">
         <font-awesome-icon icon="paper-plane" />
       </button>
     </form>
-    <p v-else class="hint">You are reading along.</p>
+    <p v-else class="hint">{{ $t("You are reading along.") }}</p>
   </section>
 </template>
 
@@ -125,13 +129,13 @@ export default {
   },
   methods: {
     nameOf(id) {
-      if (id === "host") return "Storyteller";
-      if (id === this.own) return "You";
+      if (id === "host") return this.$t("Storyteller");
+      if (id === this.own) return this.$t("You");
       const player = this.players.find((player) => player.id === id);
-      return player ? player.name : "Somebody who left";
+      return player ? player.name : this.$t("Somebody who left");
     },
     titleOf(key) {
-      if (key === EVERYBODY) return "Everybody";
+      if (key === EVERYBODY) return this.$t("Everybody");
       const ids = key.split("|");
       const others = ids.filter((id) => id !== this.own);
       return others.length === 1

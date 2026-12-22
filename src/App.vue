@@ -24,7 +24,7 @@
       <img src="static/logo.svg" alt="" />
       <strong>Town Square</strong>
       <span class="phase" v-if="players.length">
-        {{ grimoire.isNight ? "Night" : "Day" }}
+        {{ $t(grimoire.isNight ? "Night" : "Day") }}
       </span>
       <Menu ref="menu"></Menu>
     </header>
@@ -61,7 +61,7 @@
     <InfoModal />
     <InfoView />
     <div id="waiting" v-if="session.isWaiting" role="status">
-      Waiting for the Storyteller to start this session…
+      {{ $t("Waiting for the Storyteller to start this session…") }}
     </div>
     <Gradients />
     <span id="version">v{{ version }}</span>

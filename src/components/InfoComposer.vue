@@ -1,24 +1,24 @@
 <template>
   <div class="info-composer">
     <div class="message">
-      <span class="label">{{ label }}</span>
+      <span class="label">{{ $t(label) }}</span>
       <div class="parts">
         <button
           v-for="(item, index) in items"
           :key="index"
           type="button"
           class="part"
-          title="Remove"
+          :title="$t('Remove')"
           @click="remove(index)"
         >
           <InfoItem :item="item" />
         </button>
-        <em v-if="!items.length">{{ hint }}</em>
+        <em v-if="!items.length">{{ $t(hint) }}</em>
       </div>
       <button
         type="button"
         class="clear"
-        title="Remove everything"
+        :title="$t('Remove everything')"
         :disabled="!items.length"
         @click="setItems([])"
       >
@@ -39,7 +39,7 @@
           word.number
         }}</span>
         <font-awesome-icon v-else :icon="word.icon" />
-        <small>{{ word.text }}</small>
+        <small>{{ $t(word.text) }}</small>
       </button>
     </div>
 
@@ -49,30 +49,30 @@
         :class="{ active: picker === 'player' }"
         @click="toggle('player')"
       >
-        <font-awesome-icon icon="user" /><small>Player</small>
+        <font-awesome-icon icon="user" /><small>{{ $t("Player") }}</small>
       </button>
       <button
         type="button"
         :class="{ active: picker === 'role' }"
         @click="toggle('role')"
       >
-        <font-awesome-icon icon="theater-masks" /><small>Character</small>
+        <font-awesome-icon icon="theater-masks" /><small>{{ $t("Character") }}</small>
       </button>
       <button
         v-if="storyteller"
         type="button"
         :disabled="!bluffs.length"
-        title="The Demon bluffs in your grimoire"
+        :title="$t('The Demon bluffs in your grimoire')"
         @click="addBluffs"
       >
-        <font-awesome-icon icon="dragon" /><small>Bluffs</small>
+        <font-awesome-icon icon="dragon" /><small>{{ $t("Bluffs") }}</small>
       </button>
       <button
         type="button"
         :class="{ active: picker === 'text' }"
         @click="toggle('text')"
       >
-        <font-awesome-icon icon="font" /><small>Custom</small>
+        <font-awesome-icon icon="font" /><small>{{ $t("Custom") }}</small>
       </button>
     </div>
 
@@ -90,7 +90,7 @@
       <li v-for="role in pickableRoles" :key="role.id">
         <button
           type="button"
-          :title="role.ability"
+          :title="$tRole(role, 'ability')"
           @click="addRole(role)"
           :class="role.team"
         >
@@ -107,9 +107,9 @@
         ref="text"
         v-model="text"
         maxlength="200"
-        placeholder="Your own words"
+        :placeholder="$t('Your own words')"
       />
-      <button type="submit" class="button" :disabled="!text.trim()">Add</button>
+      <button type="submit" class="button" :disabled="!text.trim()">{{ $t("Add") }}</button>
     </form>
 
     <div class="cards" v-if="storyteller">
@@ -120,7 +120,7 @@
         :class="['card', card.color]"
         @click="addCard(card)"
       >
-        {{ card.text }}
+        {{ $t(card.text) }}
       </button>
     </div>
   </div>
@@ -178,7 +178,10 @@ export default {
       this.text = "";
     },
     nameOf(player) {
-      return player.name || `Seat ${this.players.indexOf(player) + 1}`;
+      return (
+        player.name ||
+        this.$t("Seat {number}", { number: this.players.indexOf(player) + 1 })
+      );
     },
     setItems(items) {
       this.$emit("input", items);

@@ -1,7 +1,7 @@
 <template>
   <Modal class="editions" v-if="modals.edition" @close="toggleModal('edition')">
     <div v-if="!isCustom">
-      <h3>Select an edition:</h3>
+      <h3>{{ $t("Select an edition:") }}</h3>
       <ul class="editions">
         <li
           v-for="edition in editions"
@@ -15,7 +15,7 @@
           :key="edition.id"
           @click="setEdition(edition)"
         >
-          {{ edition.name }}
+          {{ $tEdition(edition) }}
         </li>
         <li
           class="edition edition-custom"
@@ -24,12 +24,12 @@
             backgroundImage: `url(${require('../../assets/editions/custom.png')})`
           }"
         >
-          Custom Script / Characters
+          {{ $t("Custom Script / Characters") }}
         </li>
       </ul>
     </div>
     <div class="custom" v-else>
-      <h3>Load custom script / characters</h3>
+      <h3>{{ $t("Load custom script / characters") }}</h3>
       <!-- search on botcscripts.com, the server asks for us -->
       <form class="search" @submit.prevent="search" v-if="account.user">
         <input
@@ -37,20 +37,20 @@
           v-model="query"
           type="search"
           maxlength="100"
-          placeholder="Search scripts on botcscripts.com"
-          aria-label="Search scripts on botcscripts.com"
+          :placeholder="$t('Search scripts on botcscripts.com')"
+          :aria-label="$t('Search scripts on botcscripts.com')"
         />
         <button type="submit" class="button" :disabled="isSearching">
           <font-awesome-icon icon="search" />
-          {{ isSearching ? "Searching…" : "Search" }}
+          {{ $t(isSearching ? "Searching…" : "Search") }}
         </button>
       </form>
       <p class="hint" v-else>
-        Log in to search scripts on botcscripts.com.
+        {{ $t("Log in to search scripts on botcscripts.com.") }}
       </p>
-      <p class="error" v-if="searchError">{{ searchError }}</p>
+      <p class="error" v-if="searchError">{{ $tMessage(searchError) }}</p>
       <ul class="results" v-if="results">
-        <li v-if="!results.length" class="empty">No scripts found.</li>
+        <li v-if="!results.length" class="empty">{{ $t("No scripts found.") }}</li>
         <li
           v-for="script in results"
           :key="script.id"
@@ -59,8 +59,10 @@
         >
           <span class="title">{{ script.name }}</span>
           <span class="details">
-            {{ script.author ? "by " + script.author + " · " : "" }}
-            {{ script.type }} · {{ script.characters }} characters
+            {{ script.author ? $t("by {name}", { name: script.author }) + " · " : "" }}
+            {{ script.type }} · {{
+              $t("{count} characters", { count: script.characters })
+            }}
             {{ script.version ? "· v" + script.version : "" }}
           </span>
           <span class="confirm" v-if="selected === script">
@@ -71,7 +73,7 @@
               @click.stop="loadScript(script)"
             >
               <font-awesome-icon icon="check" />
-              {{ isLoading ? "Loading…" : "Load this script" }}
+              {{ $t(isLoading ? "Loading…" : "Load this script") }}
             </button>
             <a
               v-if="script.url"
@@ -79,38 +81,46 @@
               target="_blank"
               rel="noopener"
               @click.stop
-              >Show on botcscripts.com</a
+              >{{ $t("Show on botcscripts.com") }}</a
             >
           </span>
         </li>
       </ul>
-      To play with a custom script, you need to select the characters you want
-      to play with in the official
+      {{
+        $t(
+          "To play with a custom script, you need to select the characters you want to play with in the official"
+        )
+      }}
       <a href="https://script.bloodontheclocktower.com/" target="_blank"
-        >Script Tool</a
+        >{{ $t("Script Tool") }}</a
       >
-      and then upload the generated "custom-list.json" either directly here or
-      provide a URL to such a hosted JSON file.<br />
+      {{
+        $t(
+          'and then upload the generated "custom-list.json" either directly here or provide a URL to such a hosted JSON file.'
+        )
+      }}<br />
       <br />
-      To play with custom characters, please read
+      {{ $t("To play with custom characters, please read") }}
       <a
         href="https://github.com/bra1n/townsquare#custom-characters"
         target="_blank"
-        >the documentation</a
+        >{{ $t("the documentation") }}</a
       >
-      on how to write a custom character definition file.
-      <b>Only load custom JSON files from sources that you trust!</b>
-      <h3>Some popular custom scripts:</h3>
+      {{ $t("on how to write a custom character definition file.") }}
+      <b>{{ $t("Only load custom JSON files from sources that you trust!") }}</b>
+      <h3>{{ $t("Some popular custom scripts:") }}</h3>
       <p class="hint" v-if="!account.user">
-        Log in to see the popular scripts of botcscripts.com.
+        {{ $t("Log in to see the popular scripts of botcscripts.com.") }}
       </p>
-      <p class="error" v-else-if="popularError">{{ popularError }}</p>
-      <p class="hint" v-else-if="!popular">Loading…</p>
+      <p class="error" v-else-if="popularError">{{
+        $tMessage(popularError)
+      }}</p>
+      <p class="hint" v-else-if="!popular">{{ $t("Loading…") }}</p>
       <ul class="scripts" v-else>
         <li
           v-for="script in popular"
           :key="script.url"
-          :title="script.author ? 'by ' + script.author : ''"
+          :title="script.author ? $t('by {name}', { name: script.author }) : ''"
           @click="loadScript(script)"
         >
           {{ script.name }}{{ isTeensy ? " (Teensyville)" : "" }}&nbsp;<a
@@ -118,8 +128,8 @@
             :href="script.url"
             target="_blank"
             rel="noopener"
-            title="Show on botcscripts.com"
-            :aria-label="'Show ' + script.name + ' on botcscripts.com'"
+            :title="$t('Show on botcscripts.com')"
+            :aria-label="$t('Show {name} on botcscripts.com', { name: script.name })"
             @click.stop
             >↗</a
           >
@@ -133,16 +143,16 @@
       />
       <div class="button-group">
         <div class="button" @click="openUpload">
-          <font-awesome-icon icon="file-upload" /> Upload JSON
+          <font-awesome-icon icon="file-upload" /> {{ $t("Upload JSON") }}
         </div>
         <div class="button" @click="promptURL">
-          <font-awesome-icon icon="link" /> Enter URL
+          <font-awesome-icon icon="link" /> {{ $t("Enter URL") }}
         </div>
         <div class="button" @click="readFromClipboard">
-          <font-awesome-icon icon="clipboard" /> Use JSON from Clipboard
+          <font-awesome-icon icon="clipboard" /> {{ $t("Use JSON from Clipboard") }}
         </div>
         <div class="button" @click="isCustom = false">
-          <font-awesome-icon icon="undo" /> Back
+          <font-awesome-icon icon="undo" /> {{ $t("Back") }}
         </div>
       </div>
     </div>
@@ -266,7 +276,7 @@ export default {
             const roles = JSON.parse(reader.result);
             this.parseRoles(roles);
           } catch (e) {
-            alert("Error reading custom script: " + e.message);
+            alert(this.$t("Error reading custom script:") + " " + e.message);
           }
           this.$refs.upload.value = "";
         });
@@ -274,7 +284,7 @@ export default {
       }
     },
     promptURL() {
-      const url = prompt("Enter URL to a custom-script.json file");
+      const url = prompt(this.$t("Enter URL to a custom-script.json file"));
       if (url) {
         this.handleURL(url);
       }
@@ -286,7 +296,7 @@ export default {
           const script = await res.json();
           this.parseRoles(script);
         } catch (e) {
-          alert("Error loading custom script: " + e.message);
+          alert(this.$t("Error loading custom script:") + " " + e.message);
         }
       }
     },
@@ -296,7 +306,7 @@ export default {
         const roles = JSON.parse(text);
         this.parseRoles(roles);
       } catch (e) {
-        alert("Error reading custom script: " + e.message);
+        alert(this.$t("Error reading custom script:") + " " + e.message);
       }
     },
     parseRoles(roles) {

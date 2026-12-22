@@ -5,7 +5,7 @@
       :key="index"
       :class="{ own: entry.from === own }"
     >
-      <small>{{ entry.from === own ? "You" : nameOf(entry) }}</small>
+      <small>{{ entry.from === own ? $t("You") : nameOf(entry) }}</small>
       <div class="parts">
         <InfoItem v-for="(item, i) in entry.items" :key="i" :item="item" />
       </div>
@@ -34,7 +34,9 @@ export default {
   },
   methods: {
     nameOf({ from }) {
-      return from === "host" ? "Storyteller" : this.name || "Player";
+      return from === "host"
+        ? this.$t("Storyteller")
+        : this.name || this.$t("Player");
     },
     scrollDown() {
       this.$nextTick(() => {

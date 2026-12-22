@@ -1,3 +1,5 @@
+import { t } from "../../i18n";
+
 const initialState = () => ({
   self: "", // own voice user ID, empty while not connected to voice
   isJoining: false,
@@ -44,9 +46,9 @@ const getters = {
   nameOf:
     (state, getters, { players }) =>
     ({ playerId }) => {
-      if (playerId === "host") return "Storyteller";
+      if (playerId === "host") return t("Storyteller");
       const player = players.players.find(({ id }) => id === playerId);
-      return player ? player.name : "Guest";
+      return player ? player.name : t("Guest");
     },
 };
 

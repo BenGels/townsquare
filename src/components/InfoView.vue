@@ -5,7 +5,7 @@
         <InfoThread :entries="earlier" own="player" class="earlier" />
         <h3>
           <font-awesome-icon icon="scroll" />
-          The Storyteller shows you
+          {{ $t("The Storyteller shows you") }}
         </h3>
         <div class="parts">
           <InfoItem
@@ -28,7 +28,7 @@
         <div class="actions">
           <template v-if="isAnswering">
             <button type="button" class="button" @click="isAnswering = false">
-              Cancel
+              {{ $t("Cancel") }}
             </button>
             <button
               type="button"
@@ -36,15 +36,15 @@
               :disabled="!answer.length"
               @click="send"
             >
-              <font-awesome-icon icon="paper-plane" /> Send answer
+              <font-awesome-icon icon="paper-plane" /> {{ $t("Send answer") }}
             </button>
           </template>
           <template v-else>
             <button type="button" class="button" @click="isAnswering = true">
-              <font-awesome-icon icon="reply" /> Answer
+              <font-awesome-icon icon="reply" /> {{ $t("Answer") }}
             </button>
             <button type="button" class="button townsfolk" @click="dismiss">
-              <font-awesome-icon icon="thumbs-up" /> Got it
+              <font-awesome-icon icon="thumbs-up" /> {{ $t("Got it") }}
             </button>
           </template>
         </div>

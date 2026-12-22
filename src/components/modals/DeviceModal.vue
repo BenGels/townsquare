@@ -1,36 +1,40 @@
 <template>
   <Modal v-if="modals.devices" class="devices" @close="close">
-    <h3>Camera &amp; Microphone</h3>
+    <h3>{{ $t("Camera & Microphone") }}</h3>
     <div class="settings" @keyup.stop="">
       <label>
-        Microphone
+        {{ $t("Microphone") }}
         <select :value="voice.audioDevice" @change="select('audio', $event)">
-          <option value="">Default</option>
+          <option value="">{{ $t("Default") }}</option>
           <option v-for="d in microphones" :key="d.deviceId" :value="d.deviceId">
-            {{ d.label || "Microphone" }}
+            {{ d.label || $t("Microphone") }}
           </option>
         </select>
       </label>
-      <div class="meter" title="Microphone level">
+      <div class="meter" :title="$t('Microphone level')">
         <div :style="{ width: level + '%' }"></div>
       </div>
-      <p class="error" v-if="errors.audio" role="alert">{{ errors.audio }}</p>
-      <p v-else>Say something, the bar should move.</p>
+      <p class="error" v-if="errors.audio" role="alert">{{
+        $tMessage(errors.audio)
+      }}</p>
+      <p v-else>{{ $t("Say something, the bar should move.") }}</p>
 
       <label>
-        Camera
+        {{ $t("Camera") }}
         <select :value="voice.videoDevice" @change="select('video', $event)">
-          <option value="">Default</option>
+          <option value="">{{ $t("Default") }}</option>
           <option v-for="d in cameras" :key="d.deviceId" :value="d.deviceId">
-            {{ d.label || "Camera" }}
+            {{ d.label || $t("Camera") }}
           </option>
         </select>
       </label>
-      <p class="error" v-if="errors.video" role="alert">{{ errors.video }}</p>
+      <p class="error" v-if="errors.video" role="alert">{{
+        $tMessage(errors.video)
+      }}</p>
       <VoiceStream v-if="preview" :stream="preview" muted class="preview" />
-      <p>Only you can see this preview.</p>
+      <p>{{ $t("Only you can see this preview.") }}</p>
     </div>
-    <div class="button townsfolk" @click="close">Done</div>
+    <div class="button townsfolk" @click="close">{{ $t("Done") }}</div>
   </Modal>
 </template>
 

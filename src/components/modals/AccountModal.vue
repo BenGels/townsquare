@@ -1,13 +1,13 @@
 <template>
   <Modal v-if="modals.account" class="account" @close="close">
     <template v-if="!account.user">
-      <h3>{{ isRegistering ? "Register" : "Log in" }}</h3>
+      <h3>{{ $t(isRegistering ? "Register" : "Log in") }}</h3>
       <p>
-        You only need an account to host sessions as a Storyteller, not to play.
+        {{ $t("You only need an account to host sessions as a Storyteller, not to play.") }}
       </p>
       <form @submit.prevent="submit" @keyup.stop="">
         <label>
-          Username
+          {{ $t("Username") }}
           <input
             v-model.trim="username"
             autocomplete="username"
@@ -16,7 +16,7 @@
           />
         </label>
         <label>
-          Password
+          {{ $t("Password") }}
           <input
             v-model="password"
             type="password"
@@ -27,7 +27,7 @@
           />
         </label>
         <label v-if="isRegistering">
-          Repeat password
+          {{ $t("Repeat password") }}
           <input
             v-model="repeated"
             type="password"
@@ -36,11 +36,13 @@
           />
         </label>
         <button class="button townsfolk" :disabled="isBusy">
-          {{ isRegistering ? "Register" : "Log in" }}
+          {{ $t(isRegistering ? "Register" : "Log in") }}
         </button>
       </form>
       <a href="#" @click.prevent="switchMode">
-        {{ isRegistering ? "I already have an account" : "Create an account" }}
+        {{
+          $t(isRegistering ? "I already have an account" : "Create an account")
+        }}
       </a>
     </template>
 
@@ -50,7 +52,7 @@
         <tr v-for="entry in sortedAccounts" :key="entry.username">
           <td>{{ entry.username }}</td>
           <td :class="entry.status">
-            {{ entry.isAdmin ? "admin" : entry.status }}
+            {{ $t(entry.isAdmin ? "admin" : entry.status) }}
           </td>
           <td>
             <template v-if="!entry.isAdmin">
@@ -58,20 +60,24 @@
                 v-if="entry.status !== 'approved'"
                 @click="manage(entry, 'approve')"
               >
-                Approve
+                {{ $t("Approve") }}
               </button>
-              <button v-else @click="manage(entry, 'block')">Block</button>
-              <button @click="manage(entry, 'delete')">Delete</button>
+              <button v-else @click="manage(entry, 'block')">{{ $t("Block") }}</button>
+              <button @click="manage(entry, 'delete')">{{ $t("Delete") }}</button>
             </template>
           </td>
         </tr>
       </table>
       <div class="button demon" @click="$store.dispatch('account/logout')">
-        Log out
+        {{ $t("Log out") }}
       </div>
     </template>
-    <p class="error" v-if="account.error" role="alert">{{ account.error }}</p>
-    <p v-if="account.message" role="status">{{ account.message }}</p>
+    <p class="error" v-if="account.error" role="alert">{{
+      $tMessage(account.error)
+    }}</p>
+    <p v-if="account.message" role="status">{{
+      $tMessage(account.message)
+    }}</p>
   </Modal>
 </template>
 
@@ -135,7 +141,11 @@ export default {
       this.isRegistering = false;
     },
     manage({ username }, action) {
-      if (action !== "approve" && !confirm(`${action} ${username}?`)) return;
+      const question = {
+        block: "Block {name}?",
+        delete: "Delete {name}?",
+      }[action];
+      if (question && !confirm(this.$t(question, { name: username }))) return;
       this.$store.dispatch("account/manage", { username, action });
     },
   },

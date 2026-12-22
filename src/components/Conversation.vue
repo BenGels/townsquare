@@ -6,7 +6,7 @@
       type="button"
       :class="{ small: isSmall }"
       :style="{ '--tile-height': tileHeight }"
-      :title="isSmall ? 'Enlarge cameras' : 'Show the Town Square'"
+      :title="$t(isSmall ? 'Enlarge cameras' : 'Show the Town Square')"
       @click="isSmall = !isSmall"
     >
       <span class="tiles">
@@ -36,7 +36,7 @@
         </span>
       </span>
       <span class="hint"
-        >Click to show the Town Square, Backspace to leave</span
+        >{{ $t("Click to show the Town Square, Backspace to leave") }}</span
       >
     </button>
   </transition>

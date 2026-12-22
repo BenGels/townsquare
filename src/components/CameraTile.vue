@@ -27,7 +27,7 @@
         v-if="isMuted"
         icon="microphone-slash"
         class="muted"
-        title="Microphone off"
+        :title="$t('Microphone off')"
       />
     </div>
   </div>

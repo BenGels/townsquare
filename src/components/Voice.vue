@@ -3,42 +3,44 @@
     <div class="top">
       <h3 @click="isOpen = !isOpen">
         <font-awesome-icon icon="comments" />
-        <span>Voice</span>
+        <span>{{ $t("Voice") }}</span>
         <em v-if="voice.users.length">{{ voice.users.length }}</em>
         <font-awesome-icon :icon="isOpen ? 'times-circle' : 'plus-circle'" />
       </h3>
 
       <!-- always visible, even if the panel is closed -->
       <div class="invite" v-for="invite in voice.invites" :key="invite.id">
-        {{ nameOfUser(invite.from) }} wants to talk in private
+        {{
+          $t("{name} wants to talk in private", {
+            name: nameOfUser(invite.from),
+          })
+        }}
         <div class="buttons">
-          <button @click="send('accept', { invite: invite.id })">Join</button>
+          <button @click="send('accept', { invite: invite.id })">{{ $t("Join") }}</button>
           <button @click="send('decline', { invite: invite.id })">
-            Not now
+            {{ $t("Not now") }}
           </button>
         </div>
       </div>
 
-      <p v-if="!session.sessionId">Host or join a session to talk.</p>
+      <p v-if="!session.sessionId">{{ $t("Host or join a session to talk.") }}</p>
       <p v-else-if="!voice.self && session.isSpectator && !isSeated">
-        Claim a seat to join the voice chat.
+        {{ $t("Claim a seat to join the voice chat.") }}
       </p>
-      <p v-else-if="voice.isJoining">Connecting…</p>
+      <p v-else-if="voice.isJoining">{{ $t("Connecting…") }}</p>
       <p v-if="voice.isVideoPaused">
-        Your camera turns on again in the morning.
+        {{ $t("Your camera turns on again in the morning.") }}
       </p>
       <p v-if="voice.self && voice.isNight" v-show="isOpen">
-        Night: cameras in the Town Square are off, the corners are closed.
-        Private talks are only possible with the Storyteller and others can't
-        see them.
+        {{ $t("Night: cameras in the Town Square are off, the corners are closed. Private talks are only possible with the Storyteller and others can't see them.") }}
       </p>
-      <p class="error" v-if="voice.error">{{ voice.error }}</p>
+      <p class="error" v-if="voice.error">{{ $tMessage(voice.error) }}</p>
 
       <div class="buttons" v-if="session.sessionId && !session.isSpectator">
         <button v-if="!voice.recallEnd" class="recall" @click="send('recall')">
-          <font-awesome-icon icon="bell" /> Call everyone back
+          <font-awesome-icon icon="bell" /> {{ $t("Call everyone back") }}
         </button>
-        <button v-else @click="send('cancelRecall')">Cancel countdown</button>
+        <button v-else @click="send('cancelRecall')">{{ $t("Cancel countdown") }}</button>
       </div>
 
       <!-- hidden instead of removed, otherwise closing the panel would mute -->
@@ -72,8 +74,8 @@
         >
           <h4>
             <font-awesome-icon :icon="room.isPrivate ? 'lock' : 'volume-up'" />
-            <span>{{ room.name }}</span>
-            <small v-if="isClosed(room)">Closed at night</small>
+            <span>{{ $t(room.name) }}</span>
+            <small v-if="isClosed(room)">{{ $t("Closed at night") }}</small>
             <button
               v-if="
                 me &&
@@ -83,7 +85,7 @@
               "
               @click="send('move', { room: room.id })"
             >
-              Enter
+              {{ $t("Enter") }}
             </button>
           </h4>
           <ul>
@@ -95,7 +97,7 @@
                 :disabled="voice.invited.includes(user.user)"
                 @click="send('invite', { user: user.user })"
               >
-                {{ voice.invited.includes(user.user) ? "Asked" : "Whisper" }}
+                {{ $t(voice.invited.includes(user.user) ? "Asked" : "Whisper") }}
               </button>
             </li>
           </ul>
@@ -109,7 +111,7 @@
     <transition name="blur">
       <div class="countdown" v-if="voice.recallEnd" role="status">
         <strong>{{ secondsLeft }}</strong>
-        Return to the Town Square
+        {{ $t("Return to the Town Square") }}
       </div>
     </transition>
   </div>
@@ -189,7 +191,7 @@ export default {
     },
     nameOfUser(id) {
       const user = this.voice.users.find(({ user }) => user === id);
-      return user ? this.nameOf(user) : "Somebody";
+      return user ? this.nameOf(user) : this.$t("Somebody");
     },
   },
 };

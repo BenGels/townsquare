@@ -33,7 +33,7 @@
         v-if="fabled.length"
       >
         <h3>
-          <span>Fabled</span>
+          <span>{{ $t("Fabled") }}</span>
           <font-awesome-icon icon="times-circle" @click.stop="toggleFabled" />
           <font-awesome-icon icon="plus-circle" @click.stop="toggleFabled" />
         </h3>
@@ -49,7 +49,7 @@
             >
               <em>{{ nightOrder.get(role).first }}.</em>
               <span v-if="role.firstNightReminder">{{
-                role.firstNightReminder
+                $tRole(role, "firstNightReminder")
               }}</span>
             </div>
             <div
@@ -58,7 +58,7 @@
             >
               <em>{{ nightOrder.get(role).other }}.</em>
               <span v-if="role.otherNightReminder">{{
-                role.otherNightReminder
+                $tRole(role, "otherNightReminder")
               }}</span>
             </div>
             <Token :role="role"></Token>
@@ -72,8 +72,8 @@
         :class="{ closed: !isBluffsOpen }"
       >
         <h3>
-          <span v-if="session.isSpectator">Other characters</span>
-          <span v-else>Demon bluffs</span>
+          <span v-if="session.isSpectator">{{ $t("Other characters") }}</span>
+          <span v-else>{{ $t("Demon bluffs") }}</span>
           <font-awesome-icon icon="times-circle" @click.stop="toggleBluffs" />
           <font-awesome-icon icon="plus-circle" @click.stop="toggleBluffs" />
         </h3>
@@ -163,7 +163,9 @@ export default {
       if (this.session.isSpectator || this.session.lockedVote) return;
       if (
         confirm(
-          `Do you really want to remove ${this.players[playerIndex].name}?`,
+          this.$t("Do you really want to remove {name}?", {
+            name: this.players[playerIndex].name,
+          }),
         )
       ) {
         const { nomination } = this.session;

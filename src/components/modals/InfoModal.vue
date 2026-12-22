@@ -7,10 +7,12 @@
       <div class="who-text">
         <h3>
           <font-awesome-icon icon="scroll" />
-          Info for {{ player.name || "this seat" }}
+          {{
+            $t("Info for {name}", { name: player.name || $t("this seat") })
+          }}
         </h3>
         <p class="night" v-for="line in nightTexts" :key="line.label">
-          <em v-if="line.label">{{ line.label }}:</em> {{ line.text }}
+          <em v-if="line.label">{{ $t(line.label) }}:</em> {{ line.text }}
         </p>
       </div>
     </div>
@@ -25,7 +27,7 @@
       @input="setItems"
     >
       <div class="to">
-        <span class="label">To:</span>
+        <span class="label">{{ $t("To:") }}</span>
         <span class="chip main">
           <font-awesome-icon icon="user" /> {{ player.name }}
         </span>
@@ -34,7 +36,7 @@
           :key="other.id"
           type="button"
           class="chip extra"
-          :title="`Don't send to ${other.name}`"
+          :title="$t('Don\'t send to {name}', { name: other.name })"
           @click="toggleExtra(other.id)"
         >
           <font-awesome-icon icon="user" /> {{ other.name }}
@@ -45,10 +47,10 @@
           type="button"
           class="chip add"
           :class="{ active: adding }"
-          title="Send the same information to more players"
+          :title="$t('Send the same information to more players')"
           @click="adding = !adding"
         >
-          <font-awesome-icon icon="plus-circle" /> More players
+          <font-awesome-icon icon="plus-circle" /> {{ $t("More players") }}
         </button>
       </div>
       <ul class="others" v-if="adding && otherPlayers.length">
@@ -68,12 +70,12 @@
       <div class="send">
         <span class="status" v-if="sent">
           <template v-if="sent.answered">
-            <font-awesome-icon icon="reply" /> {{ player.name }} answered.
+            <font-awesome-icon icon="reply" /> {{ $t("{name} answered.", { name: player.name }) }}
           </template>
           <template v-else-if="sent.seen">
-            <font-awesome-icon icon="eye" /> {{ player.name }} has seen it.
+            <font-awesome-icon icon="eye" /> {{ $t("{name} has seen it.", { name: player.name }) }}
           </template>
-          <template v-else>Sent, not seen yet.</template>
+          <template v-else>{{ $t("Sent, not seen yet.") }}</template>
         </span>
         <button
           type="button"
@@ -81,7 +83,7 @@
           :disabled="!items.length || !player.id"
           @click="send"
         >
-          <font-awesome-icon icon="paper-plane" /> Send
+          <font-awesome-icon icon="paper-plane" /> {{ $t("Send") }}
         </button>
       </div>
     </InfoComposer>
@@ -119,13 +121,13 @@ export default {
     /** the night order texts of the player's character, if there are any */
     nightTexts() {
       const role = this.player.role;
-      const first = (role.firstNightReminder || "").trim();
-      const other = (role.otherNightReminder || "").trim();
+      const first = this.$tRole(role, "firstNightReminder").trim();
+      const other = this.$tRole(role, "otherNightReminder").trim();
       // the same text for every night is shown only once, without a label
       if (first && first === other) return [{ label: "", text: first }];
       return [
-        { label: "First night", text: role.firstNightReminder },
-        { label: "Other nights", text: role.otherNightReminder },
+        { label: "First night", text: first },
+        { label: "Other nights", text: other },
       ].filter(({ text }) => text);
     },
     /** everyone else who sits in the game and can get information */

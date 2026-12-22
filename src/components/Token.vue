@@ -32,16 +32,16 @@
         x="66.6%"
         text-anchor="middle"
         class="label mozilla"
-        :font-size="role.name | nameToFontSize"
+        :font-size="$tRole(role) | nameToFontSize"
       >
         <textPath xlink:href="#curve">
-          {{ role.name }}
+          {{ $tRole(role) }}
         </textPath>
       </text>
     </svg>
     <div class="edition" :class="[`edition-${role.edition}`, role.team]"></div>
     <div class="ability" v-if="role.ability">
-      {{ role.ability }}
+      {{ $tRole(role, "ability") }}
     </div>
   </div>
 </template>
@@ -70,7 +70,8 @@ export default {
     return {};
   },
   filters: {
-    nameToFontSize: name => (name && name.length > 10 ? "90%" : "110%")
+    nameToFontSize: name =>
+      name.length > 16 ? "72%" : name.length > 10 ? "90%" : "110%"
   },
   methods: {
     setRole() {

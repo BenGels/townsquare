@@ -8,12 +8,12 @@
       @click="toggleModal('nightOrder')"
       icon="cloud-moon"
       class="toggle"
-      title="Show Night Order"
+      :title="$t('Show Night Order')"
     />
     <h3>
-      Character Reference
+      {{ $t("Character Reference") }}
       <font-awesome-icon icon="address-card" />
-      {{ edition.name || "Custom Script" }}
+      {{ $tEdition(edition) }}
     </h3>
     <div
       v-for="(teamRoles, team) in rolesGrouped"
@@ -21,7 +21,7 @@
       :class="['team', team]"
     >
       <aside>
-        <h4>{{ team }}</h4>
+        <h4>{{ $t(team) }}</h4>
       </aside>
       <ul>
         <li v-for="role in teamRoles" :class="[team]" :key="role.id">
@@ -42,8 +42,8 @@
             <span class="player" v-if="Object.keys(playersByRole).length">{{
               playersByRole[role.id] ? playersByRole[role.id].join(", ") : ""
             }}</span>
-            <span class="name">{{ role.name }}</span>
-            <span class="ability">{{ role.ability }}</span>
+            <span class="name">{{ $tRole(role) }}</span>
+            <span class="ability">{{ $tRole(role, "ability") }}</span>
           </div>
         </li>
         <li :class="[team]"></li>
@@ -53,7 +53,7 @@
 
     <div class="team jinxed" v-if="jinxed.length">
       <aside>
-        <h4>Jinxed</h4>
+        <h4>{{ $t("Jinxed") }}</h4>
       </aside>
       <ul>
         <li v-for="(jinx, index) in jinxed" :key="index">
@@ -75,9 +75,11 @@
           ></span>
           <div class="role">
             <span class="name"
-              >{{ jinx.first.name }} & {{ jinx.second.name }}</span
+              >{{ $tRole(jinx.first) }} & {{ $tRole(jinx.second) }}</span
             >
-            <span class="ability">{{ jinx.reason }}</span>
+            <span class="ability">{{
+              $tJinx(jinx.first.id, jinx.second.id, jinx.reason)
+            }}</span>
           </div>
         </li>
         <li></li>
@@ -164,7 +166,7 @@ export default {
 }
 
 h3 {
-  margin: 0 40px;
+  margin: 0 64px;
   svg {
     vertical-align: middle;
   }

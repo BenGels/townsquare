@@ -66,7 +66,7 @@
           <span>3</span>
           <span>2</span>
           <span>1</span>
-          <span>GO</span>
+          <span>{{ $t("GO") }}</span>
           <audio
             :autoplay="!grimoire.isMuted"
             src="../assets/sounds/countdown.mp3"
@@ -80,37 +80,37 @@
       <button
         type="button"
         class="fold"
-        :title="isFolded ? 'Show the vote' : 'Make the vote smaller'"
+        :title="$t(isFolded ? 'Show the vote' : 'Make the vote smaller')"
         @click="isFolded = !isFolded"
       >
         <font-awesome-icon :icon="isFolded ? 'plus-circle' : 'minus-circle'" />
       </button>
       <audio src="../assets/sounds/countdown.mp3" preload="auto"></audio>
-      <em class="blue">{{ nominator.name }}</em> nominated
+      <em class="blue">{{ nominator.name }}</em> {{ $t("nominated") }}
       <em>{{ nominee.name }}</em
       >!
       <br v-if="!isFolded" />
       <span v-else> · </span>
       <template v-if="isHidden">
-        <em class="blue">The vote is secret.</em>
+        <em class="blue">{{ $t("The vote is secret.") }}</em>
       </template>
       <template v-else>
         <em class="blue">
-          {{ tally.hands }} vote{{ tally.hands !== 1 ? "s" : "" }}
+          {{ tally.hands }} {{ $t(tally.hands !== 1 ? "votes" : "vote") }}
         </em>
-        in favor
-        <em v-if="majority">(majority is {{ majority }})</em>
-        <em v-else>(no majority needed, Voudon)</em>
+        {{ $t("in favor") }}
+        <em v-if="majority">{{ $t("(majority is {count})", { count: majority }) }}</em>
+        <em v-else>{{ $t("(no majority needed, Voudon)") }}</em>
       </template>
       <div class="hint" v-if="isSecretForST && !isFolded">
-        Organ Grinder: players see neither votes nor count nor the mark.
+        {{ $t("Organ Grinder: players see neither votes nor count nor the mark.") }}
       </div>
       <template v-if="!session.isSpectator && !isFolded">
         <div
           class="counted"
           v-if="tally.counted !== tally.hands || tally.notes.length"
         >
-          Counted: <em class="blue">{{ tally.counted }}</em>
+          {{ $t("Counted:") }} <em class="blue">{{ tally.counted }}</em>
           <ul>
             <li v-for="note in tally.notes" :key="note">{{ note }}</li>
           </ul>
@@ -120,7 +120,7 @@
       <template v-if="isFolded"></template>
       <template v-else-if="!session.isSpectator">
         <div v-if="!session.isVoteInProgress && session.lockedVote < 1">
-          Time per player:
+          {{ $t("Time per player:") }}
           <font-awesome-icon
             @mousedown.prevent="setVotingSpeed(-500)"
             icon="minus-circle"
@@ -137,10 +137,10 @@
             v-if="!session.isVoteInProgress"
             @click="countdown"
           >
-            Countdown
+            {{ $t("Countdown") }}
           </div>
           <div class="button" v-if="!session.isVoteInProgress" @click="start">
-            {{ session.lockedVote ? "Restart" : "Start" }}
+            {{ $t(session.lockedVote ? "Restart" : "Start") }}
           </div>
           <template v-else>
             <div
@@ -148,11 +148,11 @@
               :class="{ disabled: !session.lockedVote }"
               @click="pause"
             >
-              {{ voteTimer ? "Pause" : "Resume" }}
+              {{ $t(voteTimer ? "Pause" : "Resume") }}
             </div>
-            <div class="button" @click="stop">Reset</div>
+            <div class="button" @click="stop">{{ $t("Reset") }}</div>
           </template>
-          <div class="button demon" @click="finish">Close</div>
+          <div class="button demon" @click="finish">{{ $t("Close") }}</div>
         </div>
         <div class="button-group mark" v-if="nominee.role.team !== 'traveler'">
           <div
@@ -162,17 +162,21 @@
             }"
             @click="setMarked"
           >
-            Mark for execution
+            {{ $t("Mark for execution") }}
           </div>
-          <div class="button" @click="removeMarked">Clear mark</div>
+          <div class="button" @click="removeMarked">{{ $t("Clear mark") }}</div>
         </div>
       </template>
       <template v-else-if="canVote">
         <div v-if="!session.isVoteInProgress">
-          {{ session.votingSpeed / 1000 }} seconds between votes
+          {{
+            $t("{count} seconds between votes", {
+              count: session.votingSpeed / 1000,
+            })
+          }}
         </div>
         <div class="hint" v-if="isZealot">
-          Zealot: you must vote for every nomination.
+          {{ $t("Zealot: you must vote for every nomination.") }}
         </div>
         <div class="button-group">
           <div
@@ -180,28 +184,28 @@
             @click="vote(false)"
             :class="{ disabled: !currentVote }"
           >
-            Hand DOWN
+            {{ $t("Hand DOWN") }}
           </div>
           <div
             class="button demon"
             @click="vote(true)"
             :class="{ disabled: currentVote === true }"
           >
-            Hand UP
+            {{ $t("Hand UP") }}
           </div>
           <div
             class="button demon"
             v-if="twice"
             @click="vote(2)"
             :class="{ disabled: currentVote === 2 }"
-            title="Banshee: vote twice"
+            :title="$t('Banshee: vote twice')"
           >
-            Both hands
+            {{ $t("Both hands") }}
           </div>
         </div>
       </template>
-      <div v-else-if="!player">Please claim a seat to vote.</div>
-      <div v-else-if="!isFolded && whyNot" class="hint">{{ whyNot }}</div>
+      <div v-else-if="!player">{{ $t("Please claim a seat to vote.") }}</div>
+      <div v-else-if="!isFolded && whyNot" class="hint">{{ $t(whyNot) }}</div>
     </div>
   </div>
 </template>

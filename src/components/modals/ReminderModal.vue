@@ -3,7 +3,7 @@
     v-if="modals.reminder && availableReminders.length && players[playerIndex]"
     @close="toggleModal('reminder')"
   >
-    <h3>Choose a reminder token:</h3>
+    <h3>{{ $t("Choose a reminder token:") }}</h3>
     <ul class="reminders">
       <li
         v-for="reminder in availableReminders"
@@ -24,17 +24,19 @@
             })`
           }"
         ></span>
-        <span class="text">{{ reminder.name }}</span>
+        <span class="text">{{
+          reminder.role === "custom" ? $t(reminder.name) : $tReminder(reminder)
+        }}</span>
       </li>
     </ul>
     <div class="button-group">
       <div class="button" @click="showAll = !showAll">
         <font-awesome-icon :icon="showAll ? 'minus-circle' : 'plus-circle'" />
-        {{ showAll ? "Less" : "More" }}
+        {{ $t(showAll ? "Less" : "More") }}
       </div>
     </div>
     <p class="hint" v-if="showAll">
-      All reminders of the characters on the script.
+      {{ $t("All reminders of the characters on the script.") }}
     </p>
   </Modal>
 </template>
@@ -115,7 +117,7 @@ export default {
       const player = this.$store.state.players.players[this.playerIndex];
       let value;
       if (reminder.role === "custom") {
-        const name = prompt("Add a custom reminder note");
+        const name = prompt(this.$t("Add a custom reminder note"));
         if (!name) return;
         value = [...player.reminders, { role: "custom", name }];
       } else {

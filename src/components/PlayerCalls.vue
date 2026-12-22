@@ -7,11 +7,11 @@
         type="button"
         :class="{ dead: player.isDead }"
         :disabled="isAsked(player)"
-        :title="`Ask ${player.name} for a private talk`"
+        :title="$t('Ask {name} for a private talk', { name: player.name })"
         @click="call(player)"
       >
         <font-awesome-icon icon="phone" />
-        {{ player.name }}{{ isAsked(player) ? " (asked)" : "" }}
+        {{ player.name }}{{ isAsked(player) ? " " + $t("(asked)") : "" }}
       </button>
       <small v-else :key="index" :class="{ dead: player.isDead }">{{
         player.name
@@ -21,7 +21,7 @@
         :key="'info' + index"
         type="button"
         class="inform"
-        :title="`Show ${player.name} information`"
+        :title="$t('Show {name} information', { name: player.name })"
         @click="$store.commit('info/open', player.id)"
       >
         <font-awesome-icon icon="scroll" />
