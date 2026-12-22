@@ -3,7 +3,9 @@
     id="townsquare"
     class="square"
     :class="{
-      public: grimoire.isPublic,
+      // players see empty tokens until they are revealed
+      public:
+        grimoire.isPublic || (session.isReveal && session.isSpectator),
       spectator: session.isSpectator,
       vote: session.nomination,
     }"

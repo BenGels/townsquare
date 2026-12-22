@@ -46,6 +46,7 @@
       <StorytellerCamera></StorytellerCamera>
       <ChatLines></ChatLines>
       <TownInfo v-if="players.length"></TownInfo>
+      <RevealPanel />
     </main>
     <Voice></Voice>
     <Conversation></Conversation>
@@ -63,6 +64,7 @@
     <div id="waiting" v-if="session.isWaiting" role="status">
       {{ $t("Waiting for the Storyteller to start this session…") }}
     </div>
+    <Outcome />
     <Gradients />
     <span id="version">v{{ version }}</span>
   </div>
@@ -83,6 +85,8 @@ import Conversation from "./components/Conversation";
 import StorytellerCamera from "./components/StorytellerCamera";
 import ChatLines from "./components/ChatLines";
 import Voice from "./components/Voice";
+import RevealPanel from "./components/RevealPanel";
+import Outcome from "./components/Outcome";
 import Gradients from "./components/Gradients";
 import NightOrderModal from "./components/modals/NightOrderModal";
 import FabledModal from "@/components/modals/FabledModal";
@@ -95,6 +99,8 @@ import GameStateModal from "@/components/modals/GameStateModal";
 
 export default {
   components: {
+    Outcome,
+    RevealPanel,
     ChatLines,
     StorytellerCamera,
     AccountModal,
@@ -269,6 +275,9 @@ textarea {
 
 #app {
   height: 100%;
+  // unlike "hidden" this can't be scrolled by the browser either, to a focused
+  // button for example, which moved the whole page up
+  overflow: clip;
   background-position: center center;
   background-size: cover;
   outline: none;

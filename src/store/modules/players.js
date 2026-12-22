@@ -1,4 +1,5 @@
 import Vue from "vue";
+import { realRoleId, sideOf } from "../../reveal";
 
 const NEWPLAYER = {
   name: "",
@@ -62,6 +63,32 @@ const getters = {
     });
     return nightOrder;
   },
+  /** What the reveal shows for a player: { role, side } */
+  revealOf: (state, getters, rootState, rootGetters) => (player) => {
+    const id = realRoleId(player);
+    const role =
+      id === player.role.id
+        ? player.role
+        : rootState.roles.get(id) || rootGetters.rolesJSONbyId.get(id) || {};
+    return { role, side: role.id ? sideOf({ ...player, role }) : "" };
+  },
+};
+
+/**
+ * Turn up the tokens of some players. Several at once follow each other.
+ * @param entries [player, revealed]
+ */
+const turnUp = (entries) => {
+  const isNew = ([player]) => !player.isRevealed;
+  const count = entries.filter(isNew).length;
+  let delay = 0;
+  entries.filter(isNew).forEach(([player]) => {
+    Vue.set(player, "revealDelay", count > 1 ? delay++ * 180 : 0);
+    Vue.set(player, "isRevealed", true);
+  });
+  entries.forEach(([player, revealed]) =>
+    Vue.set(player, "revealed", revealed),
+  );
 };
 
 const actions = {
@@ -83,6 +110,7 @@ const actions = {
         return player;
       });
     } else {
+      commit("session/setReveal", false, { root: true });
       players = state.players.map(({ name, id, pronouns }) => ({
         ...NEWPLAYER,
         name,
@@ -119,6 +147,24 @@ const mutations = {
       // with Vue.set a property a stored player did not have yet works too
       Vue.set(state.players[index], property, value);
     }
+  },
+  /** The Storyteller reveals players to everybody. */
+  reveal(state, players) {
+    turnUp(players.map((player) => [player, null]));
+  },
+  /**
+   * What is revealed by now, by seat: { role, side } or nothing for a token
+   * that is still turned over. The own notes of a player are not touched.
+   */
+  setRevealed(state, seats) {
+    const entries = state.players.map((player, index) => [player, seats[index]]);
+    entries
+      .filter(([, revealed]) => !revealed)
+      .forEach(([player]) => {
+        Vue.set(player, "isRevealed", false);
+        Vue.set(player, "revealed", null);
+      });
+    turnUp(entries.filter(([, revealed]) => revealed));
   },
   add(state, name) {
     state.players.push({

@@ -59,6 +59,8 @@ module.exports = store => {
       }))
     );
   }
+  // the Storyteller reloaded the page while revealing the grimoire
+  if (localStorage.getItem("reveal")) store.commit("session/setReveal", true);
   /**** Session related data *****/
   if (localStorage.getItem("playerId")) {
     store.commit("session/setPlayerId", localStorage.getItem("playerId"));
@@ -146,6 +148,8 @@ module.exports = store => {
         break;
       case "players/add":
       case "players/update":
+      case "players/reveal":
+      case "players/setRevealed":
       case "players/remove":
       case "players/clear":
       case "players/set":
@@ -164,6 +168,13 @@ module.exports = store => {
           );
         } else {
           localStorage.removeItem("players");
+        }
+        break;
+      case "session/setReveal":
+        if (payload && !state.session.isSpectator) {
+          localStorage.setItem("reveal", 1);
+        } else {
+          localStorage.removeItem("reveal");
         }
         break;
       case "session/setSpectator":

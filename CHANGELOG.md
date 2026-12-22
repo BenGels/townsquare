@@ -24,6 +24,7 @@
 - The texts of the jinxes are fetched together with those of the characters, the character reference fits on a phone
 - Abilities and jinxes that had changed are up to date again (Riot, Acrobat, Lycanthrope, Alchemist, King, Lil' Monsta and others), with new reminder tokens for Riot, Acrobat and Lycanthrope
 - The character reference looks like a printed script sheet, with one character per line; the night order looks like its back
+- "Grim reveal" in the menu: all tokens of the players are turned over and empty, the Storyteller reveals them one by one or all at once with their real character (also Drunk, Marionette and Alchemist) and side, and announces with an effect for everybody if good or evil has won
 - hovering a seat shows buttons to ask for a private talk and to write a message, the character is now chosen from the menu of the name
 - the reminder selection has a "More" button that shows the reminders of all characters on the script, and it is no longer empty while the grimoire is hidden
 - the character sheet ends with the jinxes of all characters on the script, the list of jinxes follows the official wiki (131 jinxes)

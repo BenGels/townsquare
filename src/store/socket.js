@@ -315,6 +315,13 @@ class LiveSession {
         if (this._isSpectator) return;
         this._store.commit("info/seen", params || {});
         break;
+      case "reveal":
+        this._handleReveal(params);
+        break;
+      case "winner":
+        if (!this._isSpectator) return;
+        this._store.commit("session/setOutcome", params);
+        break;
       case "infoReply":
         if (this._isSpectator) return;
         this._handleInfoReply(params);
@@ -478,6 +485,8 @@ class LiveSession {
         gamestate: this._gamestate,
         isLightweight,
       });
+      // the seats may have changed
+      if (this._store.state.session.isReveal) this.sendReveal();
     } else {
       this.sendEdition(playerId);
       if (!playerId) this._secretSent = this._isSecretVote();
@@ -504,10 +513,59 @@ class LiveSession {
       isSecretVote: this._isSecretVote(),
       markedPlayer: this._isSecretVote() ? -1 : session.markedPlayer,
       fabled: fabled.map((f) => (f.isCustom ? f : { id: f.id })),
+      reveal: this._revealUpdate(),
       ...(session.nomination && !this._isSecretVote()
         ? { votes: session.votes }
         : {}),
     };
+  }
+
+  /**
+   * What the reveal shows by now: for every seat the character and its side,
+   * or 0 while the token is turned over. ST only
+   * @private
+   */
+  _revealUpdate() {
+    if (!this._store.state.session.isReveal) return false;
+    const revealOf = this._store.getters["players/revealOf"];
+    return this._store.state.players.players.map((player) => {
+      if (!player.isRevealed) return 0;
+      const { role, side } = revealOf(player);
+      return [role.id || "", side];
+    });
+  }
+
+  /** Publish what is revealed. ST only */
+  sendReveal() {
+    if (this._isSpectator) return;
+    this._send("reveal", this._revealUpdate());
+  }
+
+  /** Players only, always with everything that is revealed by now. */
+  _handleReveal(seats) {
+    if (!this._isSpectator) return;
+    const { roles } = this._store.state;
+    const { rolesJSONbyId } = this._store.getters;
+    const isReveal = Array.isArray(seats);
+    this._store.commit(
+      "players/setRevealed",
+      (isReveal ? seats : []).map(
+        (seat) =>
+          seat && {
+            role: roles.get(seat[0]) || rolesJSONbyId.get(seat[0]) || {},
+            side: seat[1],
+          },
+      ),
+    );
+    if (this._store.state.session.isReveal !== isReveal) {
+      this._store.commit("session/setReveal", isReveal);
+    }
+  }
+
+  /** Tell everybody who won. ST only */
+  sendWinner(team) {
+    if (this._isSpectator) return;
+    this._send("winner", team);
   }
 
   /**
@@ -566,6 +624,7 @@ class LiveSession {
       isVoteHistoryAllowed: session.isVoteHistoryAllowed,
       votingSpeed: session.votingSpeed,
       markedPlayer: session.markedPlayer,
+      isReveal: session.isReveal,
     };
     this._send("handover", {
       state,
@@ -633,6 +692,7 @@ class LiveSession {
           {},
       })),
     );
+    store.commit("session/setReveal", !!state.isReveal);
     store.commit("toggleNight", !!state.isNight);
     store.commit("session/setVoteHistoryAllowed", !!state.isVoteHistoryAllowed);
     if (state.votingSpeed) {
@@ -676,6 +736,7 @@ class LiveSession {
       markedPlayer,
       fabled,
       isSecretVote,
+      reveal,
     } = data;
     const players = this._store.state.players.players;
     // adjust number of players
@@ -754,6 +815,7 @@ class LiveSession {
         fabled: fabled.map((f) => this._store.state.fabled.get(f.id) || f),
       });
     }
+    if (!isLightweight) this._handleReveal(reveal);
     if (this._reclaimPending) {
       this._reclaimPending = false;
       this._reclaimSeat();
@@ -905,6 +967,14 @@ class LiveSession {
     ) {
       this._secretSent = this._isSecretVote();
       this.sendGamestate("");
+    }
+    // the Storyteller corrects a player who is already revealed
+    if (
+      (property === "reminders" || property === "role") &&
+      this._store.state.session.isReveal &&
+      player.isRevealed
+    ) {
+      this.sendReveal();
     }
     if (property === "reminders") return;
     if (property === "role") {
@@ -1433,6 +1503,7 @@ export default (store) => {
         } else {
           window.location.hash = "";
           store.commit("session/setWaiting", false);
+          if (session._isSpectator) store.commit("session/setReveal", false);
           session.disconnect();
         }
         break;
@@ -1468,6 +1539,13 @@ export default (store) => {
         break;
       case "session/giveVoteToken":
         session.giveVoteToken(payload);
+        break;
+      case "session/setReveal":
+      case "players/reveal":
+        session.sendReveal();
+        break;
+      case "session/announceWinner":
+        session.sendWinner(payload);
         break;
       case "session/distributeRoles":
         if (payload) {

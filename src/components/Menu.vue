@@ -102,6 +102,10 @@
             <template v-if="grimoire.isNight">{{ $t("Switch to Day") }}</template>
             <em>[S]</em>
           </li>
+          <li @click="toggleReveal" v-if="players.length && !session.isSpectator">
+            {{ $t(session.isReveal ? "End the reveal" : "Grim reveal") }}
+            <em><font-awesome-icon icon="eye" /></em>
+          </li>
           <li @click="toggleNightOrder" v-if="players.length">
             {{ $t("Night order") }}
             <em>
@@ -341,6 +345,7 @@ export default {
         "Do you want to distribute assigned characters to all SEATED players?",
       );
       if (confirm(popup)) {
+        this.$store.dispatch("session/endReveal");
         this.$store.commit("session/distributeRoles", true);
         setTimeout(
           (() => {
@@ -402,6 +407,7 @@ export default {
         if (this.session.nomination) {
           this.$store.commit("session/nomination");
         }
+        this.$store.dispatch("session/endReveal");
         this.$store.commit("players/clear");
       }
     },
@@ -409,6 +415,12 @@ export default {
       if (confirm(this.$t("Are you sure you want to remove all player roles?"))) {
         this.$store.dispatch("players/clearRoles");
       }
+    },
+    toggleReveal() {
+      this.toggleMenu();
+      this.$store.dispatch(
+        this.session.isReveal ? "session/endReveal" : "session/startReveal",
+      );
     },
     toggleNight() {
       this.$store.commit("toggleNight");

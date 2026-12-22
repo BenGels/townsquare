@@ -11,16 +11,21 @@
           you: session.sessionId && player.id && player.id === session.playerId,
           'vote-yes': session.votes[index],
           'vote-lock': voteLocked && !isSecretOther,
+          revealed: reveal,
         },
-        player.role.team,
+        reveal && reveal.side ? 'side-' + reveal.side : '',
+        shownRole.team,
       ]"
+      :style="reveal ? { '--delay': (player.revealDelay || 0) + 'ms' } : null"
     >
       <div class="shroud" @click="toggleStatus()"></div>
       <div class="life" @click="toggleStatus()"></div>
 
       <div
         class="night-order first"
-        v-if="nightOrder.get(player).first && grimoire.isNightOrder"
+        v-if="
+          !isHidden && nightOrder.get(player).first && grimoire.isNightOrder
+        "
       >
         <em>{{ nightOrder.get(player).first }}.</em>
         <span v-if="player.role.firstNightReminder">{{
@@ -29,7 +34,9 @@
       </div>
       <div
         class="night-order other"
-        v-if="nightOrder.get(player).other && grimoire.isNightOrder"
+        v-if="
+          !isHidden && nightOrder.get(player).other && grimoire.isNightOrder
+        "
       >
         <em>{{ nightOrder.get(player).other }}.</em>
         <span v-if="player.role.otherNightReminder">{{
@@ -37,7 +44,20 @@
         }}</span>
       </div>
 
-      <Token :role="player.role" />
+      <Token :role="shownRole" />
+
+      <!-- the Storyteller reveals this player to everybody -->
+      <button
+        v-if="canReveal"
+        type="button"
+        class="unveil"
+        :title="$t('Reveal {name} to everybody', { name: player.name })"
+        @click.stop="$store.commit('players/reveal', [player])"
+      >
+        <font-awesome-icon icon="eye" />
+        <small v-if="revealedAs">{{ revealedAs }}</small>
+      </button>
+      <div class="halo" v-if="reveal"></div>
 
       <!-- information sent by the Storyteller: closed eye until seen,
         then an open eye, or an arrow when the player answered -->
@@ -184,7 +204,10 @@
           </li>
           <li
             @click="changeRole"
-            v-if="!session.isSpectator || player.role.team !== 'traveler'"
+            v-if="
+              !session.isSpectator ||
+              (player.role.team !== 'traveler' && !isHidden)
+            "
           >
             <font-awesome-icon icon="theater-masks" />{{ $t("Change character") }}
           </li>
@@ -315,6 +338,35 @@ export default {
     ...mapGetters({ nightOrder: "players/nightOrder" }),
     index: function () {
       return this.players.indexOf(this.player);
+    },
+    // players don't see their own notes while the grimoire is revealed
+    isHidden: function () {
+      return this.session.isReveal && this.session.isSpectator;
+    },
+    canReveal: function () {
+      return (
+        this.session.isReveal &&
+        !this.session.isSpectator &&
+        !this.player.isRevealed
+      );
+    },
+    // what everybody learned about this player: { role, side }
+    reveal: function () {
+      if (!this.session.isReveal || !this.player.isRevealed) return null;
+      return this.session.isSpectator
+        ? this.player.revealed || { role: {}, side: "" }
+        : this.$store.getters["players/revealOf"](this.player);
+    },
+    shownRole: function () {
+      if (this.reveal) return this.reveal.role;
+      return this.isHidden ? {} : this.player.role;
+    },
+    // the name, if somebody else is revealed than the token shows
+    revealedAs: function () {
+      const { role } = this.$store.getters["players/revealOf"](this.player);
+      return role.id && role.id !== this.player.role.id
+        ? this.$tRole(role)
+        : "";
     },
     // a ghost vote, or the token a dead player gave the Beggar
     hasToken: function () {
@@ -834,6 +886,112 @@ export default {
 
 #townsquare.public .circle .token {
   transform: perspective(400px) rotateY(-180deg);
+}
+
+/****** Reveal of the grimoire *******/
+.player .unveil {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  aspect-ratio: 1; // the name below may be part of the seat
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 6% 0 0;
+  color: #fff;
+  background: rgba(10, 18, 26, 0.45);
+  border: 2px dashed var(--accent);
+  border-radius: 50%;
+  cursor: pointer;
+  svg {
+    width: 26%;
+    height: auto;
+    padding: 4%;
+    box-sizing: content-box;
+    color: var(--on-accent);
+    background: var(--accent);
+    border-radius: 50%;
+  }
+  small {
+    margin-top: 2%;
+    padding: 0 6px;
+    font-weight: 700;
+    line-height: 1.3;
+    background: rgba(10, 18, 26, 0.9);
+    border-radius: 6px;
+  }
+  &:hover {
+    background: rgba(244, 179, 80, 0.35);
+    border-style: solid;
+  }
+}
+
+.player.revealed {
+  --side: #{$traveler};
+  &.side-good {
+    --side: #{$townsfolk};
+  }
+  &.side-evil {
+    --side: #{$demon};
+  }
+  // the scale leaves the rotation of the seat alone
+  animation: unveil 1.5s var(--delay, 0ms) ease-in-out;
+  // instead of the glow of the own seat
+  &.player .token.token {
+    animation: none;
+    box-shadow: 0 0 0 4px var(--side), 0 0 22px 6px var(--side);
+  }
+  .halo {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    aspect-ratio: 1;
+    z-index: -1;
+    border-radius: 50%;
+    border: 3px solid var(--side);
+    box-shadow: 0 0 40px 12px var(--side);
+    opacity: 0;
+    pointer-events: none;
+    animation: halo 1.7s calc(var(--delay, 0ms) + 350ms) ease-out;
+  }
+}
+#townsquare.public .circle .player.revealed {
+  .token {
+    transform: perspective(400px) rotateY(0deg);
+    transition: transform 900ms var(--delay, 0ms)
+      cubic-bezier(0.35, 0, 0.25, 1.25);
+  }
+  .life {
+    transform: perspective(400px) rotateY(180deg);
+    transition: transform 900ms var(--delay, 0ms)
+      cubic-bezier(0.35, 0, 0.25, 1.25);
+  }
+  .shroud {
+    transform: rotateX(0deg);
+    transition-delay: calc(var(--delay, 0ms) + 700ms);
+  }
+  .ability {
+    display: block;
+  }
+}
+@keyframes unveil {
+  45% {
+    scale: 1.45;
+  }
+}
+@keyframes halo {
+  0% {
+    opacity: 1;
+    transform: scale(0.9);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
 }
 
 /****** Player choice icons *******/

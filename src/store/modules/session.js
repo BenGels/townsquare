@@ -33,11 +33,25 @@ const state = () => ({
   isVoteHistoryAllowed: true,
   isSecretVote: false, // Organ Grinder: players see only their own vote
   isRolesDistributed: false,
+  isReveal: false, // the grimoire is being revealed at the end of the game
+  outcome: null, // { id, team }: who won, while it is announced
 });
 
 const getters = {};
 
-const actions = {};
+const actions = {
+  /** All tokens are turned over, the Storyteller reveals them one by one. */
+  startReveal({ state, commit }) {
+    if (state.isSpectator) return;
+    if (state.nomination) commit("nomination");
+    commit("players/setRevealed", [], { root: true });
+    commit("setReveal", true);
+  },
+  /** Also before a new game, so its characters don't show up in the reveal. */
+  endReveal({ state, commit }) {
+    if (state.isReveal && !state.isSpectator) commit("setReveal", false);
+  },
+};
 
 // mutations helper functions
 const set = (key) => (state, val) => {
@@ -67,6 +81,17 @@ const mutations = {
   setSecretVote: set("isSecretVote"),
   claimSeat: set("claimedSeat"),
   distributeRoles: set("isRolesDistributed"),
+  setReveal: set("isReveal"),
+  setOutcome(state, team) {
+    // a new object every time, so it can be announced again
+    state.outcome = ["good", "evil"].includes(team)
+      ? { team, id: Date.now() }
+      : null;
+  },
+  // announced to the players by socket.js
+  announceWinner(state, team) {
+    mutations.setOutcome(state, team);
+  },
   setSessionId(state, sessionId) {
     state.sessionId = sessionId
       .toLocaleLowerCase()
