@@ -146,9 +146,9 @@ export default {
     padding: 4px 8px;
     font-size: 0.8rem;
   }
-  // half the size on phones, upright or on their side
+  // smaller on phones, upright or on their side
   @media (max-width: 600px), (max-width: 950px) and (max-height: 500px) {
-    transform: scale(0.5);
+    transform: scale(0.75);
     transform-origin: bottom right;
   }
   @each $team,
