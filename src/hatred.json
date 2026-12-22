@@ -20,19 +20,19 @@
       },
       {
         "id": "Spy",
-        "reason": "The Alchemist can not have the Spy ability."
+        "reason": "An Alchemist-Spy has no Spy ability & a Spy is in play. After each execution, a living Alchemist-Spy may publicly guess a living player as the Spy. If correct, the Demon must choose the Spy tonight."
       },
       {
         "id": "Summoner",
-        "reason": "The Alchemist-Summoner gets no bluffs and chooses the Demon but not the player. If they die before this happens, evil wins. (No Demon.)"
+        "reason": "The Alchemist-Summoner does not get bluffs, and chooses which Demon but not which player. If they die before this happens, evil wins. [No Demon]"
       },
       {
         "id": "Widow",
-        "reason": "The Alchemist can not have the Widow ability."
+        "reason": "An Alchemist-Widow has no Widow ability & a Widow is in play. After each execution, a living Alchemist-Widow may publicly guess a living player as the Widow. If correct, the Demon must choose the Widow tonight."
       },
       {
         "id": "Wraith",
-        "reason": "The Alchemist-Wraith has no Wraith ability and a Wraith is in play. After each execution, a living Alchemist-Wraith can guess the Wraith; if correct, the Demon must choose the Wraith tonight."
+        "reason": "An Alchemist-Wraith has no Wraith ability & a Wraith is in play. After each execution, a living Alchemist-Wraith may publicly guess a living player as the Wraith. If correct, the Demon must choose the Wraith tonight."
       }
     ]
   },
@@ -58,11 +58,11 @@
       },
       {
         "id": "Juggler",
-        "reason": "If the Juggler guesses on their first day and dies by execution, the living Cannibal learns that night how many of the Juggler's guesses were correct."
+        "reason": "If the Juggler guesses on their first day and dies by execution, tonight the living Cannibal learns how many guesses the Juggler got correct."
       },
       {
         "id": "Princess",
-        "reason": "If the Cannibal nominated, executed, & killed the Princess today, the Demon doesn’t kill tonight."
+        "reason": "If the Cannibal nominated, executed, & killed the Princess today, the Demon doesn't kill tonight."
       },
       {
         "id": "Zealot",
@@ -75,7 +75,7 @@
     "hatred": [
       {
         "id": "Legion",
-        "reason": "While the Magician is in play, Legion wake in separate groups during the Demon info step. Each group learns which players are good but not who the Magician is."
+        "reason": "If the Magician is in play, during the Demon info step, Legion wake in separate groups. Each group learns which players are good, but does not learn the Magician."
       },
       {
         "id": "Marionette",
@@ -95,7 +95,7 @@
       },
       {
         "id": "Wraith",
-        "reason": "After each execution, the living Magician can guess a living player as the Wraith; if correct, the Demon must choose the Wraith that night."
+        "reason": "After each execution, the living Magician may publicly guess a living player as the Wraith. If correct, the Demon must choose the Wraith tonight."
       }
     ]
   },
@@ -108,7 +108,7 @@
       },
       {
         "id": "Drunk",
-        "reason": "The Mathematician learns if the Drunk’s ability yielded false info or failed to work properly."
+        "reason": "The Mathematician learns if the Drunk's ability yielded false info or failed to work properly."
       },
       {
         "id": "Lunatic",
@@ -125,7 +125,7 @@
     "hatred": [
       {
         "id": "Organ Grinder",
-        "reason": "When the Organ Grinder causes eyes-closed voting, the Butler may raise a hand to vote, but that vote counts only if their master also votes."
+        "reason": "If the Organ Grinder is causing eyes closed voting, the Butler may raise their hand to vote but their vote is only counted if their master voted too."
       }
     ]
   },
@@ -217,7 +217,7 @@
     "hatred": [
       {
         "id": "Cult Leader",
-        "reason": "If the Demon has the Cult Leader ability, they can’t turn good due to this ability."
+        "reason": "If the Demon has the Cult Leader ability, they can't turn good due to this ability."
       },
       {
         "id": "Drunk",
@@ -225,7 +225,7 @@
       },
       {
         "id": "Goon",
-        "reason": "If the Demon has the Goon ability, they can’t turn good due to this ability."
+        "reason": "If the Demon has the Goon ability, they can't turn good due to this ability."
       },
       {
         "id": "Heretic",
@@ -447,7 +447,7 @@
     "hatred": [
       {
         "id": "Mastermind",
-        "reason": "Only 1 jinxed character can be in play. Evil players start knowing which player and character it is."
+        "reason": "If the Al-Hadikhia dies by execution, and the Mastermind is alive, the Al-Hadikhia chooses 3 good players tonight: if all 3 choose to live, evil wins. Otherwise, good wins."
       },
       {
         "id": "Princess",
@@ -460,7 +460,7 @@
     "hatred": [
       {
         "id": "Engineer",
-        "reason": "Legion and the Engineer can not both be in play at the start of the game. If the Engineer creates Legion, most players (including all evil players) become evil Legion."
+        "reason": "If Legion is created, all evil players become Legion. If Legion is in play, the Engineer starts knowing this but has no ability."
       },
       {
         "id": "Hatter",
@@ -468,7 +468,7 @@
       },
       {
         "id": "Minstrel",
-        "reason": "If Legion is executed during the day, Legion keeps its ability, but the Minstrel may learn who Legion is."
+        "reason": "If Legion died by execution today, Legion keeps their ability, but the Minstrel might learn they are Legion."
       },
       {
         "id": "Politician",
@@ -493,7 +493,7 @@
     "hatred": [
       {
         "id": "Banshee",
-        "reason": "Each night the Leviathan picks a living good player not picked on earlier nights; a chosen Banshee dies and gains its ability."
+        "reason": "Each night*, the Leviathan chooses an alive good player (different to previous nights): a chosen Banshee dies & gains their ability."
       },
       {
         "id": "Exorcist",
@@ -501,7 +501,7 @@
       },
       {
         "id": "Farmer",
-        "reason": "If Leviathan is in play & a Farmer dies by execution, a good player becomes a Farmer that night."
+        "reason": "Each night*, the Leviathan chooses an alive good player (different to previous nights): a chosen Farmer uses their ability but does not die."
       },
       {
         "id": "Grandmother",
@@ -533,11 +533,11 @@
       },
       {
         "id": "Ravenkeeper",
-        "reason": "If Leviathan is in play & the Ravenkeeper dies by execution, they wake that night to use their ability."
+        "reason": "Each night*, the Leviathan chooses an alive player (different to previous nights): a chosen Ravenkeeper uses their ability but does not die."
       },
       {
         "id": "Sage",
-        "reason": "If Leviathan is in play & the Sage dies by execution, they wake that night to use their ability."
+        "reason": "Each night*, the Leviathan chooses an alive good player (different to previous nights): a chosen Sage uses their ability but does not die."
       },
       {
         "id": "Soldier",
@@ -558,7 +558,7 @@
       },
       {
         "id": "Poppy Grower",
-        "reason": "If the Poppy Grower is in play, Minions don't wake together. They are woken one by one, until one of them chooses to take the Lil' Monsta token."
+        "reason": "If Lil' Monsta & the Poppy Grower are alive, Minions wake one by one, until one of them chooses to take the Lil' Monsta token."
       },
       {
         "id": "Psychopath",
@@ -592,11 +592,11 @@
     "hatred": [
       {
         "id": "Atheist",
-        "reason": "During a riot, if the Storyteller is nominated, players vote. If the Storyteller is about to die, the game ends; otherwise Riot nominate again."
+        "reason": "During a riot, if the Storyteller is nominated, players vote. If they are \"about to die\", the game ends. If not, they nominate again."
       },
       {
         "id": "Banshee",
-        "reason": "Each night Riot picks a living good player not picked on earlier nights; a chosen Banshee dies and gains its ability."
+        "reason": "Each night*, Riot chooses an alive good player (different to previous nights): a chosen Banshee dies & gains their ability."
       },
       {
         "id": "Exorcist",
@@ -604,7 +604,7 @@
       },
       {
         "id": "Farmer",
-        "reason": "If a Riot player nominates and kills a Farmer, the Farmer uses their ability tonight."
+        "reason": "Each night*, Riot chooses an alive good player (different to previous nights): a chosen Farmer uses their ability but does not die."
       },
       {
         "id": "Grandmother",
@@ -628,11 +628,11 @@
       },
       {
         "id": "Ravenkeeper",
-        "reason": "If a Riot player nominates and kills the Ravenkeeper, the Ravenkeeper uses their ability tonight."
+        "reason": "Each night*, Riot chooses an alive good player (different to previous nights): a chosen Ravenkeeper uses their ability but does not die."
       },
       {
         "id": "Sage",
-        "reason": "If a Riot player nominates and kills a Sage, the Sage uses their ability tonight."
+        "reason": "Each night*, Riot chooses an alive good player (different to previous nights): a chosen Sage uses their ability but does not die."
       },
       {
         "id": "Soldier",

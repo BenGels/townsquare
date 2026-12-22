@@ -47,7 +47,7 @@
     "setup": false,
     "name": "Revolutionary",
     "team": "fabled",
-    "ability": "2 neighboring players are known to be the same alignment. Once per game, one of them registers falsely."
+    "ability": "2 neighboring players are known to be the same alignment. Once per game, 1 of them registers falsely."
   },
   {
     "id": "fiddler",
@@ -78,7 +78,7 @@
     "setup": false,
     "name": "Fibbin",
     "team": "fabled",
-    "ability": "Once per game, 1 good player might get false information."
+    "ability": "Once per game, 1 good player might get incorrect information."
   },
   {
     "id": "duchess",
