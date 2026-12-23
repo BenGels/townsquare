@@ -280,7 +280,7 @@
       <div
         class="reminder"
         :key="index + reminder.role + ' ' + reminder.name"
-        v-for="(reminder, index) in player.reminders"
+        v-for="(reminder, index) in shownReminders"
         :class="[reminder.role]"
         @click="removeReminder(reminder)"
       >
@@ -322,6 +322,7 @@
 
 <script>
 import { iconUrl } from "../images.js";
+import { defaultSideOf } from "../reminders.js";
 import { remindersOnSide, sideOf, tokenSideOf } from "../reveal.js";
 import Token from "./Token.vue";
 import CameraTile from "./CameraTile.vue";
@@ -376,6 +377,15 @@ export default {
     shownSide: function () {
       if (this.reveal) return this.reveal.side || "";
       return this.isHidden || !this.player.role.id ? "" : tokenSideOf(this.player);
+    },
+    // Without "good" or "evil" if the color of the icon says the same. They stay
+    // for seats without a character, or if the icon looks as always, like for
+    // an evil Lunatic with the token of a Demon.
+    shownReminders: function () {
+      const { role, reminders } = this.player;
+      const side = role.id ? tokenSideOf(this.player) : "";
+      if (side === defaultSideOf(role)) return reminders;
+      return reminders.filter((reminder) => reminder.role !== side);
     },
     // both for a Traveller whose side is not set yet
     otherSides: function () {
