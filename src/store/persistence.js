@@ -4,6 +4,15 @@ export default store => {
       isPublic ? "Town Square" : "Grimoire"
     }`);
 
+  // only the Storyteller decides, players are told whether it is night
+  const saveNight = ({ grimoire, session }) => {
+    if (grimoire.isNight && !session.isSpectator) {
+      localStorage.setItem("night", 1);
+    } else {
+      localStorage.removeItem("night");
+    }
+  };
+
   // initialize data
   if (localStorage.getItem("background")) {
     store.commit("setBackground", localStorage.background);
@@ -61,6 +70,7 @@ export default store => {
   }
   // the Storyteller reloaded the page while revealing the grimoire
   if (localStorage.getItem("reveal")) store.commit("session/setReveal", true);
+  if (localStorage.getItem("night")) store.commit("toggleNight", true);
   if (localStorage.nightTurns) {
     store.commit("players/setNightTurns", JSON.parse(localStorage.nightTurns));
   }
@@ -94,6 +104,9 @@ export default store => {
           localStorage.removeItem("isGrimoire");
         }
         updatePagetitle(state.grimoire.isPublic);
+        break;
+      case "toggleNight":
+        saveNight(state);
         break;
       case "setBackground":
         if (payload) {
@@ -205,6 +218,7 @@ export default store => {
             "session",
             JSON.stringify([payload, state.session.sessionId])
           );
+          saveNight(state);
         }
         break;
       case "session/setSessionId":
@@ -213,8 +227,11 @@ export default store => {
             "session",
             JSON.stringify([state.session.isSpectator, payload])
           );
+          saveNight(state);
         } else {
           localStorage.removeItem("session");
+          // the next session doesn't start in an old night
+          localStorage.removeItem("night");
         }
         break;
       case "session/setPlayerId":
