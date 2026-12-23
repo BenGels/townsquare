@@ -1,4 +1,5 @@
 import { t } from "../../i18n/index.js";
+import { loadGate } from "../gate.js";
 
 const initialState = () => ({
   self: "", // own voice user ID, empty while not connected to voice
@@ -19,6 +20,7 @@ const initialState = () => ({
   // preferred devices, empty for the default
   audioDevice: localStorage.getItem("audioDevice") || "",
   videoDevice: localStorage.getItem("videoDevice") || "",
+  gate: loadGate(), // our microphone is silent below this, 0 to 100
 });
 
 const getters = {

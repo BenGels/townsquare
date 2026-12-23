@@ -1,3 +1,5 @@
+import { openGate } from "./gate.js";
+
 // Every picture is sent to each person separately, so only small groups outside
 // of the Town Square, where cameras are shown large, get the full resolution.
 const VIDEO_QUALITY = {
@@ -84,7 +86,8 @@ export default class VoiceClient {
     this._peers = new Map(); // map of peer ID to connection
     this._ownPeer = "";
     this._wantsVoice = false;
-    this._audioTrack = null;
+    this._audioTrack = null; // the microphone itself
+    this._gate = null; // what others hear of it, see gate.js
     this._videoTrack = null;
     this._wantsVideo = false; // the camera may be paused at night
     this._dayVideo = false; // what we wanted before the night
@@ -105,6 +108,17 @@ export default class VoiceClient {
     return this._store.getters["voice/isCameraBlocked"];
   }
 
+  /**
+   * What we send of our microphone. A paused gate would be silent, so without
+   * a running one others hear everything.
+   */
+  get _sentAudio() {
+    const gate = this._gate;
+    return this._audioTrack && gate && gate.isRunning
+      ? gate.track
+      : this._audioTrack;
+  }
+
   _update(changes) {
     this._store.commit("voice/update", changes);
   }
@@ -115,6 +129,7 @@ export default class VoiceClient {
     else if (action === "toggleAudio") this._toggleAudio();
     else if (action === "toggleVideo") this._toggleVideo();
     else if (action === "setDevice") this._setDevice(params);
+    else if (action === "setGate") this._setGate(params);
     else this._send({ action, ...params });
   }
 
@@ -136,6 +151,7 @@ export default class VoiceClient {
     this._closePeers();
     [this._audioTrack, this._videoTrack].forEach((t) => t && t.stop());
     this._audioTrack = this._videoTrack = null;
+    this._closeGate();
     this._wantsVideo = this._dayVideo = this._isNight = false;
     clearInterval(this._speakingTimer);
     this._closeMeter();
@@ -207,10 +223,23 @@ export default class VoiceClient {
       const isEnabled = this._audioTrack.enabled;
       this._audioTrack.stop();
       this._audioTrack = null;
+      this._closeGate();
       this._update({ audio: false });
       await this._startAudio(isEnabled);
       this._sendMedia();
     }
+  }
+
+  /** Remember below which volume our microphone is silent. */
+  _setGate({ position }) {
+    localStorage.setItem("voiceGate", position);
+    this._update({ gate: position });
+    if (this._gate) this._gate.setPosition(position);
+  }
+
+  _closeGate() {
+    if (this._gate) this._gate.close();
+    this._gate = null;
   }
 
   /**
@@ -236,10 +265,24 @@ export default class VoiceClient {
   async _startAudio(isEnabled = true) {
     const track = await this._getTrack("audio");
     if (!track) return;
-    this._audioTrack = track;
     track.enabled = isEnabled; // never unmute by switching devices
+    const gate = await openGate(track, this._state.gate, () => {
+      if (!gate || gate !== this._gate) return;
+      this._replaceTrack("audio", this._sentAudio);
+      if (!gate.isRunning) gate.resume();
+    });
+    // voice was left or another microphone started in the meantime
+    if (!this._wantsVoice || this._audioTrack) {
+      track.stop();
+      if (gate) gate.close();
+      return;
+    }
+    this._audioTrack = track;
+    this._gate = gate;
+    if (gate) gate.setPosition(this._state.gate);
     track.onended = () => {
       this._audioTrack = null;
+      this._closeGate();
       this._update({
         audio: false,
         error: "Your microphone was disconnected.",
@@ -247,7 +290,7 @@ export default class VoiceClient {
       this._sendMedia();
     };
     this._update({ audio: isEnabled });
-    this._replaceTrack("audio", track);
+    this._replaceTrack("audio", this._sentAudio);
   }
 
   async _toggleAudio() {
@@ -398,7 +441,7 @@ export default class VoiceClient {
       // Both tracks are negotiated once. Muting or switching the camera later
       // only replaces the track and needs no further negotiation.
       if (mode === TALK) {
-        pc.addTransceiver(this._audioTrack || "audio", {
+        pc.addTransceiver(this._sentAudio || "audio", {
           direction: "sendrecv",
         });
       }
@@ -448,7 +491,7 @@ export default class VoiceClient {
           : "inactive";
         if (!this._canSend(connection.mode, kind)) continue;
         await transceiver.sender.replaceTrack(
-          kind === "audio" ? this._audioTrack : this._videoTrack,
+          kind === "audio" ? this._sentAudio : this._videoTrack,
         );
       }
       await pc.setLocalDescription(await pc.createAnswer());
@@ -475,10 +518,12 @@ export default class VoiceClient {
       });
   }
 
-  /** Our own volume, measured directly at the microphone. */
+  /** Our own volume, as others hear it. */
   _ownLevel() {
-    const track = this._audioTrack;
-    if (!track || !track.enabled || track.readyState !== "live") return 0;
+    const microphone = this._audioTrack;
+    if (!microphone || !microphone.enabled) return 0;
+    const track = this._sentAudio;
+    if (track.readyState !== "live") return 0;
     if (!this._meter || this._meter.track !== track) {
       this._closeMeter();
       const Context = window.AudioContext || window.webkitAudioContext;

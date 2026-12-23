@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server/index.js",
     "translation": "node --env-file=.env scripts/fetchTranslation.js",
-    "test": "node --test server/voice.test.js server/chat.test.js server/info.test.js server/scripts.test.js server/accounts.test.js server/i18n.test.js server/permissions.test.js server/server.test.js",
+    "test": "node --test server/voice.test.js server/gate.test.js server/chat.test.js server/info.test.js server/scripts.test.js server/accounts.test.js server/i18n.test.js server/permissions.test.js server/server.test.js",
     "serve": "vite",
     "build": "vite build",
     "lint": "eslint --fix .",

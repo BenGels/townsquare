@@ -11,13 +11,39 @@
           </option>
         </select>
       </label>
-      <div class="meter" :title="$t('Microphone level')">
-        <div :style="{ width: level + '%' }"></div>
-      </div>
+      <input
+        class="gate"
+        :class="{ silent: level < voice.gate }"
+        type="range"
+        min="0"
+        max="100"
+        :value="voice.gate"
+        :style="{ '--level': level + '%' }"
+        :aria-label="$t('Filter quiet sounds')"
+        :title="$t('Filter quiet sounds')"
+        @input="setGate($event.target.value)"
+      />
       <p class="error" v-if="errors.audio" role="alert">{{
         $tMessage(errors.audio)
       }}</p>
-      <p v-else>{{ $t("Say something, the bar should move.") }}</p>
+      <template v-else>
+        <p>{{ $t("Say something, the bar should move.") }}</p>
+        <p>
+          {{
+            $t(
+              voice.gate
+                ? "Others only hear you while the bar is green. Move the mark so that breathing and typing stay left of it."
+                : "The filter is off, others hear every sound.",
+            )
+          }}
+          <a
+            v-if="voice.gate !== DEFAULT_GATE"
+            href="#"
+            @click.prevent="setGate(DEFAULT_GATE)"
+            >{{ $t("Reset the filter") }}</a
+          >
+        </p>
+      </template>
 
       <label>
         {{ $t("Camera") }}
@@ -42,7 +68,12 @@
 import { mapState } from "vuex";
 import Modal from "./Modal.vue";
 import VoiceStream from "../VoiceStream.vue";
+import { DEFAULT_GATE, positionOf } from "../../store/gate.js";
 import { describeMediaError, openDevice } from "../../store/voiceClient.js";
+
+// a click on the keyboard is short, so the loudest part of the time between
+// two updates counts
+const PART = 1024;
 
 export default {
   components: { Modal, VoiceStream },
@@ -57,6 +88,7 @@ export default {
   },
   data() {
     return {
+      DEFAULT_GATE,
       devices: [],
       preview: null,
       level: 0,
@@ -128,13 +160,24 @@ export default {
       this.audioContext = new AudioContext();
       const analyser = this.audioContext.createAnalyser();
       this.audioContext.createMediaStreamSource(stream).connect(analyser);
+      analyser.fftSize = 4 * PART;
       const samples = new Float32Array(analyser.fftSize);
       this.meter = setInterval(() => {
         analyser.getFloatTimeDomainData(samples);
-        const sum = samples.reduce((total, value) => total + value * value, 0);
-        const volume = Math.sqrt(sum / samples.length);
-        this.level = Math.min(100, Math.round(volume * 400));
+        let loudest = 0;
+        for (let i = 0; i < samples.length; i += PART) {
+          const part = samples.subarray(i, i + PART);
+          const sum = part.reduce((total, value) => total + value * value, 0);
+          loudest = Math.max(loudest, Math.sqrt(sum / PART));
+        }
+        this.level = positionOf(loudest);
       }, 80);
+    },
+    setGate(position) {
+      this.$store.commit("voice/command", {
+        action: "setGate",
+        position: Number(position),
+      });
     },
     select(kind, { target }) {
       this.$store.commit("voice/command", {
@@ -178,15 +221,46 @@ p {
 .error {
   color: #ff9c9c;
 }
-.meter {
-  height: 10px;
-  margin-top: 8px;
-  background: var(--raised);
-  border-radius: 5px;
-  overflow: hidden;
-  div {
-    height: 100%;
-    background: #3ecf5a;
+p a {
+  color: var(--accent);
+}
+// the level of the microphone with the mark of the filter on top
+.gate {
+  --bar: #3ecf5a;
+  display: block;
+  width: 100%;
+  height: 28px;
+  margin: 8px 0 0;
+  appearance: none;
+  background: linear-gradient(var(--bar), var(--bar)) left / var(--level) 10px
+      no-repeat,
+    linear-gradient(var(--raised), var(--raised)) center / 100% 10px no-repeat;
+  cursor: pointer;
+  &.silent {
+    --bar: var(--muted);
+  }
+  &::-webkit-slider-runnable-track {
+    height: 28px;
+    background: none;
+  }
+  &::-moz-range-track {
+    height: 28px;
+    background: none;
+  }
+  @mixin mark {
+    box-sizing: border-box;
+    width: 8px;
+    height: 28px;
+    border: 1px solid var(--ground);
+    border-radius: 4px;
+    background: var(--accent);
+  }
+  &::-webkit-slider-thumb {
+    appearance: none;
+    @include mark;
+  }
+  &::-moz-range-thumb {
+    @include mark;
   }
 }
 .preview {
