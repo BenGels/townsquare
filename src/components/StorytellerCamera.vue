@@ -89,12 +89,18 @@ export default {
   align-items: center;
   gap: 4px;
 }
-// the camera is smaller than its name there and the edge of the screen near
-@media (max-width: 600px) {
+// the camera is smaller than its name there and the edge of the screen near;
+// the name is below, next to the camera are the characters of the script
+@media (max-width: 600px), (max-width: 950px) and (max-height: 500px) {
+  #storyteller {
+    top: 8px;
+  }
   #storyteller ::v-deep .label {
+    top: auto;
+    bottom: 0;
     left: 0;
     max-width: 140px;
-    transform: translate(-6px, -50%);
+    transform: translate(-6px, 50%);
   }
 }
 .take {

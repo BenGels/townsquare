@@ -30,7 +30,12 @@
     </header>
     <main
       id="stage"
-      :class="{ cameras: hasCameras, crowded: players.length > 15 }"
+      :class="{
+        cameras: hasCameras,
+        crowded: players.length > 15,
+        scripted: characterCount,
+      }"
+      :style="{ '--characters': characterCount }"
     >
       <div class="backdrop"></div>
       <transition name="blur">
@@ -44,6 +49,7 @@
       </transition>
       <TownSquare></TownSquare>
       <StorytellerCamera></StorytellerCamera>
+      <ScriptStrip v-if="characterCount" />
       <ChatLines></ChatLines>
       <TownInfo v-if="players.length"></TownInfo>
       <RevealPanel />
@@ -85,6 +91,7 @@ import Conversation from "./components/Conversation";
 import StorytellerCamera from "./components/StorytellerCamera";
 import ChatLines from "./components/ChatLines";
 import Voice from "./components/Voice";
+import ScriptStrip from "./components/ScriptStrip";
 import RevealPanel from "./components/RevealPanel";
 import Outcome from "./components/Outcome";
 import Gradients from "./components/Gradients";
@@ -101,6 +108,7 @@ export default {
   components: {
     Outcome,
     RevealPanel,
+    ScriptStrip,
     ChatLines,
     StorytellerCamera,
     AccountModal,
@@ -124,7 +132,13 @@ export default {
     Gradients,
   },
   computed: {
-    ...mapState(["grimoire", "session", "voice"]),
+    ...mapState(["grimoire", "session", "voice", "roles"]),
+    // shown in a row at the top, as soon as there are players
+    characterCount() {
+      if (!this.players.length) return 0;
+      return [...this.roles.values()].filter(({ team }) => team !== "traveler")
+        .length;
+    },
     // whether the camera of a seated player is shown in the circle
     hasCameras() {
       // pictures or placeholders next to every seat during a live session
@@ -329,6 +343,16 @@ textarea {
   --camera: 0px;
   --camera-gap: 0px;
   --seat-scale: 1;
+  // the space for the characters of the script, the circle begins below it
+  --strip-space: 0px;
+  &.scripted {
+    // as large as they fit in one row next to the camera of the Storyteller
+    --strip: min(
+      38px,
+      (100vw - var(--side) - var(--camera) - 52px) / var(--characters)
+    );
+    --strip-space: calc(var(--strip) + 8px);
+  }
   &.cameras {
     --camera: 15.5cqmin;
     --camera-gap: 20px;

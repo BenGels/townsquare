@@ -26,6 +26,7 @@
 - The character reference looks like a printed script sheet, with one character per line; the night order looks like its back
 - The overview of script and teams in the lower right corner is smaller on phones
 - The night order fades characters that are not in play or dead, for the Storyteller with the grimoire open; characters like the Ravenkeeper keep their color in the night of their death; a click on the reminder token next to a character switches it off for this and the following nights, a click on the empty place switches it on again
+- All characters of the script are shown in a row at the top of the Town Square, with their ability under the mouse or after a tap
 - "Grim reveal" in the menu: all tokens of the players are turned over and empty, the Storyteller reveals them one by one or all at once with their real character (also Drunk, Marionette and Alchemist) and side, and announces with an effect for everybody if good or evil has won
 - hovering a seat shows buttons to ask for a private talk and to write a message, the character is now chosen from the menu of the name
 - the reminder selection has a "More" button that shows the reminders of all characters on the script, and it is no longer empty while the grimoire is hidden

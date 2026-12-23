@@ -284,7 +284,7 @@ export default {
 
 .ring {
   position: absolute;
-  inset: 14px 14px 34px;
+  inset: calc(14px + var(--strip-space)) 14px 34px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -295,7 +295,7 @@ export default {
 
 // cameras are outside of the names, so they can use the whole height
 #stage.cameras .ring {
-  inset: 4px;
+  inset: calc(4px + var(--strip-space)) 4px 4px;
 }
 
 .circle {

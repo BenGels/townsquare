@@ -85,7 +85,7 @@ export default {
 <style lang="scss" scoped>
 #reveal {
   position: absolute;
-  top: 12px;
+  top: calc(12px + var(--strip-space));
   right: 12px;
   z-index: 55; // like the panel of a vote
   width: min(250px, calc(100% - 24px));
