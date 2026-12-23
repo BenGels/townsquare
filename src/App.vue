@@ -104,6 +104,8 @@ import InfoModal from "@/components/modals/InfoModal";
 import InfoView from "@/components/InfoView";
 import GameStateModal from "@/components/modals/GameStateModal";
 
+const MAX_CHARACTERS = 26; // in the row at the top
+
 export default {
   components: {
     Outcome,
@@ -133,11 +135,14 @@ export default {
   },
   computed: {
     ...mapState(["grimoire", "session", "voice", "roles"]),
-    // shown in a row at the top, as soon as there are players
+    // shown in a row at the top, as soon as there are players; with too many
+    // characters the icons would be too small
     characterCount() {
       if (!this.players.length) return 0;
-      return [...this.roles.values()].filter(({ team }) => team !== "traveler")
-        .length;
+      const { length } = [...this.roles.values()].filter(
+        ({ team }) => team !== "traveler",
+      );
+      return length > MAX_CHARACTERS ? 0 : length;
     },
     // whether the camera of a seated player is shown in the circle
     hasCameras() {
@@ -352,6 +357,10 @@ textarea {
       (100vw - var(--side) - var(--camera) - 52px) / var(--characters)
     );
     --strip-space: calc(var(--strip) + 8px);
+    // not on phones, see ScriptStrip.vue
+    @media (max-width: 600px), (max-width: 950px) and (max-height: 500px) {
+      --strip-space: 0px;
+    }
   }
   &.cameras {
     --camera: 15.5cqmin;

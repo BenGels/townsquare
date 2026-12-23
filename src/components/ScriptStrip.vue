@@ -62,8 +62,8 @@ export default {
   },
   methods: {
     /**
-     * Show the character closest to the mouse or finger. The icons are small
-     * on a phone, there a finger can also slide along the row.
+     * Show the character closest to the mouse or finger, which can also slide
+     * along the row.
      */
     point({ type, pointerType, clientX }) {
       const isTap = type === "pointerdown";
@@ -142,13 +142,10 @@ li {
     filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
   }
 }
-// tiny icons: more room for the finger, and a magnifier
-@media (max-width: 600px) {
-  ul {
-    padding: 7px 0 20px;
-  }
-  li.active {
-    transform: translateY(9px) scale(2.6);
+// too small to be of use on phones, see also --strip-space in App.vue
+@media (max-width: 600px), (max-width: 950px) and (max-height: 500px) {
+  #script {
+    display: none;
   }
 }
 .ability {
