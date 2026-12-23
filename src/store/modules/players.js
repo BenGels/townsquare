@@ -9,6 +9,7 @@ const NEWPLAYER = {
   isVoteless: false,
   canVoteTwice: false, // a Banshee killed by the Demon, see votes.js
   isDead: false,
+  diedIn: "", // "day" or "night" until the next dawn, only for the Storyteller
   pronouns: "",
 };
 

@@ -548,6 +548,11 @@ export default {
         property,
         value,
       });
+      // some characters have a turn in the night of their death
+      if (property === "isDead") {
+        const { isNight } = this.grimoire;
+        this.updatePlayer("diedIn", value ? (isNight ? "night" : "day") : "");
+      }
       if (closeMenu) {
         this.isMenuOpen = false;
       }

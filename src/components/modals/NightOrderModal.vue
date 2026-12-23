@@ -73,6 +73,7 @@ import nightOrder from "../../nightorder.json";
 import Modal from "./Modal";
 import PlayerCalls from "../PlayerCalls";
 import sheet from "./sheet";
+import { hasTurn } from "../../lastTurn";
 import { mapGetters, mapMutations, mapState } from "vuex";
 
 export default {
@@ -159,12 +160,12 @@ export default {
     }
   },
   methods: {
-    /** Nothing to do tonight: nobody has this character, or all are dead. */
+    /** Nobody has this character, or all are dead and without a turn. */
     isIdle({ team, players }) {
       return (
         this.isInPlayKnown &&
         team !== "fabled" &&
-        players.every(({ isDead }) => isDead)
+        !players.some(hasTurn)
       );
     },
     ...mapMutations(["toggleModal"])

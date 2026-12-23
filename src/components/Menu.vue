@@ -426,6 +426,17 @@ export default {
       this.$store.commit("toggleNight");
       if (this.grimoire.isNight) {
         this.$store.commit("session/setMarkedPlayer", -1);
+      } else {
+        // the dead had their last turn
+        this.players
+          .filter(({ diedIn }) => diedIn)
+          .forEach((player) =>
+            this.$store.commit("players/update", {
+              player,
+              property: "diedIn",
+              value: "",
+            }),
+          );
       }
     },
     ...mapMutations([

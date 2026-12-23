@@ -951,6 +951,7 @@ class LiveSession {
    */
   sendPlayer({ player, property, value }) {
     if (this._isSpectator) return;
+    if (property === "diedIn") return; // only for the own night order
     const index = this._store.state.players.players.indexOf(player);
     // the Banshee's reminder says if everybody may see two hands
     if (
