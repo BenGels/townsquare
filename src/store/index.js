@@ -135,6 +135,8 @@ export default createStore({
     jinxes
   },
   getters: {
+    /** the numbers of the night order at the seats, never by day */
+    hasNightOrder: ({ grimoire }) => grimoire.isNight && grimoire.isNightOrder,
     /**
      * The house rules that the Bootlegger brings along, from the head of the
      * script: {"id": "_meta", "bootlegger": ["…"]}

@@ -47,7 +47,7 @@
           >
             <div
               class="night-order first"
-              v-if="nightOrder.get(role).first && grimoire.isNightOrder"
+              v-if="hasNightOrder && nightOrder.get(role).first"
             >
               <em>{{ nightOrder.get(role).first }}.</em>
               <span v-if="role.firstNightReminder">{{
@@ -56,7 +56,7 @@
             </div>
             <div
               class="night-order other"
-              v-if="nightOrder.get(role).other && grimoire.isNightOrder"
+              v-if="hasNightOrder && nightOrder.get(role).other"
             >
               <em>{{ nightOrder.get(role).other }}.</em>
               <span v-if="role.otherNightReminder">{{
@@ -114,7 +114,10 @@ export default {
     ReminderModal,
   },
   computed: {
-    ...mapGetters({ nightOrder: "players/nightOrder" }),
+    ...mapGetters({
+      nightOrder: "players/nightOrder",
+      hasNightOrder: "hasNightOrder",
+    }),
     ...mapGetters(["houseRules"]),
     ...mapState(["grimoire", "roles", "session"]),
     ...mapState("players", ["players", "bluffs", "fabled"]),
@@ -636,8 +639,9 @@ export default {
   em {
     font-style: normal;
     position: absolute;
-    width: 40px;
-    height: 40px;
+    width: 30px;
+    height: 30px;
+    font-size: 14px;
     border-radius: 50%;
     border: 1px solid var(--line);
     filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.5));
@@ -669,7 +673,7 @@ export default {
   .fabled &.first {
     span {
       right: auto;
-      left: 40px;
+      left: 30px;
       &:after {
         left: auto;
         right: 100%;

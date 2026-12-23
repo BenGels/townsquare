@@ -24,7 +24,7 @@
       <div
         class="night-order first"
         v-if="
-          !isHidden && nightOrder.get(player).first && grimoire.isNightOrder
+          !isHidden && hasNightOrder && nightOrder.get(player).first
         "
       >
         <em>{{ nightOrder.get(player).first }}.</em>
@@ -35,7 +35,7 @@
       <div
         class="night-order other"
         v-if="
-          !isHidden && nightOrder.get(player).other && grimoire.isNightOrder
+          !isHidden && hasNightOrder && nightOrder.get(player).other
         "
       >
         <em>{{ nightOrder.get(player).other }}.</em>
@@ -356,7 +356,10 @@ export default {
   computed: {
     ...mapState("players", ["players"]),
     ...mapState(["grimoire", "session", "voice"]),
-    ...mapGetters({ nightOrder: "players/nightOrder" }),
+    ...mapGetters({
+      nightOrder: "players/nightOrder",
+      hasNightOrder: "hasNightOrder",
+    }),
     index: function () {
       return this.players.indexOf(this.player);
     },

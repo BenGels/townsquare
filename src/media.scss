@@ -2,11 +2,12 @@
 // Large devices (desktops, less than 1200px)
 @media screen and (max-width: 1199.98px) {
   .night-order em {
-    width: 30px;
-    height: 30px;
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
   }
   .fabled .night-order.first span {
-    left: 30px;
+    left: 24px;
   }
 }
 
@@ -16,11 +17,12 @@
     font-size: 20px;
   }
   .night-order em {
-    width: 20px;
-    height: 20px;
+    width: 16px;
+    height: 16px;
+    font-size: 10px;
   }
   .fabled .night-order.first span {
-    left: 20px;
+    left: 16px;
   }
   #townsquare {
     padding: 10px;
