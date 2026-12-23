@@ -1,5 +1,5 @@
 <template>
-  <!-- all characters of the script in one row, next to the Storyteller -->
+  <!-- all characters of the script in one row at the bottom -->
   <div id="script" v-if="characters.length">
     <ul
       ref="list"
@@ -80,7 +80,7 @@ export default {
       // a second tap closes it
       if (isTap && index === this.shown) return this.leave({});
       this.shown = index;
-      // below the icon, but never outside of the Town Square
+      // above the icon, but never outside of the Town Square
       const stage = this.$el.parentElement.getBoundingClientRect();
       const width = Math.min(WIDTH, stage.width - 16);
       const middle = (boxes[index].left + boxes[index].right) / 2;
@@ -107,8 +107,8 @@ export default {
 // --strip is the size of an icon, see App.vue
 #script {
   position: absolute;
-  top: 0;
-  left: calc(var(--camera) + 22px);
+  bottom: 0;
+  left: 8px;
   right: 8px;
   z-index: 56; // the text is above the panel of a vote
   pointer-events: none;
@@ -118,7 +118,7 @@ ul {
   justify-content: center;
   width: fit-content;
   margin: 0 auto;
-  padding: 4px 0 6px;
+  padding: 6px 0 4px;
   pointer-events: auto;
   touch-action: none; // sliding along the row doesn't move the page
   cursor: help;
@@ -150,7 +150,7 @@ li {
 }
 .ability {
   position: absolute;
-  top: calc(100% + 2px);
+  bottom: calc(100% + 4px);
   width: min(280px, 100vw - 16px);
   padding: 8px 12px;
   font-size: 0.9rem;

@@ -406,7 +406,7 @@ export default {
 
 #vote {
   position: absolute;
-  inset: var(--strip-space) 0 0; // the middle of the circle
+  inset: 0 0 var(--strip-space); // the middle of the circle
   // no own layer: the hands stay below the seats, the panel above the corners
   display: flex;
   align-items: center;

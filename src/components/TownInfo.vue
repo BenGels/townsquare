@@ -96,7 +96,7 @@ export default {
 .info {
   position: absolute;
   right: 10px;
-  bottom: 30px; // above the version
+  bottom: calc(30px + var(--strip-space)); // above the version
   max-width: 230px;
   padding: 6px 14px;
   text-align: center;
@@ -139,7 +139,7 @@ export default {
     color: var(--accent);
   }
   @media (max-width: 900px) {
-    bottom: 10px;
+    bottom: calc(10px + var(--strip-space));
   }
   @media (max-aspect-ratio: 11/7) {
     max-width: 200px;

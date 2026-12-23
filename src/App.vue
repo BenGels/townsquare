@@ -72,7 +72,7 @@
     </div>
     <Outcome />
     <Gradients />
-    <span id="version">v{{ version }}</span>
+    <span id="version" :class="{ raised: characterCount }">v{{ version }}</span>
   </div>
 </template>
 
@@ -104,7 +104,7 @@ import InfoModal from "@/components/modals/InfoModal";
 import InfoView from "@/components/InfoView";
 import GameStateModal from "@/components/modals/GameStateModal";
 
-const MAX_CHARACTERS = 26; // in the row at the top
+const MAX_CHARACTERS = 26; // in the row at the bottom
 
 export default {
   components: {
@@ -135,7 +135,7 @@ export default {
   },
   computed: {
     ...mapState(["grimoire", "session", "voice", "roles"]),
-    // shown in a row at the top, as soon as there are players; with too many
+    // shown in a row at the bottom, as soon as there are players; with too many
     // characters the icons would be too small
     characterCount() {
       if (!this.players.length) return 0;
@@ -348,13 +348,13 @@ textarea {
   --camera: 0px;
   --camera-gap: 0px;
   --seat-scale: 1;
-  // the space for the characters of the script, the circle begins below it
+  // the space for the characters of the script, the circle ends above it
   --strip-space: 0px;
   &.scripted {
-    // as large as they fit in one row next to the camera of the Storyteller
+    // as large as they fit in one row
     --strip: min(
       38px,
-      (100vw - var(--side) - var(--camera) - 52px) / var(--characters)
+      (100vw - var(--side) - 40px) / var(--characters)
     );
     --strip-space: calc(var(--strip) + 8px);
     // not on phones, see ScriptStrip.vue
@@ -431,6 +431,10 @@ video#background {
   bottom: 8px;
   font-size: 0.75rem;
   color: var(--muted);
+  // above the characters of the script
+  &.raised {
+    bottom: 50px;
+  }
 }
 
 .blur-enter-active,
