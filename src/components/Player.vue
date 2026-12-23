@@ -191,89 +191,101 @@
         </div>
       </div>
 
-      <transition name="fold">
-        <ul class="menu" v-if="isMenuOpen">
-          <li
-            @click="changePronouns"
-            v-if="
-              !session.isSpectator ||
-              (session.isSpectator && player.id === session.playerId)
-            "
-          >
-            <font-awesome-icon icon="venus-mars" />{{ $t("Change Pronouns") }}
-          </li>
-          <li
-            @click="changeRole"
-            v-if="
-              !session.isSpectator ||
-              (player.role.team !== 'traveler' && !isHidden)
-            "
-          >
-            <font-awesome-icon icon="theater-masks" />{{ $t("Change character") }}
-          </li>
-          <template v-if="player.role.id && !isHidden">
-            <li v-for="side in otherSides" :key="side" @click="changeSide(side)">
-              <font-awesome-icon
-                :icon="side === 'evil' ? 'thumbs-down' : 'thumbs-up'"
-              />{{ $t(side === "evil" ? "Make evil" : "Make good") }}
-            </li>
-          </template>
-          <li
-            @click="changeName"
-            v-if="!session.isSpectator || player.id === session.playerId"
-          >
-            <font-awesome-icon icon="user-edit" />{{ $t("Rename") }}
-          </li>
-          <template v-if="!session.isSpectator">
-            <li @click="movePlayer()" :class="{ disabled: session.lockedVote }">
-              <font-awesome-icon icon="redo-alt" />
-              {{ $t("Move player") }}
-            </li>
-            <li @click="swapPlayer()" :class="{ disabled: session.lockedVote }">
-              <font-awesome-icon icon="exchange-alt" />
-              {{ $t("Swap seats") }}
-            </li>
-            <li @click="removePlayer" :class="{ disabled: session.lockedVote }">
+      <!-- next to the seat, or at the bottom of small screens -->
+      <Teleport to="body" :disabled="!isSheet">
+        <div
+          class="menu-backdrop"
+          v-if="isMenuOpen && isSheet"
+          @click="isMenuOpen = false"
+        ></div>
+        <transition :name="isSheet ? 'sheet' : 'fold'">
+          <ul class="menu" :class="{ sheet: isSheet }" v-if="isMenuOpen">
+            <li v-if="isSheet" class="title" @click="isMenuOpen = false">
+              <strong>{{ player.name }}</strong>
               <font-awesome-icon icon="times-circle" />
-              {{ $t("Remove") }}
-            </li>
-            <li @click="emptySeat" v-if="player.id && session.sessionId">
-              <font-awesome-icon icon="chair" />
-              {{ $t("Empty seat") }}
             </li>
             <li
-              @click="giveUpStoryteller"
-              v-if="!player.id && session.sessionId"
-              :class="{ disabled: session.nomination }"
+              @click="changePronouns"
+              v-if="
+                !session.isSpectator ||
+                (session.isSpectator && player.id === session.playerId)
+              "
             >
-              <font-awesome-icon icon="chair" />
-              {{ $t("Sit here as a player") }}
+              <font-awesome-icon icon="venus-mars" />{{ $t("Change Pronouns") }}
             </li>
-            <template v-if="!session.nomination">
-              <li @click="nominatePlayer()">
-                <font-awesome-icon icon="hand-point-right" />
-                {{ $t("Nomination") }}
+            <li
+              @click="changeRole"
+              v-if="
+                !session.isSpectator ||
+                (player.role.team !== 'traveler' && !isHidden)
+              "
+            >
+              <font-awesome-icon icon="theater-masks" />{{ $t("Change character") }}
+            </li>
+            <template v-if="player.role.id && !isHidden">
+              <li v-for="side in otherSides" :key="side" @click="changeSide(side)">
+                <font-awesome-icon
+                  :icon="side === 'evil' ? 'thumbs-down' : 'thumbs-up'"
+                />{{ $t(side === "evil" ? "Make evil" : "Make good") }}
               </li>
             </template>
-          </template>
-          <li @click="giveVoteToken" v-if="canGiveToken">
-            <font-awesome-icon icon="vote-yea" />
-            {{ $t("Give your vote token") }}
-          </li>
-          <li
-            @click="claimSeat"
-            v-if="session.isSpectator"
-            :class="{ disabled: player.id && player.id !== session.playerId }"
-          >
-            <font-awesome-icon icon="chair" />
-            <template v-if="!player.id"> {{ $t("Claim seat") }} </template>
-            <template v-else-if="player.id === session.playerId">
-              {{ $t("Vacate seat") }}
+            <li
+              @click="changeName"
+              v-if="!session.isSpectator || player.id === session.playerId"
+            >
+              <font-awesome-icon icon="user-edit" />{{ $t("Rename") }}
+            </li>
+            <template v-if="!session.isSpectator">
+              <li @click="movePlayer()" :class="{ disabled: session.lockedVote }">
+                <font-awesome-icon icon="redo-alt" />
+                {{ $t("Move player") }}
+              </li>
+              <li @click="swapPlayer()" :class="{ disabled: session.lockedVote }">
+                <font-awesome-icon icon="exchange-alt" />
+                {{ $t("Swap seats") }}
+              </li>
+              <li @click="removePlayer" :class="{ disabled: session.lockedVote }">
+                <font-awesome-icon icon="times-circle" />
+                {{ $t("Remove") }}
+              </li>
+              <li @click="emptySeat" v-if="player.id && session.sessionId">
+                <font-awesome-icon icon="chair" />
+                {{ $t("Empty seat") }}
+              </li>
+              <li
+                @click="giveUpStoryteller"
+                v-if="!player.id && session.sessionId"
+                :class="{ disabled: session.nomination }"
+              >
+                <font-awesome-icon icon="chair" />
+                {{ $t("Sit here as a player") }}
+              </li>
+              <template v-if="!session.nomination">
+                <li @click="nominatePlayer()">
+                  <font-awesome-icon icon="hand-point-right" />
+                  {{ $t("Nomination") }}
+                </li>
+              </template>
             </template>
-            <template v-else> {{ $t("Seat occupied") }}</template>
-          </li>
-        </ul>
-      </transition>
+            <li @click="giveVoteToken" v-if="canGiveToken">
+              <font-awesome-icon icon="vote-yea" />
+              {{ $t("Give your vote token") }}
+            </li>
+            <li
+              @click="claimSeat"
+              v-if="session.isSpectator"
+              :class="{ disabled: player.id && player.id !== session.playerId }"
+            >
+              <font-awesome-icon icon="chair" />
+              <template v-if="!player.id"> {{ $t("Claim seat") }} </template>
+              <template v-else-if="player.id === session.playerId">
+                {{ $t("Vacate seat") }}
+              </template>
+              <template v-else> {{ $t("Seat occupied") }}</template>
+            </li>
+          </ul>
+        </transition>
+      </Teleport>
     </div>
 
     <template v-if="player.reminders">
@@ -323,6 +335,7 @@
 <script>
 import { iconUrl } from "../images.js";
 import { defaultSideOf } from "../reminders.js";
+import { smallScreen } from "../smallScreen.js";
 import { remindersOnSide, sideOf, tokenSideOf } from "../reveal.js";
 import Token from "./Token.vue";
 import CameraTile from "./CameraTile.vue";
@@ -373,6 +386,7 @@ export default {
     turnRole: function () {
       return this.$store.getters["players/turnRoleOf"](this.player);
     },
+    isSheet: () => smallScreen.matches,
     // the side the token shows, players only know what they noted themselves
     shownSide: function () {
       if (this.reveal) return this.reveal.side || "";
@@ -1366,6 +1380,77 @@ li.move:not(.from) .player .overlay svg.move {
   svg {
     margin-right: 2px;
   }
+}
+
+// on small screens there is no space next to the seat
+.menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(0, 0, 0, 0.5);
+}
+.menu.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  z-index: 91;
+  width: calc(100vw - 20px);
+  max-width: 420px;
+  max-height: calc(100vh - 20px);
+  max-height: calc(100dvh - 20px);
+  margin: 0 auto;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 6px;
+    &.disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+  }
+  .title {
+    justify-content: space-between;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+  }
+  svg {
+    width: 1.25em;
+    margin: 0;
+  }
+
+  // phones on their side
+  @media (max-height: 500px) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    max-width: 560px;
+    .title {
+      grid-column: 1 / -1;
+    }
+  }
+}
+.sheet-enter-active,
+.sheet-leave-active {
+  transition:
+    transform 200ms,
+    opacity 200ms;
+}
+.sheet-enter-from,
+.sheet-leave-to {
+  transform: translateY(40px);
+  opacity: 0;
 }
 
 /***** Ability text *****/

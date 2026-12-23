@@ -121,8 +121,13 @@ export default {
     white-space: nowrap;
   }
   .edition {
+    strong {
+      max-width: 100%;
+    }
     font-size: 1.1rem;
     line-height: 1.15;
+    // names of files have no spaces
+    overflow-wrap: anywhere;
     img {
       max-width: 100%;
       max-height: 60px;

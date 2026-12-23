@@ -333,6 +333,10 @@ textarea {
   > img {
     width: 32px;
     height: 32px;
+    // the buttons need the space
+    @media (max-width: 440px) {
+      display: none;
+    }
   }
   .phase {
     padding: 2px 12px;

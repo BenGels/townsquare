@@ -474,6 +474,10 @@ export default {
       color: var(--accent);
     }
   }
+  @media (max-width: 440px) {
+    gap: 10px;
+  }
+
   > span.off {
     color: var(--danger);
   }
@@ -523,6 +527,10 @@ export default {
     right: 0;
     top: calc(100% + 10px);
     width: 270px;
+    // phones on their side
+    max-height: calc(100vh - var(--bar) - 10px);
+    max-height: calc(100dvh - var(--bar) - 10px);
+    overflow-y: auto;
     padding: 6px;
     background: var(--surface);
     border: 1px solid var(--line);
