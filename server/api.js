@@ -126,6 +126,7 @@ module.exports = function createApi({
   };
 
   return {
+    getAddress,
     authenticate: (req) => accounts.authenticate(getToken(req)),
     async handle(req, res, pathname) {
       const reply = (status, body) => {

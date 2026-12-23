@@ -12,6 +12,20 @@ const SEAT_TIMEOUT = 5 * 60 * 1000;
 const SEAT_NAME = /^\s*(seat|platz|sitz|player|spieler)?\s*\d+\s*$/i;
 const MAX_NAME = 40;
 const SEAT_KEY = "seat"; // the seat this browser had, to take it back
+/**
+ * The secret key of this browser. The server makes the public player ID from
+ * it, so nobody else can connect as this player.
+ */
+function playerKey() {
+  let key = localStorage.getItem("playerKey");
+  if (!key) {
+    key = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+      byte.toString(16).padStart(2, "0"),
+    ).join("");
+    localStorage.setItem("playerKey", key);
+  }
+  return key;
+}
 // a player who took over as Storyteller connects with this token
 const hostTokenKey = (channel) => "hostToken:" + channel;
 
@@ -63,11 +77,12 @@ class LiveSession {
       this._wss +
         channel +
         "/" +
-        (this._isSpectator ? this._store.state.session.playerId : "host") +
-        (!this._isSpectator && token ? "?token=" + token : ""),
+        (this._isSpectator ? "player" : "host") +
+        "?key=" +
+        playerKey() +
+        (!this._isSpectator && token ? "&token=" + token : ""),
     );
     this._socket.addEventListener("message", this._handleMessage.bind(this));
-    this._socket.onopen = this._onOpen.bind(this);
     this._socket.onclose = (err) => {
       this._socket = null;
       clearInterval(this._pingTimer);
@@ -124,10 +139,11 @@ class LiveSession {
   }
 
   /**
-   * Open event handler for socket.
+   * The server accepted the connection and told us our player ID.
    * @private
    */
-  _onOpen() {
+  _onWelcome({ playerId }) {
+    this._store.commit("session/setPlayerId", playerId);
     if (this._isSpectator) {
       this._reclaimPending = true;
       this._sendDirect(
@@ -193,6 +209,9 @@ class LiveSession {
     }
     this._store.commit("session/setWaiting", false);
     switch (command) {
+      case "welcome":
+        this._onWelcome(params);
+        break;
       case "getGamestate":
         this.sendGamestate(params);
         break;
@@ -423,16 +442,9 @@ class LiveSession {
 
   /**
    * Connect to a new live session, either as host or spectator.
-   * Set a unique playerId if there isn't one yet.
    * @param channel
    */
   connect(channel) {
-    if (!this._store.state.session.playerId) {
-      this._store.commit(
-        "session/setPlayerId",
-        Math.random().toString(36).substr(2),
-      );
-    }
     this._pings = {};
     this._store.commit("session/setPlayerCount", 0);
     this._store.commit("session/setPing", 0);
@@ -1071,11 +1083,12 @@ class LiveSession {
    * Update a pronouns based on incoming data.
    * @param index
    * @param value
+   * @param from ID of the player who sent it, none if it was the ST
    * @private
    */
-  _updatePlayerPronouns([index, value]) {
+  _updatePlayerPronouns([index, value, from]) {
     const player = this._store.state.players.players[index];
-
+    if (!player || (from && player.id !== from)) return;
     this._store.commit("players/update", {
       player,
       property: "pronouns",
@@ -1362,9 +1375,12 @@ class LiveSession {
    * @param index
    * @param vote
    * @param fromST
+   * @param from ID of the player who sent it, none if it was the ST
    */
-  _handleVote([index, vote, fromST]) {
+  _handleVote([index, vote, fromST, from]) {
     const { session, players } = this._store.state;
+    const player = players.players[index];
+    if (!player || (from && player.id !== from)) return;
     const playerCount = players.players.length;
     const indexAdjusted =
       (index - 1 + playerCount - session.nomination[1]) % playerCount;

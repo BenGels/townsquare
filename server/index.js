@@ -11,6 +11,7 @@ const setupAdmin = require("./setupAdmin");
 const createVoice = require("./voice");
 const handleChat = require("./chat");
 const handleInfo = require("./info");
+const { playerIdOf, route } = require("./permissions");
 
 // Create a Registry which registers the metrics
 const register = new client.Registry();
@@ -20,6 +21,13 @@ register.setDefaultLabels({
 });
 
 const PING_INTERVAL = 30000; // 30 seconds
+const MAX_MESSAGES = (5 * PING_INTERVAL) / 1000; // per interval
+const MAX_VOICE_MESSAGES = (100 * PING_INTERVAL) / 1000;
+// only the Storyteller sends large messages, e.g. a script or the grimoire
+const MAX_PLAYER_MESSAGE = 64 * 1024;
+const MAX_CONNECTIONS = 1000;
+const MAX_CONNECTIONS_PER_ADDRESS = 60;
+const MAX_CONNECTIONS_PER_CHANNEL = 100;
 
 const isDevelopment = process.env.NODE_ENV === "development";
 const PORT = process.env.PORT || (isDevelopment ? 8081 : 8080);
@@ -93,22 +101,22 @@ const api = createApi({
  * @returns {[number, string]|undefined} close code and reason if it may not
  */
 function refuseConnection(ws, req) {
-  if (
-    !/^[0-9a-z]{1,10}$/.test(ws.channel) ||
-    !/^[0-9a-z]{1,30}$/.test(ws.playerId)
-  ) {
+  if (!/^[0-9a-z]{1,10}$/.test(ws.channel)) {
     return [1000, "Invalid session name."];
   }
+  const noKey = [1000, "Please reload the page to get the new version."];
   const session = sessions.get(ws.channel);
   if (ws.playerId !== "host") {
     // the client keeps trying until the Storyteller is there
-    return session ? undefined : [4404, "Waiting for the Storyteller."];
+    if (!session) return [4404, "Waiting for the Storyteller."];
+    return ws.ownId ? undefined : noKey;
   }
   // a Storyteller who took over from somebody else connects with their token
   if (session && (session.hostToken || session.vacant || session.granted)) {
     if (!session.hostToken || ws.hostToken !== session.hostToken) {
       return [1000, "This session has another Storyteller now."];
     }
+    if (!ws.ownId) return noKey;
     session.vacant = null;
     session.granted = null;
     session.hostSeen = Date.now();
@@ -119,13 +127,15 @@ function refuseConnection(ws, req) {
   if (session && session.owner !== account.username) {
     return [1000, "This session belongs to another Storyteller."];
   }
+  if (!ws.ownId) return noKey;
   sessions.set(ws.channel, { owner: account.username, hostSeen: Date.now() });
 }
 
 const wss = new WebSocket.Server({
   server,
   maxPayload: 1024 * 1024,
-  verifyClient: isOriginAllowed
+  verifyClient: info =>
+    wss.clients.size < MAX_CONNECTIONS && isOriginAllowed(info)
 });
 
 const voice = createVoice({
@@ -139,17 +149,11 @@ const voice = createVoice({
     : [{ urls: "stun:stun.l.google.com:19302" }]
 });
 
-// voice commands may only ever be created by the server itself
-const isVoiceCommand = message =>
-  Array.isArray(message) && /^voice/i.test(String(message[0]));
-
 function noop() {}
 
 // calculate latency on heartbeat
 function heartbeat() {
   this.latency = Math.round((new Date().getTime() - this.pingStart) / 2);
-  this.counter = 0;
-  this.voiceCounter = 0;
   this.isAlive = true;
 }
 
@@ -219,12 +223,25 @@ for (let metric in metrics) {
 
 // a new client connects
 wss.on("connection", function connection(ws, req) {
-  // url pattern: clocktower.online/<channel>/<playerId|host>
+  // without this, a single broken message would stop the whole server
+  ws.on("error", err => {
+    console.log("connection error", err.message);
+    ws.terminate();
+  });
+  // url pattern: clocktower.online/<channel>/<player|host>?key=<secret key>
   const [pathname, query = ""] = req.url.split("?");
   const url = pathname.toLocaleLowerCase().split("/");
-  ws.hostToken = String(new URLSearchParams(query).get("token") || "");
-  ws.playerId = url.pop();
+  const values = new URLSearchParams(query);
+  ws.hostToken = String(values.get("token") || "");
+  ws.ownId = playerIdOf(values.get("key"));
+  ws.playerId = url.pop() === "host" ? "host" : ws.ownId;
   ws.channel = url.pop();
+  ws.address = api.getAddress(req);
+  const isCrowded =
+    [...wss.clients].filter(({ address }) => address === ws.address).length >
+      MAX_CONNECTIONS_PER_ADDRESS ||
+    (channels[ws.channel] || []).length >= MAX_CONNECTIONS_PER_CHANNEL;
+  if (isCrowded) return ws.close(1013, "Too many connections.");
   const refusal = refuseConnection(ws, req);
   if (refusal) return ws.close(...refusal);
   // check for another host on this channel
@@ -256,6 +273,8 @@ wss.on("connection", function connection(ws, req) {
   // start ping pong
   ws.ping(noop);
   ws.on("pong", heartbeat);
+  // players learn their own ID, the Storyteller needs it to become a player
+  sendTo(ws, "welcome", { playerId: ws.ownId });
   // set up voice chat
   voice.connect(ws);
   ws.on("close", () => voice.disconnect(ws));
@@ -272,15 +291,18 @@ wss.on("connection", function connection(ws, req) {
     metrics.messages_incoming.inc();
     // a Storyteller who handed over their role has nothing more to say
     if (ws.handedOver) return;
+    // the page never sends binary data
+    if (typeof data !== "string") return ws.terminate();
     // voice messages are never logged and have their own limit, because
     // connecting to a full Town Square takes a burst of signaling messages
-    if (typeof data === "string" && data.startsWith('["voice",')) {
+    if (data.startsWith('["voice",')) {
       ws.voiceCounter++;
-      if (ws.voiceCounter > (100 * PING_INTERVAL) / 1000) {
+      if (ws.voiceCounter > MAX_VOICE_MESSAGES) {
         ws.close(1000, "Too many voice messages, please reload the page.");
         metrics.connection_terminated_spam.inc();
         return;
       }
+      if (isTooLong(ws, data)) return;
       try {
         voice.handle(ws, JSON.parse(data)[1]);
       } catch (e) {
@@ -290,7 +312,7 @@ wss.on("connection", function connection(ws, req) {
     }
     // check rate limit (max 5msg/second)
     ws.counter++;
-    if (ws.counter > (5 * PING_INTERVAL) / 1000) {
+    if (ws.counter > MAX_MESSAGES) {
       console.log(ws.channel, "disconnecting user due to spam");
       ws.close(
         1000,
@@ -299,121 +321,60 @@ wss.on("connection", function connection(ws, req) {
       metrics.connection_terminated_spam.inc();
       return;
     }
-    const messageType = data
-      .toLocaleLowerCase()
-      .substr(1)
-      .split(",", 1)
-      .pop();
-    switch (messageType) {
-      case '"ping"':
-        // ping messages will only be sent host -> all or all -> host
-        channels[ws.channel].forEach(function each(client) {
-          if (
-            client !== ws &&
-            client.readyState === WebSocket.OPEN &&
-            (ws.playerId === "host" || client.playerId === "host")
-          ) {
-            client.send(
-              data.replace(/latency/, (client.latency || 0) + (ws.latency || 0))
-            );
-            metrics.messages_outgoing.inc();
-          }
-        });
-        break;
-      case '"chat"':
-        // never passed on as it is, see chat.js
-        try {
-          handleChat(
-            ws,
-            JSON.parse(data)[1],
-            channels[ws.channel].filter(c => c.readyState === WebSocket.OPEN),
-            (client, command, params) => {
-              client.send(JSON.stringify([command, params]));
-              metrics.messages_outgoing.inc();
-            }
-          );
-        } catch (e) {
-          console.log("error handling chat message", e.message);
-        }
-        break;
-      case '"info"':
-      case '"infoseen"':
-      case '"inforeply"':
-        // never passed on as it is, see info.js
-        try {
-          const [command, params] = JSON.parse(data);
-          handleInfo(
-            ws,
-            command,
-            params,
-            channels[ws.channel].filter(c => c.readyState === WebSocket.OPEN),
-            (client, command, params) => {
-              client.send(JSON.stringify([command, params]));
-              metrics.messages_outgoing.inc();
-            }
-          );
-        } catch (e) {
-          console.log("error handling info message", e.message);
-        }
-        break;
-      case '"handover"':
-      case '"takehost"':
-        try {
-          handleHandover(ws, JSON.parse(data));
-        } catch (e) {
-          console.log("error handling handover", e.message);
-        }
-        break;
-      case '"direct"':
-        // handle "direct" messages differently
-        console.log(
-          new Date(),
-          wss.clients.size,
-          ws.channel,
-          ws.playerId,
-          data
-        );
-        try {
-          const dataToPlayer = JSON.parse(data)[1];
-          channels[ws.channel].forEach(function each(client) {
-            if (
-              client !== ws &&
-              client.readyState === WebSocket.OPEN &&
-              dataToPlayer[client.playerId] &&
-              !isVoiceCommand(dataToPlayer[client.playerId])
-            ) {
-              client.send(JSON.stringify(dataToPlayer[client.playerId]));
-              metrics.messages_outgoing.inc();
-            }
-          });
-        } catch (e) {
-          console.log("error parsing direct message JSON", e);
-        }
-        break;
-      default:
-        // all other messages
-        try {
-          if (isVoiceCommand(JSON.parse(data))) return;
-        } catch (e) {
-          return;
-        }
-        console.log(
-          new Date(),
-          wss.clients.size,
-          ws.channel,
-          ws.playerId,
-          data
-        );
-        channels[ws.channel].forEach(function each(client) {
-          if (client !== ws && client.readyState === WebSocket.OPEN) {
-            client.send(data);
-            metrics.messages_outgoing.inc();
-          }
-        });
-        break;
+    if (isTooLong(ws, data)) return;
+    try {
+      const message = JSON.parse(data);
+      if (Array.isArray(message)) handleMessage(ws, message);
+    } catch (e) {
+      console.log("error handling message", e.message);
     }
   });
 });
+
+const isTooLong = (ws, data) =>
+  ws.playerId !== "host" && data.length > MAX_PLAYER_MESSAGE;
+
+function handleMessage(ws, message) {
+  const [command, params] = message;
+  const clients = channels[ws.channel].filter(
+    client => client.readyState === WebSocket.OPEN
+  );
+  switch (command) {
+    case "ping":
+      // ping messages will only be sent host -> all or all -> host
+      clients.forEach(client => {
+        if (client === ws) return;
+        if (ws.playerId !== "host" && client.playerId !== "host") return;
+        const latency = (client.latency || 0) + (ws.latency || 0);
+        const id = ws.playerId === "host" ? Object(params)[0] : ws.playerId;
+        sendTo(client, "ping", [id, latency]);
+      });
+      break;
+    case "chat":
+      // never passed on as it is, see chat.js
+      handleChat(ws, params, clients, sendTo);
+      break;
+    case "info":
+    case "infoSeen":
+    case "infoReply":
+      // never passed on as it is, see info.js
+      handleInfo(ws, command, params, clients, sendTo);
+      break;
+    case "handover":
+    case "takeHost":
+      handleHandover(ws, message);
+      break;
+    default:
+      // players may only send a few messages, see permissions.js
+      route(ws.playerId, message).forEach(({ to, message }) => {
+        clients.forEach(client => {
+          if (client === ws || (to !== "all" && client.playerId !== to)) return;
+          sendTo(client, ...message);
+        });
+      });
+      break;
+  }
+}
 
 function sendTo(ws, command, params) {
   if (ws.readyState !== WebSocket.OPEN) return;
@@ -437,6 +398,7 @@ function handleHandover(ws, [command, params]) {
     const { state, public: shown } = params || {};
     if (!state || typeof state !== "object") return;
     if (!shown || typeof shown !== "object" || !shown.gs) return;
+    JSON.stringify(params); // throws if it could not be sent later
     ws.handedOver = true;
     session.vacant = { state, public: shown };
     session.granted = null;
@@ -463,6 +425,8 @@ const interval = setInterval(function ping() {
       return ws.terminate();
     }
     ws.isAlive = false;
+    ws.counter = 0;
+    ws.voiceCounter = 0;
     ws.pingStart = new Date().getTime();
     ws.ping(noop);
   });

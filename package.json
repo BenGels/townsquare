@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server/index.js",
     "translation": "node --env-file=.env scripts/fetchTranslation.js",
-    "test": "node --test server/voice.test.js server/chat.test.js server/info.test.js server/scripts.test.js server/accounts.test.js server/i18n.test.js",
+    "test": "node --test server/voice.test.js server/chat.test.js server/info.test.js server/scripts.test.js server/accounts.test.js server/i18n.test.js server/permissions.test.js server/server.test.js",
     "serve": "vue-cli-service serve",
     "build": "vue-cli-service build ./src/main.js",
     "lint": "vue-cli-service lint",
@@ -28,7 +28,7 @@
     "vue": "^2.6.12",
     "vue-template-compiler": "^2.7.15",
     "vuex": "^3.6.0",
-    "ws": "^7.4.6"
+    "ws": "^7.5.16"
   },
   "devDependencies": {
     "@vue/cli-plugin-eslint": "^5.0.8",

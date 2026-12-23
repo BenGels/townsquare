@@ -404,6 +404,7 @@
   "This session has another Storyteller now.": "Diese Runde hat jetzt einen anderen Erzähler.",
   "This session belongs to another Storyteller.": "Diese Runde gehört einem anderen Erzähler.",
   "The channel \"{name}\" already has a host": "Die Runde „{name}“ hat schon einen Erzähler",
+  "Please reload the page to get the new version.": "Bitte lade die Seite neu, um die neue Version zu bekommen.",
   "Too many voice messages, please reload the page.": "Zu viele Nachrichten vom Sprachchat, bitte lade die Seite neu.",
   "Your app seems to be malfunctioning, please clear your browser cache.": "Bei dir scheint etwas nicht zu stimmen, bitte leere den Browser-Cache.",
   "The Storyteller has left the session.": "Der Erzähler hat die Runde verlassen.",
