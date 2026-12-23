@@ -31,6 +31,7 @@
 - Security: a broken message no longer stops the server; nobody can connect with the ID of another player anymore, because it is made from a secret key in the browser; the server checks who may send what, so players can't pass themselves off as the Storyteller or somebody else; the limit for messages can't be avoided and connections are limited; characters and grimoires are no longer written to the log; `ws` updated
 - Everybody with an account can change their password, which logs out all other devices; guessing a password from many addresses is limited too; the page sends security headers, so it only runs its own code and can't be embedded in other pages; packages updated, those for building are no longer needed on the server
 - Vue 3 and Vite instead of Vue 2 and Vue CLI, both no longer maintained; looks and works the same, but the page is a third of the size; `VUE_APP_LIVE_URL` is now called `VITE_LIVE_URL`
+- The Acrobat is a Townsfolk now, as in the official list of characters
 - "Grim reveal" in the menu: all tokens of the players are turned over and empty, the Storyteller reveals them one by one or all at once with their real character (also Drunk, Marionette and Alchemist) and side, and announces with an effect for everybody if good or evil has won
 - hovering a seat shows buttons to ask for a private talk and to write a message, the character is now chosen from the menu of the name
 - the reminder selection has a "More" button that shows the reminders of all characters on the script, and it is no longer empty while the grimoire is hidden
