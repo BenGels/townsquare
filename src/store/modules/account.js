@@ -61,6 +61,13 @@ const actions = {
           "Thank you! You can log in once an admin approved your account.",
       });
     }),
+  changePassword: ({ commit }, passwords) =>
+    attempt(commit, async () => {
+      await request("password", passwords);
+      commit("update", {
+        message: "Your password has been changed. Other devices are logged out.",
+      });
+    }),
   logout: ({ commit }) =>
     attempt(commit, async () => {
       await request("logout", {});

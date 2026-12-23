@@ -46,6 +46,11 @@ module.exports = function createAccounts(file) {
         "The username needs 3 to 20 letters, digits, - or _.",
       );
     }
+    validatePassword(password);
+    if (find(username)) throw new AccountError("This username is taken.");
+  }
+
+  function validatePassword(password) {
     if (
       typeof password !== "string" ||
       password.length < MIN_PASSWORD ||
@@ -55,15 +60,35 @@ module.exports = function createAccounts(file) {
         `The password needs at least ${MIN_PASSWORD} characters.`,
       );
     }
-    if (find(username)) throw new AccountError("This username is taken.");
+  }
+
+  async function secure(password) {
+    const salt = randomBytes(16).toString("hex");
+    const hash = await hashPassword(password, salt, 64, SCRYPT);
+    return { salt, hash: hash.toString("hex") };
+  }
+
+  async function matches(password, { salt, hash }) {
+    const input = String(password).slice(0, 200);
+    const inputHash = await hashPassword(input, salt, 64, SCRYPT);
+    return timingSafeEqual(inputHash, Buffer.from(hash, "hex"));
+  }
+
+  function addLogin({ username }) {
+    const token = randomBytes(32).toString("base64url");
+    data.logins = data.logins.filter(({ expires }) => expires > Date.now());
+    data.logins.push({
+      token: hashToken(token),
+      username,
+      expires: Date.now() + LOGIN_DURATION,
+    });
+    save();
+    return token;
   }
 
   async function create(username, password, status, isAdmin) {
     validate(username, password);
-    const salt = randomBytes(16).toString("hex");
-    const hash = (await hashPassword(password, salt, 64, SCRYPT)).toString(
-      "hex",
-    );
+    const { salt, hash } = await secure(password);
     // somebody else could have registered the name in the meantime
     validate(username, password);
     const createdAt = new Date().toISOString();
@@ -102,9 +127,7 @@ module.exports = function createAccounts(file) {
       const account = find(username);
       // always calculate a hash, so that timing does not reveal usernames
       const { salt, hash } = account || { salt: "-", hash: "00".repeat(64) };
-      const input = String(password).slice(0, 200);
-      const inputHash = await hashPassword(input, salt, 64, SCRYPT);
-      const isCorrect = timingSafeEqual(inputHash, Buffer.from(hash, "hex"));
+      const isCorrect = await matches(password, { salt, hash });
       if (!account || !isCorrect || !data.accounts.includes(account)) {
         throw new AccountError("Wrong username or password.");
       }
@@ -115,15 +138,32 @@ module.exports = function createAccounts(file) {
             : "Your account has been blocked.",
         );
       }
-      const token = randomBytes(32).toString("base64url");
-      data.logins = data.logins.filter(({ expires }) => expires > Date.now());
-      data.logins.push({
-        token: hashToken(token),
-        username: account.username,
-        expires: Date.now() + LOGIN_DURATION,
-      });
-      save();
-      return { token, account: toPublic(account) };
+      return { token: addLogin(account), account: toPublic(account) };
+    },
+    /**
+     * Change the own password. This logs out everywhere, the new token is for
+     * the browser that changed it.
+     */
+    async changePassword(username, current, password) {
+      validatePassword(password);
+      const account = find(username);
+      if (!account) throw new AccountError("This account does not exist.");
+      const { hash } = account;
+      if (!(await matches(current, account))) {
+        throw new AccountError("The current password is wrong.");
+      }
+      const secured = await secure(password);
+      // the account may have been changed, blocked or deleted in the meantime
+      if (
+        !data.accounts.includes(account) ||
+        account.status !== "approved" ||
+        account.hash !== hash
+      ) {
+        throw new AccountError("Please log in first.");
+      }
+      Object.assign(account, secured);
+      removeLogins(account.username);
+      return { token: addLogin(account) };
     },
     logout(token) {
       if (!token) return;

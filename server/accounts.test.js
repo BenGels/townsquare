@@ -55,3 +55,18 @@ test("invalid and duplicate accounts are rejected", async (t) => {
   await accounts.createAdmin("boss", PASSWORD);
   assert.throws(() => accounts.remove("boss"), /Admin/);
 });
+
+test("changing the password logs out everywhere else", async (t) => {
+  const { accounts } = setup(t);
+  await accounts.createAdmin("boss", PASSWORD);
+  const { token: old } = await accounts.login("boss", PASSWORD);
+  const next = "battery staple";
+  await assert.rejects(accounts.changePassword("boss", "wrong", next), /wrong/);
+  await assert.rejects(accounts.changePassword("boss", PASSWORD, "x"), /10/);
+  assert.ok(accounts.authenticate(old));
+  const { token } = await accounts.changePassword("boss", PASSWORD, next);
+  assert.equal(accounts.authenticate(old), null);
+  assert.equal(accounts.authenticate(token).username, "boss");
+  await assert.rejects(accounts.login("boss", PASSWORD), /Wrong/);
+  await accounts.login("boss", next);
+});

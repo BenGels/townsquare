@@ -68,6 +68,50 @@
           </td>
         </tr>
       </table>
+      <form v-if="isChanging" @submit.prevent="changePassword" @keyup.stop="">
+        <input
+          :value="account.user.username"
+          autocomplete="username"
+          readonly
+          hidden
+        />
+        <label>
+          {{ $t("Current password") }}
+          <input
+            v-model="current"
+            type="password"
+            autocomplete="current-password"
+            maxlength="200"
+            required
+          />
+        </label>
+        <label>
+          {{ $t("New password") }}
+          <input
+            v-model="password"
+            type="password"
+            autocomplete="new-password"
+            minlength="10"
+            maxlength="200"
+            required
+          />
+        </label>
+        <label>
+          {{ $t("Repeat password") }}
+          <input
+            v-model="repeated"
+            type="password"
+            autocomplete="new-password"
+            required
+          />
+        </label>
+        <button class="button townsfolk" :disabled="isBusy">
+          {{ $t("Change password") }}
+        </button>
+      </form>
+      <div v-else class="button townsfolk" @click="startChange">
+        {{ $t("Change password") }}
+      </div>
       <div class="button demon" @click="$store.dispatch('account/logout')">
         {{ $t("Log out") }}
       </div>
@@ -99,7 +143,9 @@ export default {
   data() {
     return {
       isRegistering: false,
+      isChanging: false,
       isBusy: false,
+      current: "",
       username: "",
       password: "",
       repeated: "",
@@ -107,7 +153,8 @@ export default {
   },
   watch: {
     "modals.account"(isOpen) {
-      this.password = this.repeated = "";
+      this.current = this.password = this.repeated = "";
+      this.isChanging = false;
       if (isOpen && this.account.user) this.$store.dispatch("account/load");
       if (!isOpen) this.clearMessages();
     },
@@ -122,6 +169,28 @@ export default {
     switchMode() {
       this.isRegistering = !this.isRegistering;
       this.clearMessages();
+    },
+    startChange() {
+      this.isChanging = true;
+      this.clearMessages();
+    },
+    async changePassword() {
+      const { current, password } = this;
+      if (password !== this.repeated) {
+        return this.$store.commit("account/update", {
+          error: "The passwords don't match.",
+          message: "",
+        });
+      }
+      this.isBusy = true;
+      const isSuccessful = await this.$store.dispatch(
+        "account/changePassword",
+        { current, password },
+      );
+      this.isBusy = false;
+      if (!isSuccessful) return;
+      this.current = this.password = this.repeated = "";
+      this.isChanging = false;
     },
     async submit() {
       const { username, password, isRegistering } = this;

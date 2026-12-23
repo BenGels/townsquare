@@ -8,6 +8,7 @@ const os = require("node:os");
 const path = require("node:path");
 const WebSocket = require("ws");
 const createAccounts = require("./accounts");
+const { networkOf } = require("./api");
 const { playerIdOf } = require("./permissions");
 
 const PORT = 18097;
@@ -26,7 +27,7 @@ test.before(async () => {
     (await accounts.login("boss", "secret-pass-1")).token
   }`;
   server = spawn(process.execPath, [path.join(__dirname, "index.js")], {
-    env: { ...process.env, PORT, HOST: "127.0.0.1", DATA_DIR: dir }
+    env: { ...process.env, PORT, HOST: "127.0.0.1", DATA_DIR: dir, TRUST_PROXY: "1" }
   });
   server.stderr.on("data", data => (output += data));
   await new Promise((resolve, reject) => {
@@ -132,4 +133,51 @@ test("the limit for messages can't be avoided with pongs", async () => {
   assert.ok(ada.closed);
   // the interval may start anew once in between
   assert.ok(st.got.length <= 301, String(st.got.length));
+});
+
+const post = (path, body, headers) =>
+  fetch(ORIGIN + path, {
+    method: "POST",
+    headers: { origin: ORIGIN, "content-type": "application/json", ...headers },
+    body: JSON.stringify(body)
+  });
+
+test("every answer has the security headers", async () => {
+  for (const path of ["/", "/nothing", "/api/account"]) {
+    const { headers } = await fetch(ORIGIN + path);
+    assert.match(headers.get("content-security-policy"), /script-src 'self';/);
+    assert.match(headers.get("content-security-policy"), /frame-ancestors 'none'/);
+    assert.equal(headers.get("x-content-type-options"), "nosniff");
+  }
+});
+
+test("addresses of the same IPv6 network count as one", () => {
+  assert.equal(networkOf("2001:db8:1:2:3:4:5:6"), networkOf("2001:db8:1:2::9"));
+  assert.notEqual(networkOf("2001:db8:1:2::9"), networkOf("2001:db8:1:3::9"));
+  assert.equal(networkOf("::ffff:1.2.3.4"), "::ffff:1.2.3.4");
+  assert.equal(networkOf("::1"), "0:0:0:0");
+});
+
+test("a password can't be guessed from many addresses", async () => {
+  const login = async (password, address) =>
+    (await post("/api/login", { username: "boss", password }, {
+      "x-forwarded-for": address
+    })).json();
+  assert.ok((await login("secret-pass-1", "10.0.0.1")).account);
+  for (let i = 0; i < 50; i++) await login("wrong", "10.1.0." + i);
+  assert.match((await login("secret-pass-1", "10.2.0.1")).error, /Too many/);
+  // the owner is not locked out at home
+  assert.ok((await login("secret-pass-1", "10.0.0.1")).account);
+});
+
+test("only somebody logged in can change the password", async () => {
+  const body = { current: "secret-pass-1", password: "secret-pass-2" };
+  assert.match((await (await post("/api/password", body)).json()).error, /log in/);
+  const changed = await post("/api/password", body, { cookie });
+  assert.equal(changed.status, 200);
+  const old = await fetch(ORIGIN + "/api/account", { headers: { cookie } });
+  assert.equal((await old.json()).account, null);
+  const renewed = changed.headers.get("set-cookie").split(";")[0];
+  const now = await fetch(ORIGIN + "/api/account", { headers: { cookie: renewed } });
+  assert.equal((await now.json()).account.username, "boss");
 });

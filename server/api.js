@@ -3,6 +3,16 @@ const { createScripts, ScriptError } = require("./scripts");
 
 const COOKIE = "townsquare_login";
 const WINDOW = 15 * 60 * 1000;
+const MAX_KNOWN = 1000;
+
+/** One connection has a whole /64 network of IPv6 addresses. */
+function networkOf(address = "") {
+  if (!address.includes(":") || address.includes(".")) return address;
+  const [start, end] = address.split("::").map((part) => part.split(":"));
+  const missing = end ? Math.max(0, 8 - start.length - end.length) : 0;
+  const groups = [...start, ...Array(missing).fill("0"), ...(end || [])];
+  return groups.slice(0, 4).map((group) => parseInt(group, 16) || 0).join(":");
+}
 
 function getToken(req) {
   const cookies = (req.headers.cookie || "").split(";");
@@ -38,6 +48,7 @@ module.exports = function createApi({
   scripts = createScripts(),
 }) {
   const attempts = new Map(); // map of key to {count, until}
+  const known = new Set(); // address and name of successful logins
 
   function limit(key, max) {
     const now = Date.now();
@@ -53,9 +64,9 @@ module.exports = function createApi({
   function getAddress(req) {
     const forwarded = trustProxy && req.headers["x-forwarded-for"];
     // the last entry is the one that was added by our own proxy
-    return forwarded
-      ? forwarded.split(",").pop().trim()
-      : req.socket.remoteAddress;
+    return networkOf(
+      forwarded ? forwarded.split(",").pop().trim() : req.socket.remoteAddress,
+    );
   }
 
   function setCookie(req, res, value, maxAge) {
@@ -80,10 +91,26 @@ module.exports = function createApi({
       const key = `login ${getAddress(req)} ${name}`;
       limit("login " + getAddress(req), 100);
       limit(key, 10);
+      // guessing from many addresses; whoever logged in from the same address
+      // before is not locked out by it
+      if (!known.has(key)) limit("login " + name, 50);
       const result = await accounts.login(body.username, body.password);
       attempts.delete(key);
+      if (known.size >= MAX_KNOWN) known.delete([...known][0]);
+      known.add(key);
       setCookie(req, res, result.token, LOGIN_DURATION / 1000);
       return { account: result.account };
+    },
+    "POST /api/password": async ({ req, res, account, body }) => {
+      if (!account) throw new AccountError("Please log in first.");
+      limit("password " + account.username, 10);
+      const { token } = await accounts.changePassword(
+        account.username,
+        body.current,
+        body.password,
+      );
+      setCookie(req, res, token, LOGIN_DURATION / 1000);
+      return {};
     },
     "POST /api/logout": ({ req, res }) => {
       accounts.logout(getToken(req));
@@ -168,3 +195,4 @@ module.exports = function createApi({
     },
   };
 };
+module.exports.networkOf = networkOf;

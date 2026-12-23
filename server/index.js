@@ -7,6 +7,7 @@ const WebSocket = require("ws");
 const client = require("prom-client");
 const createAccounts = require("./accounts");
 const createApi = require("./api");
+const setSecurityHeaders = require("./headers");
 const setupAdmin = require("./setupAdmin");
 const createVoice = require("./voice");
 const handleChat = require("./chat");
@@ -498,6 +499,7 @@ const contentTypes = {
 
 // serve the built page (npm run build) and the stats API
 server.on("request", (req, res) => {
+  setSecurityHeaders(req, res);
   let pathname;
   try {
     pathname = decodeURIComponent(req.url.split("?")[0]);
