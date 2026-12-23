@@ -57,6 +57,21 @@
         </ul>
       </section>
 
+      <section class="team rules" v-if="houseRules.length">
+        <h4>{{ $t("House rules") }}</h4>
+        <ul>
+          <li>
+            <span class="icon" :style="iconOf(bootlegger)"></span>
+            <div class="role">
+              <span class="name">{{ $tRole(bootlegger) }}</span>
+              <p class="ability" v-for="(rule, index) in houseRules" :key="index">
+                {{ rule }}
+              </p>
+            </div>
+          </li>
+        </ul>
+      </section>
+
       <footer>{{ $t("* not on the first night") }}</footer>
     </div>
   </Modal>
@@ -65,7 +80,7 @@
 <script>
 import Modal from "./Modal.vue";
 import sheet from "./sheet.js";
-import { mapMutations, mapState } from "vuex";
+import { mapGetters, mapMutations, mapState } from "vuex";
 
 export default {
   mixins: [sheet],
@@ -121,7 +136,11 @@ export default {
       });
       return players;
     },
-    ...mapState(["roles", "modals", "jinxes"]),
+    bootlegger() {
+      return this.fabled.get("bootlegger");
+    },
+    ...mapGetters(["houseRules"]),
+    ...mapState(["roles", "modals", "jinxes", "fabled"]),
     ...mapState("players", ["players"])
   },
   methods: {
@@ -199,6 +218,10 @@ ul {
 .ability {
   font-size: 0.92rem;
   line-height: 1.3;
+}
+
+.rules p {
+  margin: 3px 0 5px;
 }
 
 .player {

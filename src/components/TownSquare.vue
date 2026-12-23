@@ -63,7 +63,10 @@
                 $tRole(role, "otherNightReminder")
               }}</span>
             </div>
-            <Token :role="role"></Token>
+            <Token
+              :role="role"
+              :rules="role.id === 'bootlegger' ? houseRules : []"
+            ></Token>
           </li>
         </ul>
       </div>
@@ -112,6 +115,7 @@ export default {
   },
   computed: {
     ...mapGetters({ nightOrder: "players/nightOrder" }),
+    ...mapGetters(["houseRules"]),
     ...mapState(["grimoire", "roles", "session"]),
     ...mapState("players", ["players", "bluffs", "fabled"]),
   },
@@ -436,6 +440,10 @@ export default {
   align-items: flex-start;
   gap: 8px;
   pointer-events: none;
+  // the text of a character is above the overview in the other corner
+  &:hover {
+    z-index: 51;
+  }
 }
 
 .corner-left > .bluffs,

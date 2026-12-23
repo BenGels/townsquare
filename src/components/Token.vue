@@ -40,8 +40,13 @@
       </text>
     </svg>
     <div class="edition" :class="[`edition-${role.edition}`, role.team]"></div>
-    <div class="ability" v-if="role.ability">
+    <div
+      class="ability"
+      :class="{ 'with-rules': rules.length }"
+      v-if="role.ability"
+    >
       {{ $tRole(role, "ability") }}
+      <p v-for="(rule, index) in rules" :key="index">{{ rule }}</p>
     </div>
   </div>
 </template>
@@ -57,6 +62,11 @@ export default {
     role: {
       type: Object,
       default: () => ({})
+    },
+    // house rules shown together with the ability
+    rules: {
+      type: Array,
+      default: () => []
     }
   },
   computed: {
@@ -226,6 +236,23 @@ export default {
       position: absolute;
       margin-right: 2px;
       right: 100%;
+    }
+  }
+
+  // house rules may be long, so they grow upwards from the token
+  .ability.with-rules {
+    flex-direction: column;
+    align-items: stretch;
+    align-self: flex-end;
+    width: min(340px, 55vw);
+    padding: 8px 12px;
+    &:before {
+      bottom: 20px;
+    }
+    p {
+      margin: 6px 0 0;
+      padding-top: 6px;
+      border-top: 1px solid var(--line);
     }
   }
 
