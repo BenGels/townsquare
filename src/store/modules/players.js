@@ -17,6 +17,9 @@ const state = () => ({
   players: [],
   fabled: [],
   bluffs: [],
+  // who the Storyteller switched on or off in the night order, like
+  // { "first:monk": true, "other:monk": false }
+  nightTurns: {},
 });
 
 const getters = {
@@ -122,11 +125,20 @@ const actions = {
     }
     commit("set", players);
     commit("setBluff");
+    commit("setNightTurns");
   },
 };
 
 const mutations = {
+  setNightTurn(state, { key, isActive }) {
+    if (isActive === undefined) Vue.delete(state.nightTurns, key);
+    else Vue.set(state.nightTurns, key, isActive);
+  },
+  setNightTurns(state, turns = {}) {
+    state.nightTurns = turns;
+  },
   clear(state) {
+    state.nightTurns = {};
     state.players = [];
     state.bluffs = [];
     state.fabled = [];

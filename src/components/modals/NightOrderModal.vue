@@ -25,9 +25,24 @@
             <li
               v-for="role in rolesFirstNight"
               :key="role.name"
-              :class="[role.team, { idle: isIdle(role) }]"
+              :class="[role.team, { idle: isIdle(role, 'first') }]"
               tabindex="0"
             >
+              <button
+                v-if="isInPlayKnown"
+                type="button"
+                class="turn"
+                :title="
+                  $t(
+                    isIdle(role, 'first')
+                      ? 'Active at night again'
+                      : 'No longer active at night',
+                  )
+                "
+                @click="toggleTurn(role, 'first')"
+              >
+                <span :style="iconOf(role)"></span>
+              </button>
               <span class="icon" v-if="role.id" :style="iconOf(role)"></span>
               <div class="role">
                 <span class="name">{{ $tRole(role) }}</span>
@@ -47,9 +62,24 @@
             <li
               v-for="role in rolesOtherNight"
               :key="role.name"
-              :class="[role.team, { idle: isIdle(role) }]"
+              :class="[role.team, { idle: isIdle(role, 'other') }]"
               tabindex="0"
             >
+              <button
+                v-if="isInPlayKnown"
+                type="button"
+                class="turn"
+                :title="
+                  $t(
+                    isIdle(role, 'other')
+                      ? 'Active at night again'
+                      : 'No longer active at night',
+                  )
+                "
+                @click="toggleTurn(role, 'other')"
+              >
+                <span :style="iconOf(role)"></span>
+              </button>
               <span class="icon" v-if="role.id" :style="iconOf(role)"></span>
               <div class="role">
                 <span class="name">{{ $tRole(role) }}</span>
@@ -90,6 +120,7 @@ export default {
         rolesFirstNight.push(
           {
             id: "evil",
+            turn: "minioninfo",
             name: this.$t("Minion info"),
             firstNight: nightOrder.firstNight.indexOf("minioninfo"),
             team: "minion",
@@ -100,6 +131,7 @@ export default {
           },
           {
             id: "evil",
+            turn: "demoninfo",
             name: this.$t("Demon info & bluffs"),
             firstNight: nightOrder.firstNight.indexOf("demoninfo"),
             team: "demon",
@@ -150,7 +182,7 @@ export default {
       );
     },
     ...mapState(["roles", "modals", "session"]),
-    ...mapState("players", ["players", "fabled"]),
+    ...mapState("players", ["players", "fabled", "nightTurns"]),
     ...mapGetters("voice", ["isTalking"])
   },
   watch: {
@@ -160,12 +192,31 @@ export default {
     }
   },
   methods: {
-    /** Nobody has this character, or all are dead and without a turn. */
-    isIdle({ team, players }) {
-      return (
-        this.isInPlayKnown &&
-        team !== "fabled" &&
-        !players.some(hasTurn)
+    /**
+     * Without a turn: nobody has this character, or all are dead, as long as
+     * the Storyteller did not decide otherwise.
+     * @param role
+     * @param night "first" or "other"
+     */
+    isIdle(role, night) {
+      if (!this.isInPlayKnown) return false;
+      const chosen = this.nightTurns[night + ":" + (role.turn || role.id)];
+      return chosen === undefined ? this.isIdleItself(role) : !chosen;
+    },
+    isIdleItself({ team, players }) {
+      return team !== "fabled" && !players.some(hasTurn);
+    },
+    /** Switch a character on or off, for this night and the following. */
+    toggleTurn(role, night) {
+      const isActive = this.isIdle(role, night);
+      const nights = night === "first" ? ["first", "other"] : ["other"];
+      nights.forEach((night) =>
+        this.$store.commit("players/setNightTurn", {
+          key: night + ":" + (role.turn || role.id),
+          // nothing to remember if that is how it would be anyway
+          isActive:
+            isActive === !this.isIdleItself(role) ? undefined : isActive,
+        }),
       );
     },
     ...mapMutations(["toggleModal"])
@@ -179,6 +230,9 @@ export default {
 // the binding is 15% of the width of the picture on both sides, the picture is
 // wider than the sheet to show less of it
 .sheet {
+  --width: min(900px, 94vw);
+  --edge: 0.1; // the padding, as part of the width
+  --turn: 42px;
   padding: 20px 10% 28px;
   background: url("../../assets/parchment-back.webp") top center / 122% auto
       repeat-y,
@@ -188,6 +242,10 @@ export default {
 .script-sheet ::v-deep .modal > .top-right-buttons {
   top: 18px;
   right: 10%;
+}
+
+.maximized .sheet {
+  --width: 100vw;
 }
 
 .toggle {
@@ -264,6 +322,69 @@ ul {
   font-weight: 600;
 }
 
+// a reminder token on the binding for everybody with a turn, to the left of
+// the first night and to the right of the others
+.turn {
+  position: absolute;
+  top: 50%;
+  width: var(--turn);
+  height: var(--turn);
+  // the middle of the binding is at 3.6% of the width
+  --out: calc(var(--width) * (0.036 - var(--edge)) - var(--turn) / 2);
+  padding: 0;
+  transform: translateY(-50%);
+  background: radial-gradient(circle, #fbf4e4 35%, #efe4cf 75%);
+  border: 1px solid #1d215a;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+  transition:
+    opacity 150ms,
+    background 150ms;
+  .first & {
+    left: var(--out);
+  }
+  .other & {
+    right: var(--out);
+  }
+  span {
+    position: absolute;
+    inset: 8%;
+    background: center / 125% no-repeat;
+    border-radius: 50%;
+  }
+  // a cross to take it away
+  &:after {
+    content: "";
+    position: absolute;
+    inset: 4%;
+    background: url("../../assets/icons/x.png") center / contain no-repeat;
+    opacity: 0;
+    transition: opacity 150ms;
+  }
+  // an empty place, a click puts the token back
+  .idle & {
+    background: rgba(255, 255, 255, 0.05);
+    border: 2px dashed rgba(255, 255, 255, 0.35);
+    box-shadow: none;
+    span {
+      opacity: 0;
+    }
+    &:after {
+      background-image: url("../../assets/icons/plus.png");
+    }
+  }
+  // not on touch screens, where it would stay after the tap
+  @media (hover: hover) {
+    &:hover span {
+      opacity: 0.35;
+    }
+    &:hover:after {
+      opacity: 0.9;
+    }
+  }
+}
+
 // not in play or dead: still readable, but the others stand out. Not on the
 // whole row, its text at the bottom must stay clear.
 .idle {
@@ -307,6 +428,8 @@ ul {
 
 @media screen and (max-width: 599.98px) {
   .sheet {
+    --edge: 0.09;
+    --turn: 25px;
     padding: 14px 9% 20px;
   }
   .toggle {

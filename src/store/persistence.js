@@ -61,6 +61,9 @@ module.exports = store => {
   }
   // the Storyteller reloaded the page while revealing the grimoire
   if (localStorage.getItem("reveal")) store.commit("session/setReveal", true);
+  if (localStorage.nightTurns) {
+    store.commit("players/setNightTurns", JSON.parse(localStorage.nightTurns));
+  }
   /**** Session related data *****/
   if (localStorage.getItem("playerId")) {
     store.commit("session/setPlayerId", localStorage.getItem("playerId"));
@@ -130,6 +133,13 @@ module.exports = store => {
           localStorage.setItem("roles", JSON.stringify(payload));
         }
         break;
+      case "players/setNightTurn":
+      case "players/setNightTurns":
+        localStorage.setItem(
+          "nightTurns",
+          JSON.stringify(state.players.nightTurns)
+        );
+        break;
       case "players/setBluff":
         localStorage.setItem(
           "bluffs",
@@ -168,6 +178,7 @@ module.exports = store => {
           );
         } else {
           localStorage.removeItem("players");
+          localStorage.removeItem("nightTurns");
         }
         break;
       case "session/setReveal":

@@ -127,6 +127,7 @@ export default {
       if (this.selectedRoles <= this.nonTravelers && this.selectedRoles) {
         // new characters must not show up in the reveal of the last game
         this.$store.dispatch("session/endReveal");
+        this.$store.commit("players/setNightTurns");
         // generate list of selected roles and randomize it
         const roles = Object.values(this.roleSelection)
           .map(roles =>

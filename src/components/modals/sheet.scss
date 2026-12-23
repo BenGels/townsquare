@@ -20,11 +20,24 @@ $gold: #8a6a35;
 
   &.maximized {
     width: 100%;
+    // centered, the top of a long sheet could not be reached
+    justify-content: flex-start;
     max-width: 100%;
     max-height: 100%;
   }
   > .slot {
     width: 100%;
+  }
+  // the sheet fills the whole screen, however short it is
+  &.maximized > .slot {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    max-height: none;
+    > .sheet {
+      flex: 1 0 auto;
+      width: 100%;
+    }
   }
   > .top-right-buttons > .top-right-button:hover {
     color: $gold;

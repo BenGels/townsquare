@@ -625,6 +625,7 @@ class LiveSession {
       votingSpeed: session.votingSpeed,
       markedPlayer: session.markedPlayer,
       isReveal: session.isReveal,
+      nightTurns: store.state.players.nightTurns,
     };
     this._send("handover", {
       state,
@@ -693,6 +694,7 @@ class LiveSession {
       })),
     );
     store.commit("session/setReveal", !!state.isReveal);
+    store.commit("players/setNightTurns", state.nightTurns || {});
     store.commit("toggleNight", !!state.isNight);
     store.commit("session/setVoteHistoryAllowed", !!state.isVoteHistoryAllowed);
     if (state.votingSpeed) {
