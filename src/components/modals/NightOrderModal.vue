@@ -25,7 +25,7 @@
             <li
               v-for="role in rolesFirstNight"
               :key="role.name"
-              :class="[role.team]"
+              :class="[role.team, { idle: isIdle(role) }]"
               tabindex="0"
             >
               <span class="icon" v-if="role.id" :style="iconOf(role)"></span>
@@ -47,7 +47,7 @@
             <li
               v-for="role in rolesOtherNight"
               :key="role.name"
-              :class="[role.team]"
+              :class="[role.team, { idle: isIdle(role) }]"
               tabindex="0"
             >
               <span class="icon" v-if="role.id" :style="iconOf(role)"></span>
@@ -139,7 +139,16 @@ export default {
       rolesOtherNight.sort((a, b) => a.otherNight - b.otherNight);
       return rolesOtherNight;
     },
-    ...mapState(["roles", "modals"]),
+    // Only the Storyteller knows who is in play. While the grimoire is hidden
+    // somebody else may be looking at the screen.
+    isInPlayKnown: function() {
+      return (
+        !this.session.isSpectator &&
+        !this.grimoire.isPublic &&
+        this.players.some(({ role }) => role.id)
+      );
+    },
+    ...mapState(["roles", "modals", "session"]),
     ...mapState("players", ["players", "fabled"]),
     ...mapGetters("voice", ["isTalking"])
   },
@@ -150,6 +159,14 @@ export default {
     }
   },
   methods: {
+    /** Nothing to do tonight: nobody has this character, or all are dead. */
+    isIdle({ team, players }) {
+      return (
+        this.isInPlayKnown &&
+        team !== "fabled" &&
+        players.every(({ isDead }) => isDead)
+      );
+    },
     ...mapMutations(["toggleModal"])
   }
 };
@@ -244,6 +261,21 @@ ul {
 .player {
   font-size: 0.85rem;
   font-weight: 600;
+}
+
+// not in play or dead: still readable, but the others stand out. Not on the
+// whole row, its text at the bottom must stay clear.
+.idle {
+  .icon {
+    opacity: 0.35;
+    filter: grayscale(1);
+  }
+  .role {
+    opacity: 0.45;
+  }
+  .name {
+    color: #5b5145;
+  }
 }
 
 // what to do, for the character under the mouse
