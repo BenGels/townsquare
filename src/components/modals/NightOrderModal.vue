@@ -104,6 +104,7 @@ import Modal from "./Modal.vue";
 import PlayerCalls from "../PlayerCalls.vue";
 import sheet from "./sheet.js";
 import { hasTurn } from "../../lastTurn.js";
+import { turnRoleId } from "../../reminders.js";
 import { mapGetters, mapMutations, mapState } from "vuex";
 
 export default {
@@ -124,7 +125,7 @@ export default {
             name: this.$t("Minion info"),
             firstNight: nightOrder.firstNight.indexOf("minioninfo"),
             team: "minion",
-            players: this.players.filter(p => p.role.team === "minion"),
+            players: this.players.filter(p => this.turnRoleOf(p).team === "minion"),
             firstNightReminder: this.$t(
               "• If more than one Minion, they all make eye contact with each other. • Show the “This is the Demon” card. Point to the Demon."
             )
@@ -135,7 +136,7 @@ export default {
             name: this.$t("Demon info & bluffs"),
             firstNight: nightOrder.firstNight.indexOf("demoninfo"),
             team: "demon",
-            players: this.players.filter(p => p.role.team === "demon"),
+            players: this.players.filter(p => this.turnRoleOf(p).team === "demon"),
             firstNightReminder: this.$t(
               "• Show the “These are your minions” card. Point to each Minion. • Show the “These characters are not in play” card. Show 3 character tokens of good characters not in play."
             )
@@ -143,7 +144,7 @@ export default {
         );
       }
       this.roles.forEach(role => {
-        const players = this.players.filter(p => p.role.id === role.id);
+        const players = this.players.filter(p => turnRoleId(p) === role.id);
         if (role.firstNight && (role.team !== "traveler" || players.length)) {
           rolesFirstNight.push(Object.assign({ players }, role));
         }
@@ -159,7 +160,7 @@ export default {
     rolesOtherNight: function() {
       const rolesOtherNight = [];
       this.roles.forEach(role => {
-        const players = this.players.filter(p => p.role.id === role.id);
+        const players = this.players.filter(p => turnRoleId(p) === role.id);
         if (role.otherNight && (role.team !== "traveler" || players.length)) {
           rolesOtherNight.push(Object.assign({ players }, role));
         }
@@ -183,6 +184,7 @@ export default {
     },
     ...mapState(["roles", "modals", "session"]),
     ...mapState("players", ["players", "fabled", "nightTurns"]),
+    ...mapGetters("players", ["turnRoleOf"]),
     ...mapGetters("voice", ["isTalking"])
   },
   watch: {

@@ -1,4 +1,5 @@
-import { realRoleId, sideOf } from "../../reveal.js";
+import { realRoleId, turnRoleId } from "../../reminders.js";
+import { sideOf } from "../../reveal.js";
 
 const NEWPLAYER = {
   name: "",
@@ -21,6 +22,10 @@ const state = () => ({
   nightTurns: {},
 });
 
+/** the character with this ID, which may not be the one at the seat */
+const roleById = ({ role }, id, { roles }, { rolesJSONbyId }) =>
+  !id || id === role.id ? role : roles.get(id) || rolesJSONbyId.get(id) || {};
+
 const getters = {
   alive({ players }) {
     return players.filter((player) => !player.isDead).length;
@@ -32,10 +37,11 @@ const getters = {
     return Math.min(nonTravelers.length, 15);
   },
   // calculate a Map of player => night order
-  nightOrder({ players, fabled }) {
+  nightOrder({ players, fabled }, { turnRoleOf }) {
     const firstNight = [0];
     const otherNight = [0];
-    players.forEach(({ role }) => {
+    players.forEach((player) => {
+      const role = turnRoleOf(player);
       if (role.firstNight && !firstNight.includes(role.firstNight)) {
         firstNight.push(role.firstNight);
       }
@@ -55,8 +61,9 @@ const getters = {
     otherNight.sort((a, b) => a - b);
     const nightOrder = new Map();
     players.forEach((player) => {
-      const first = Math.max(firstNight.indexOf(player.role.firstNight), 0);
-      const other = Math.max(otherNight.indexOf(player.role.otherNight), 0);
+      const role = turnRoleOf(player);
+      const first = Math.max(firstNight.indexOf(role.firstNight), 0);
+      const other = Math.max(otherNight.indexOf(role.otherNight), 0);
       nightOrder.set(player, { first, other });
     });
     fabled.forEach((role) => {
@@ -68,13 +75,12 @@ const getters = {
   },
   /** What the reveal shows for a player: { role, side } */
   revealOf: (state, getters, rootState, rootGetters) => (player) => {
-    const id = realRoleId(player);
-    const role =
-      id === player.role.id
-        ? player.role
-        : rootState.roles.get(id) || rootGetters.rolesJSONbyId.get(id) || {};
+    const role = roleById(player, realRoleId(player), rootState, rootGetters);
     return { role, side: role.id ? sideOf({ ...player, role }) : "" };
   },
+  /** the character a player has a turn as, see reminders.js */
+  turnRoleOf: (state, getters, rootState, rootGetters) => (player) =>
+    roleById(player, turnRoleId(player), rootState, rootGetters),
 };
 
 /**

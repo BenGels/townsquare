@@ -55,7 +55,7 @@
 <script>
 import { mapState } from "vuex";
 import { iconUrl } from "../images.js";
-import { defaultSideOf } from "../reveal.js";
+import { defaultSideOf } from "../reminders.js";
 
 export default {
   name: "Token",

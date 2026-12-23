@@ -34,6 +34,7 @@
 - The Acrobat is a Townsfolk now, as in the official list of characters
 - House rules that come with the Bootlegger are read from the script and shown at the end of the character reference and at the Bootlegger token
 - The alignment of a player can be changed in the menu of the seat ("Make evil", "Make good"): the icon on the token turns red or blue and the seat gets the matching reminder, which counts for the reveal and Legion as before
+- Reminder "Is the Lunatic": the seat keeps the token of the Demon the Lunatic believes to be, while the night order, the information window, the character reference and the reveal treat the player as the Lunatic
 - "Grim reveal" in the menu: all tokens of the players are turned over and empty, the Storyteller reveals them one by one or all at once with their real character (also Drunk, Marionette and Alchemist) and side, and announces with an effect for everybody if good or evil has won
 - hovering a seat shows buttons to ask for a private talk and to write a message, the character is now chosen from the menu of the name
 - the reminder selection has a "More" button that shows the reminders of all characters on the script, and it is no longer empty while the grimoire is hidden

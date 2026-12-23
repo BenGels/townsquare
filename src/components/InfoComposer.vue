@@ -127,7 +127,7 @@
 </template>
 
 <script>
-import { mapState } from "vuex";
+import { mapGetters, mapState } from "vuex";
 import InfoItem from "./InfoItem.vue";
 import { CARDS, WORDS } from "../store/modules/info.js";
 
@@ -152,6 +152,7 @@ export default {
   computed: {
     ...mapState(["roles", "otherTravelers"]),
     ...mapState("players", ["players", "bluffs"]),
+    ...mapGetters("players", ["turnRoleOf"]),
     items() {
       return this.modelValue;
     },
@@ -209,7 +210,7 @@ export default {
         this.addBluffs();
       } else if (team) {
         this.players
-          .filter(({ role }) => role.team === team)
+          .filter((player) => this.turnRoleOf(player).team === team)
           .forEach((other) =>
             this.add({
               type: "player",

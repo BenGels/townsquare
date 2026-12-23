@@ -28,8 +28,8 @@
         "
       >
         <em>{{ nightOrder.get(player).first }}.</em>
-        <span v-if="player.role.firstNightReminder">{{
-          $tRole(player.role, "firstNightReminder")
+        <span v-if="turnRole.firstNightReminder">{{
+          $tRole(turnRole, "firstNightReminder")
         }}</span>
       </div>
       <div
@@ -39,8 +39,8 @@
         "
       >
         <em>{{ nightOrder.get(player).other }}.</em>
-        <span v-if="player.role.otherNightReminder">{{
-          $tRole(player.role, "otherNightReminder")
+        <span v-if="turnRole.otherNightReminder">{{
+          $tRole(turnRole, "otherNightReminder")
         }}</span>
       </div>
 
@@ -322,7 +322,7 @@
 
 <script>
 import { iconUrl } from "../images.js";
-import { remindersOnSide, sideOf } from "../reveal.js";
+import { remindersOnSide, sideOf, tokenSideOf } from "../reveal.js";
 import Token from "./Token.vue";
 import CameraTile from "./CameraTile.vue";
 import { mapGetters, mapState } from "vuex";
@@ -368,10 +368,14 @@ export default {
       if (this.reveal) return this.reveal.role;
       return this.isHidden ? {} : this.player.role;
     },
+    // the character with the turn at night, the Lunatic has an own one
+    turnRole: function () {
+      return this.$store.getters["players/turnRoleOf"](this.player);
+    },
     // the side the token shows, players only know what they noted themselves
     shownSide: function () {
       if (this.reveal) return this.reveal.side || "";
-      return this.isHidden || !this.player.role.id ? "" : sideOf(this.player);
+      return this.isHidden || !this.player.role.id ? "" : tokenSideOf(this.player);
     },
     // both for a Traveller whose side is not set yet
     otherSides: function () {

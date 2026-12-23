@@ -57,6 +57,7 @@
 import { mapMutations, mapState } from "vuex";
 import Modal from "./Modal.vue";
 import Token from "../Token.vue";
+import { realRoleId } from "../../reminders.js";
 
 export default {
   components: { Token, Modal },
@@ -70,7 +71,10 @@ export default {
         if (
           this.playerIndex >= 0 ||
           (this.playerIndex < 0 &&
-            !players.some((player) => player.role.id === role.id))
+            !players.some(
+              (player) =>
+                player.role.id === role.id || realRoleId(player) === role.id,
+            ))
         ) {
           availableRoles.push(role);
         }

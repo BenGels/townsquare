@@ -1,8 +1,8 @@
 <template>
   <Modal class="info-modal" v-if="player" @close="close">
     <div class="who" :class="alignment">
-      <div class="who-token" v-if="player.role.id">
-        <Token :role="player.role" :side="alignment" />
+      <div class="who-token" v-if="role.id">
+        <Token :role="role" :side="tokenSide" />
       </div>
       <div class="who-text">
         <h3>
@@ -96,7 +96,7 @@ import Modal from "./Modal.vue";
 import Token from "../Token.vue";
 import InfoComposer from "../InfoComposer.vue";
 import InfoThread from "../InfoThread.vue";
-import { sideOf } from "../../reveal.js";
+import { sideOf, tokenSideOf } from "../../reveal.js";
 import { newInfoId } from "../../store/modules/info.js";
 
 /** The Storyteller puts together information for one player and sends it. */
@@ -112,13 +112,20 @@ export default {
       const { target } = this.info;
       return target ? this.players.find(({ id }) => id === target) : null;
     },
+    /** the Lunatic is shown as such, with an own text for the night */
+    role() {
+      return this.$store.getters["players/turnRoleOf"](this.player);
+    },
+    tokenSide() {
+      return tokenSideOf({ ...this.player, role: this.role });
+    },
     /** good or evil, also if it was changed; travellers may be neutral */
     alignment() {
       return this.player.role.id ? sideOf(this.player) : "";
     },
     /** the night order texts of the player's character, if there are any */
     nightTexts() {
-      const role = this.player.role;
+      const { role } = this;
       const first = this.$tRole(role, "firstNightReminder").trim();
       const other = this.$tRole(role, "otherNightReminder").trim();
       // the same text for every night is shown only once, without a label

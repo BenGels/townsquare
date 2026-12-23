@@ -1,5 +1,5 @@
 // Characters that have something to do at night although they are dead.
-import { hasReminder } from "./votes.js";
+import { hasReminder, turnRoleId } from "./reminders.js";
 
 // they have to die at night
 const AT_NIGHT = ["banshee", "farmer", "ravenkeeper", "sage"];
@@ -18,7 +18,7 @@ const TODAY_OR_TONIGHT = [
  */
 export const hasTurn = (player) => {
   if (!player.isDead) return true;
-  const { id } = player.role;
+  const id = turnRoleId(player);
   return (
     // only looks dead
     id === "zombuul" ||

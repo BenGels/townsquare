@@ -42,6 +42,7 @@
 <script>
 import Modal from "./Modal.vue";
 import { iconUrl } from "../../images.js";
+import { turnRoleId } from "../../reminders.js";
 import { mapMutations, mapState } from "vuex";
 
 /**
@@ -76,7 +77,10 @@ export default {
       const { players, bluffs } = this.$store.state.players;
       this.$store.state.roles.forEach(role => {
         // add reminders from player roles, or from all roles on the script
-        if (this.showAll || players.some(p => p.role.id === role.id)) {
+        if (
+          this.showAll ||
+          players.some(p => p.role.id === role.id || turnRoleId(p) === role.id)
+        ) {
           reminders = [...reminders, ...role.reminders.map(mapReminder(role))];
         }
         // add reminders from bluff/other roles

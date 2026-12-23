@@ -46,7 +46,7 @@
 import { mapGetters, mapState } from "vuex";
 import VoiceStream from "./VoiceStream.vue";
 import Token from "./Token.vue";
-import { sideOf } from "../reveal.js";
+import { tokenSideOf } from "../reveal.js";
 
 /** Large cameras while talking to others outside of the Town Square. */
 export default {
@@ -118,7 +118,7 @@ export default {
       return player && player.role;
     },
     sideOfUser(user) {
-      return sideOf(this.playerWithRole(user));
+      return tokenSideOf(this.playerWithRole(user));
     },
     ratioOf(user) {
       return (user.video && this.ratios[user.peer]) || 4 / 3;

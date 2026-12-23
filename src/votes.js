@@ -2,12 +2,7 @@
 // The Storyteller knows the reminders, the players only what is public.
 
 import { t } from "./i18n/index.js";
-
-/** the player carries a reminder of this character (and with this name) */
-export const hasReminder = (player, role, name) =>
-  (player.reminders || []).some(
-    (reminder) => reminder.role === role && (!name || reminder.name === name),
-  );
+import { hasReminder, realRoleId, realSideOf } from "./reminders.js";
 
 /** a living Voudon: only the Voudon and the dead vote, no token needed */
 export const isVoudonActive = (players) =>
@@ -29,8 +24,7 @@ export const votesTwice = (player) =>
 
 const isEvil = (player) =>
   hasReminder(player, "evil") ||
-  (!hasReminder(player, "good") &&
-    ["minion", "demon"].includes(player.role.team));
+  (!hasReminder(player, "good") && realSideOf(player) === "evil");
 
 /**
  * May this player raise a hand for this nominee?
@@ -107,7 +101,7 @@ export const countVotes = (players, votes, nomination, lockedVote) => {
   if (
     !isExile &&
     voters.length &&
-    players.some(({ role }) => role.id === "legion") &&
+    players.some((player) => realRoleId(player) === "legion") &&
     voters.every(isEvil)
   ) {
     notes.push(t("Only evil voted: the execution fails (Legion)"));

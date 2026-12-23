@@ -579,6 +579,7 @@
     "reminders": ["Attack 1",
         "Attack 2",
         "Attack 3"],
+    "remindersGlobal": ["Is the Lunatic"],
     "setup": false,
     "ability": "You think you are a Demon, but you are not. The Demon knows who you are & who you choose at night."
   },

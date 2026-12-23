@@ -126,7 +126,9 @@ export default {
     },
     playersByRole: function() {
       const players = {};
-      this.players.forEach(({ name, role }) => {
+      this.players.forEach(player => {
+        const { name } = player;
+        const role = this.turnRoleOf(player);
         if (role && role.id && role.team !== "traveler") {
           if (!players[role.id]) {
             players[role.id] = [];
@@ -140,6 +142,7 @@ export default {
       return this.fabled.get("bootlegger");
     },
     ...mapGetters(["houseRules"]),
+    ...mapGetters("players", ["turnRoleOf"]),
     ...mapState(["roles", "modals", "jinxes", "fabled"]),
     ...mapState("players", ["players"])
   },
