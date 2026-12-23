@@ -2,7 +2,7 @@
   <Modal class="info-modal" v-if="player" @close="close">
     <div class="who" :class="alignment">
       <div class="who-token" v-if="player.role.id">
-        <Token :role="player.role" />
+        <Token :role="player.role" :side="alignment" />
       </div>
       <div class="who-text">
         <h3>
@@ -96,6 +96,7 @@ import Modal from "./Modal.vue";
 import Token from "../Token.vue";
 import InfoComposer from "../InfoComposer.vue";
 import InfoThread from "../InfoThread.vue";
+import { sideOf } from "../../reveal.js";
 import { newInfoId } from "../../store/modules/info.js";
 
 /** The Storyteller puts together information for one player and sends it. */
@@ -111,12 +112,9 @@ export default {
       const { target } = this.info;
       return target ? this.players.find(({ id }) => id === target) : null;
     },
-    /** good or evil, from the character's team; travellers stay neutral */
+    /** good or evil, also if it was changed; travellers may be neutral */
     alignment() {
-      const team = this.player.role.team;
-      if (team === "townsfolk" || team === "outsider") return "good";
-      if (team === "minion" || team === "demon") return "evil";
-      return "";
+      return this.player.role.id ? sideOf(this.player) : "";
     },
     /** the night order texts of the player's character, if there are any */
     nightTexts() {

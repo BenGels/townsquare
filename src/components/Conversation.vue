@@ -31,7 +31,7 @@
           </span>
           <!-- the character we set for this player in our own grimoire -->
           <span class="role" v-if="roleOf(user)">
-            <Token :role="roleOf(user)" />
+            <Token :role="roleOf(user)" :side="sideOfUser(user)" />
           </span>
         </span>
       </span>
@@ -46,6 +46,7 @@
 import { mapGetters, mapState } from "vuex";
 import VoiceStream from "./VoiceStream.vue";
 import Token from "./Token.vue";
+import { sideOf } from "../reveal.js";
 
 /** Large cameras while talking to others outside of the Town Square. */
 export default {
@@ -103,13 +104,21 @@ export default {
       event.preventDefault();
       this.$store.commit("voice/command", { action: "move", room: "square" });
     },
-    // the character of this seat in our own grimoire, whatever the truth is
-    roleOf({ playerId }) {
+    // the player of this seat if it has a character in our own grimoire,
+    // whatever the truth is
+    playerWithRole({ playerId }) {
       if (!playerId || playerId === "host") return null;
       const player = this.$store.state.players.players.find(
         ({ id }) => id === playerId,
       );
-      return player && player.role.id ? player.role : null;
+      return player && player.role.id ? player : null;
+    },
+    roleOf(user) {
+      const player = this.playerWithRole(user);
+      return player && player.role;
+    },
+    sideOfUser(user) {
+      return sideOf(this.playerWithRole(user));
     },
     ratioOf(user) {
       return (user.video && this.ratios[user.peer]) || 4 / 3;

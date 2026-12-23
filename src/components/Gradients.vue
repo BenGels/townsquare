@@ -1,6 +1,19 @@
 <template>
   <!-- SVG Gradients -->
   <div id="gradients">
+    <!-- turn the blue and red of the icons into one of them, white stays -->
+    <svg width="0" height="0">
+      <filter id="to-evil" color-interpolation-filters="sRGB">
+        <feColorMatrix
+          values="1 0.35 0.55 0 0  1 0 1 0 -1  1 0 1 0 -1  0 0 0 1 0"
+        />
+      </filter>
+      <filter id="to-good" color-interpolation-filters="sRGB">
+        <feColorMatrix
+          values="1 0 1 0 -1  0.35 1 0 0 0  1 0 1 0 0  0 0 0 1 0"
+        />
+      </filter>
+    </svg>
     <svg
       width="0"
       height="0"

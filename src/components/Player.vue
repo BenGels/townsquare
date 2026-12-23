@@ -44,7 +44,7 @@
         }}</span>
       </div>
 
-      <Token :role="shownRole" />
+      <Token :role="shownRole" :side="shownSide" />
 
       <!-- the Storyteller reveals this player to everybody -->
       <button
@@ -211,6 +211,13 @@
           >
             <font-awesome-icon icon="theater-masks" />{{ $t("Change character") }}
           </li>
+          <template v-if="player.role.id && !isHidden">
+            <li v-for="side in otherSides" :key="side" @click="changeSide(side)">
+              <font-awesome-icon
+                :icon="side === 'evil' ? 'thumbs-down' : 'thumbs-up'"
+              />{{ $t(side === "evil" ? "Make evil" : "Make good") }}
+            </li>
+          </template>
           <li
             @click="changeName"
             v-if="!session.isSpectator || player.id === session.playerId"
@@ -315,6 +322,7 @@
 
 <script>
 import { iconUrl } from "../images.js";
+import { remindersOnSide, sideOf } from "../reveal.js";
 import Token from "./Token.vue";
 import CameraTile from "./CameraTile.vue";
 import { mapGetters, mapState } from "vuex";
@@ -359,6 +367,15 @@ export default {
     shownRole: function () {
       if (this.reveal) return this.reveal.role;
       return this.isHidden ? {} : this.player.role;
+    },
+    // the side the token shows, players only know what they noted themselves
+    shownSide: function () {
+      if (this.reveal) return this.reveal.side || "";
+      return this.isHidden || !this.player.role.id ? "" : sideOf(this.player);
+    },
+    // both for a Traveller whose side is not set yet
+    otherSides: function () {
+      return ["good", "evil"].filter((side) => side !== sideOf(this.player));
     },
     // the name, if somebody else is revealed than the token shows
     revealedAs: function () {
@@ -505,6 +522,9 @@ export default {
     changeRole() {
       this.isMenuOpen = false;
       this.$emit("trigger", ["openRoleModal"]);
+    },
+    changeSide(side) {
+      this.updatePlayer("reminders", remindersOnSide(this.player, side), true);
     },
     // an answer opens the information, an open eye is only hidden
     clickSentInfo() {

@@ -2,6 +2,7 @@
   <div class="token" @click="setRole" :class="[role.id]">
     <span
       class="icon"
+      :class="changedSide && 'to-' + changedSide"
       v-if="role.id"
       :style="{
         backgroundImage: `url(${
@@ -54,6 +55,7 @@
 <script>
 import { mapState } from "vuex";
 import { iconUrl } from "../images.js";
+import { defaultSideOf } from "../reveal.js";
 
 export default {
   name: "Token",
@@ -63,6 +65,8 @@ export default {
       type: Object,
       default: () => ({})
     },
+    // "good" or "evil", colours the icon if the character is on the other one
+    side: { type: String, default: "" },
     // house rules shown together with the ability
     rules: {
       type: Array,
@@ -70,6 +74,9 @@ export default {
     }
   },
   computed: {
+    changedSide() {
+      return this.side === defaultSideOf(this.role) ? "" : this.side;
+    },
     reminderLeaves: function() {
       return (
         (this.role.reminders || []).length +
@@ -128,6 +135,12 @@ export default {
     width: 100%;
     height: 100%;
     margin-top: 3%;
+  }
+  .icon.to-evil {
+    filter: url("#to-evil");
+  }
+  .icon.to-good {
+    filter: url("#to-good");
   }
 
   span {

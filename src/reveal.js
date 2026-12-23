@@ -26,3 +26,22 @@ export const sideOf = (player) =>
   !hasReminder(player, "evil")
     ? ""
     : alignmentOf(player);
+
+/** the side of a character without any change, "" for Travellers */
+export const defaultSideOf = ({ team } = {}) =>
+  ({ townsfolk: "good", outsider: "good", minion: "evil", demon: "evil" })[
+    team
+  ] || "";
+
+/**
+ * The reminders of a player who is on this side from now on. The side of the
+ * character itself needs none.
+ */
+export const remindersOnSide = (player, side) => [
+  ...(player.reminders || []).filter(
+    ({ role }) => role !== "good" && role !== "evil",
+  ),
+  ...(side === defaultSideOf(player.role)
+    ? []
+    : [{ role: side, name: side === "evil" ? "Evil" : "Good" }]),
+];
