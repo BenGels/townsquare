@@ -1,7 +1,7 @@
 // Characters that change who may vote and how much a vote counts.
 // The Storyteller knows the reminders, the players only what is public.
 
-import { t } from "./i18n";
+import { t } from "./i18n/index.js";
 
 /** the player carries a reminder of this character (and with this name) */
 export const hasReminder = (player, role, name) =>

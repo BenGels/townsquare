@@ -57,7 +57,7 @@ others needs a certificate (`server/cert.pem` and `server/key.pem`) or a proxy t
 | `TRUST_PROXY` | Set to `1` behind a proxy that sets `X-Forwarded-For`, so that login limits apply per visitor |
 | `ICE_SERVERS` | JSON list of STUN/TURN servers. Uses a public Google STUN server by default. Some networks only work with a TURN server |
 | `ALLOWED_ORIGINS` | Comma separated list of pages on other domains that may connect |
-| `VUE_APP_LIVE_URL` | Build time: address of the live session server, if it is not the one serving the page |
+| `VITE_LIVE_URL` | Build time: address of the live session server, if it is not the one serving the page |
 
 ### Accounts
 

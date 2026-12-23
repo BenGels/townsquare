@@ -22,7 +22,7 @@
             v-if="user.video && streamOf(user)"
             :stream="streamOf(user)"
             muted
-            @ratio="$set(ratios, user.peer, $event)"
+            @ratio="ratios[user.peer] = $event"
           />
           <span class="initial" v-else>{{ nameOf(user).charAt(0) }}</span>
           <span class="name" :class="{ 'with-role': roleOf(user) }">
@@ -44,8 +44,8 @@
 
 <script>
 import { mapGetters, mapState } from "vuex";
-import VoiceStream from "./VoiceStream";
-import Token from "./Token";
+import VoiceStream from "./VoiceStream.vue";
+import Token from "./Token.vue";
 
 /** Large cameras while talking to others outside of the Town Square. */
 export default {
@@ -90,7 +90,7 @@ export default {
   mounted() {
     window.addEventListener("keydown", this.keydown);
   },
-  beforeDestroy() {
+  beforeUnmount() {
     window.removeEventListener("keydown", this.keydown);
   },
   methods: {
@@ -217,7 +217,7 @@ export default {
   filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6));
 }
 // the tile is too small for the ability text
-.role ::v-deep .ability {
+.role :deep(.ability) {
   display: none;
 }
 .tile {

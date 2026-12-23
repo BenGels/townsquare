@@ -220,7 +220,7 @@ import {
   mayVote,
   spentTokens,
   votesTwice,
-} from "../votes";
+} from "../votes.js";
 
 export default {
   computed: {

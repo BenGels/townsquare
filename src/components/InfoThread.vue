@@ -14,7 +14,7 @@
 </template>
 
 <script>
-import InfoItem from "./InfoItem";
+import InfoItem from "./InfoItem.vue";
 
 /** The information the Storyteller and a player sent each other. */
 export default {

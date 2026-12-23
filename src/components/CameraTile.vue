@@ -17,7 +17,7 @@
         own,
         dead,
         below: nameBelow,
-        clickable: !!$listeners['name-click'],
+        clickable,
       }"
       :title="nameTitle"
       @click="$emit('name-click')"
@@ -35,7 +35,7 @@
 
 <script>
 import { mapState } from "vuex";
-import VoiceStream from "./VoiceStream";
+import VoiceStream from "./VoiceStream.vue";
 
 /**
  * The camera of a player or the Storyteller in the Town Square, or a
@@ -43,6 +43,7 @@ import VoiceStream from "./VoiceStream";
  */
 export default {
   components: { VoiceStream },
+  emits: ["name-click"],
   props: {
     playerId: { type: String, default: "" }, // "host" for the Storyteller
     label: { type: String, default: "" },
@@ -51,6 +52,7 @@ export default {
     name: { type: String, default: "" }, // shown on the upper or lower edge
     nameTitle: { type: String, default: "" },
     active: Boolean, // the menu of the name is open
+    clickable: Boolean, // a click on the name does something
     own: Boolean, // our own seat
     nameBelow: Boolean, // on the lower edge, away from the middle
   },

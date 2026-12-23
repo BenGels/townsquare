@@ -22,7 +22,8 @@
 
 <script>
 import { mapState } from "vuex";
-import { CARDS, WORDS } from "../store/modules/info";
+import { iconUrl } from "../images.js";
+import { CARDS, WORDS } from "../store/modules/info.js";
 
 const teamIcon = (team) => {
   const known = ["townsfolk", "outsider", "minion", "demon", "traveler"];
@@ -33,11 +34,7 @@ const teamIcon = (team) => {
     demon: "evil",
     traveler: "custom",
   };
-  return require(
-    "../assets/icons/" +
-      (known.includes(team) ? icons[team] : "custom") +
-      ".png",
-  );
+  return iconUrl(known.includes(team) ? icons[team] : "custom");
 };
 
 /** One part of a message from the Storyteller. */
@@ -72,13 +69,7 @@ export default {
     icon() {
       const { role } = this;
       if (role.image && this.grimoire.isImageOptIn) return role.image;
-      try {
-        return require(
-          "../assets/icons/" + (role.imageAlt || role.id) + ".png",
-        );
-      } catch (e) {
-        return teamIcon(this.team);
-      }
+      return iconUrl(role.imageAlt || role.id) || teamIcon(this.team);
     },
   },
 };

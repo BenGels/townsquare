@@ -8,9 +8,7 @@
           class="edition"
           :class="['edition-' + edition.id]"
           :style="{
-            backgroundImage: `url(${require('../../assets/editions/' +
-              edition.id +
-              '.png')})`
+            backgroundImage: `url(${editionUrl(edition.id)})`
           }"
           :key="edition.id"
           @click="setEdition(edition)"
@@ -21,7 +19,7 @@
           class="edition edition-custom"
           @click="isCustom = true"
           :style="{
-            backgroundImage: `url(${require('../../assets/editions/custom.png')})`
+            backgroundImage: `url(${editionUrl('custom')})`
           }"
         >
           {{ $t("Custom Script / Characters") }}
@@ -160,9 +158,10 @@
 </template>
 
 <script>
-import editionJSON from "../../editions";
+import editionJSON from "../../editions.json";
 import { mapMutations, mapState } from "vuex";
-import Modal from "./Modal";
+import Modal from "./Modal.vue";
+import { editionUrl } from "../../images.js";
 
 export default {
   components: {
@@ -201,6 +200,7 @@ export default {
     popularType: "loadPopular"
   },
   methods: {
+    editionUrl,
     async loadPopular(type) {
       this.popular = null;
       this.popularError = "";
@@ -258,7 +258,7 @@ export default {
       try {
         res = await fetch(url, { credentials: "same-origin" });
       } catch (e) {
-        throw new Error("The server can't be reached.");
+        throw new Error("The server can't be reached.", { cause: e });
       }
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Something went wrong.");

@@ -21,7 +21,7 @@
       loop
     ></video>
     <header id="bar">
-      <img src="static/logo.svg" alt="" />
+      <img src="/static/logo.svg" alt="" />
       <strong>Town Square</strong>
       <span class="phase" v-if="players.length">
         {{ $t(grimoire.isNight ? "Night" : "Day") }}
@@ -45,7 +45,7 @@
           @join="$refs.menu.joinSession()"
           @add="$refs.menu.addPlayer()"
         ></Intro>
-        <Vote v-if="session.nomination"></Vote>
+        <Vote v-else-if="session.nomination"></Vote>
       </transition>
       <TownSquare></TownSquare>
       <StorytellerCamera></StorytellerCamera>
@@ -80,31 +80,31 @@
 <script>
 import { mapState } from "vuex";
 import { version } from "../package.json";
-import TownSquare from "./components/TownSquare";
-import TownInfo from "./components/TownInfo";
-import Menu from "./components/Menu";
-import RolesModal from "./components/modals/RolesModal";
-import EditionModal from "./components/modals/EditionModal";
-import Intro from "./components/Intro";
-import ReferenceModal from "./components/modals/ReferenceModal";
-import Vote from "./components/Vote";
-import Conversation from "./components/Conversation";
-import StorytellerCamera from "./components/StorytellerCamera";
-import ChatLines from "./components/ChatLines";
-import Voice from "./components/Voice";
-import ScriptStrip from "./components/ScriptStrip";
-import RoundGuide from "./components/RoundGuide";
-import RevealPanel from "./components/RevealPanel";
-import Outcome from "./components/Outcome";
-import Gradients from "./components/Gradients";
-import NightOrderModal from "./components/modals/NightOrderModal";
-import FabledModal from "@/components/modals/FabledModal";
-import VoteHistoryModal from "@/components/modals/VoteHistoryModal";
-import AccountModal from "@/components/modals/AccountModal";
-import DeviceModal from "@/components/modals/DeviceModal";
-import InfoModal from "@/components/modals/InfoModal";
-import InfoView from "@/components/InfoView";
-import GameStateModal from "@/components/modals/GameStateModal";
+import TownSquare from "./components/TownSquare.vue";
+import TownInfo from "./components/TownInfo.vue";
+import Menu from "./components/Menu.vue";
+import RolesModal from "./components/modals/RolesModal.vue";
+import EditionModal from "./components/modals/EditionModal.vue";
+import Intro from "./components/Intro.vue";
+import ReferenceModal from "./components/modals/ReferenceModal.vue";
+import Vote from "./components/Vote.vue";
+import Conversation from "./components/Conversation.vue";
+import StorytellerCamera from "./components/StorytellerCamera.vue";
+import ChatLines from "./components/ChatLines.vue";
+import Voice from "./components/Voice.vue";
+import ScriptStrip from "./components/ScriptStrip.vue";
+import RoundGuide from "./components/RoundGuide.vue";
+import RevealPanel from "./components/RevealPanel.vue";
+import Outcome from "./components/Outcome.vue";
+import Gradients from "./components/Gradients.vue";
+import NightOrderModal from "./components/modals/NightOrderModal.vue";
+import FabledModal from "./components/modals/FabledModal.vue";
+import VoteHistoryModal from "./components/modals/VoteHistoryModal.vue";
+import AccountModal from "./components/modals/AccountModal.vue";
+import DeviceModal from "./components/modals/DeviceModal.vue";
+import InfoModal from "./components/modals/InfoModal.vue";
+import InfoView from "./components/InfoView.vue";
+import GameStateModal from "./components/modals/GameStateModal.vue";
 
 const MAX_CHARACTERS = 26; // in the row at the bottom
 
@@ -166,7 +166,7 @@ export default {
   mounted() {
     window.addEventListener("keyup", this.keyup);
   },
-  beforeDestroy() {
+  beforeUnmount() {
     window.removeEventListener("keyup", this.keyup);
   },
   methods: {
@@ -219,7 +219,7 @@ export default {
 </script>
 
 <style lang="scss">
-@import "~@fontsource-variable/bricolage-grotesque/index.css";
+@import "@fontsource-variable/bricolage-grotesque/index.css";
 @import "vars";
 
 :root {
@@ -253,6 +253,11 @@ body {
 }
 
 @import "media";
+
+// only holds the page, see index.html
+#root {
+  display: contents;
+}
 
 * {
   box-sizing: border-box;
@@ -444,7 +449,7 @@ video#background {
 .blur-leave-active {
   transition: opacity 250ms;
 }
-.blur-enter,
+.blur-enter-from,
 .blur-leave-to {
   opacity: 0;
 }

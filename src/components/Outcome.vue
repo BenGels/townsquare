@@ -51,7 +51,7 @@
 
 <script>
 import { mapState } from "vuex";
-import playFanfare from "../fanfare";
+import playFanfare from "../fanfare.js";
 
 const DURATION = 10000;
 const between = (min, max) => min + Math.random() * (max - min);
@@ -97,7 +97,7 @@ export default {
   mounted() {
     window.addEventListener("keyup", this.keyup);
   },
-  beforeDestroy() {
+  beforeUnmount() {
     clearTimeout(this.timer);
     window.removeEventListener("keyup", this.keyup);
   },
@@ -113,7 +113,7 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-@import "~@fontsource/almendra-sc/index.css";
+@import "@fontsource/almendra-sc/index.css";
 
 // without animations everything is in its final place
 #outcome {
@@ -131,7 +131,7 @@ export default {
 .outcome-leave-active {
   transition: opacity 1.2s;
 }
-.outcome-enter,
+.outcome-enter-from,
 .outcome-leave-to {
   opacity: 0;
 }

@@ -287,7 +287,7 @@
 
 <script>
 import { mapGetters, mapMutations, mapState } from "vuex";
-import LanguagePicker from "./LanguagePicker";
+import LanguagePicker from "./LanguagePicker.vue";
 
 export default {
   components: { LanguagePicker },

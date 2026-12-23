@@ -272,8 +272,8 @@
     <template v-if="player.reminders">
       <div
         class="reminder"
-        :key="reminder.role + ' ' + reminder.name"
-        v-for="reminder in player.reminders"
+        :key="index + reminder.role + ' ' + reminder.name"
+        v-for="(reminder, index) in player.reminders"
         :class="[reminder.role]"
         @click="removeReminder(reminder)"
       >
@@ -283,11 +283,7 @@
             backgroundImage: `url(${
               reminder.image && grimoire.isImageOptIn
                 ? reminder.image
-                : require(
-                    '../assets/icons/' +
-                      (reminder.imageAlt || reminder.role) +
-                      '.png',
-                  )
+                : iconUrl(reminder.imageAlt || reminder.role)
             })`,
           }"
         ></span>
@@ -310,6 +306,7 @@
       :name="player.name"
       :name-title="player.pronouns"
       :active="isMenuOpen"
+      clickable
       :own="!!player.id && player.id === session.playerId"
       @name-click="isMenuOpen = !isMenuOpen"
     />
@@ -317,11 +314,13 @@
 </template>
 
 <script>
-import Token from "./Token";
-import CameraTile from "./CameraTile";
+import { iconUrl } from "../images.js";
+import Token from "./Token.vue";
+import CameraTile from "./CameraTile.vue";
 import { mapGetters, mapState } from "vuex";
 
 export default {
+  emits: ["trigger"],
   components: {
     Token,
     CameraTile,
@@ -467,6 +466,7 @@ export default {
     };
   },
   methods: {
+    iconUrl,
     changePronouns() {
       if (this.session.isSpectator && this.player.id !== this.session.playerId)
         return;
@@ -627,7 +627,7 @@ export default {
   transform-origin: left center;
   transform: perspective(200px);
 }
-.fold-enter,
+.fold-enter-from,
 .fold-leave-to {
   transform: perspective(200px) rotateY(90deg);
 }

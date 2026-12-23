@@ -1,8 +1,8 @@
-import VoiceClient from "./voiceClient";
-import { EVERYBODY, keyOf, ownChatId } from "./modules/chat";
-import playChime from "../chime";
-import { alignmentOf, isOrganGrinderActive, votesTwice } from "../votes";
-import { t, tMessage } from "../i18n";
+import VoiceClient from "./voiceClient.js";
+import { EVERYBODY, keyOf, ownChatId } from "./modules/chat.js";
+import playChime from "../chime.js";
+import { alignmentOf, isOrganGrinderActive, votesTwice } from "../votes.js";
+import { t, tMessage } from "../i18n/index.js";
 
 const LINE_DURATION = 3000; // how long others see that two players write
 // a seat is freed when its player hasn't been seen for this long; browsers
@@ -43,7 +43,7 @@ class LiveSession {
   constructor(store) {
     // by default, the live session server also serves this page
     this._wss =
-      process.env.VUE_APP_LIVE_URL ||
+      import.meta.env.VITE_LIVE_URL ||
       window.location.origin.replace(/^http/, "ws") + "/";
     this._socket = null;
     this._isSpectator = true;
@@ -1648,7 +1648,7 @@ export default (store) => {
   const sessionId = window.location.hash.substr(1);
   if (sessionId) {
     // a player who took over as Storyteller stays Storyteller after a reload
-    let isHost = false;
+    let isHost;
     try {
       const [spectator, saved] = JSON.parse(localStorage.getItem("session"));
       isHost =

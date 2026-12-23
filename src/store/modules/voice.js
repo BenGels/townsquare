@@ -1,4 +1,4 @@
-import { t } from "../../i18n";
+import { t } from "../../i18n/index.js";
 
 const initialState = () => ({
   self: "", // own voice user ID, empty while not connected to voice

@@ -11,6 +11,7 @@
 
 <script>
 export default {
+  emits: ["ratio"],
   props: {
     stream: { required: true },
     muted: Boolean,

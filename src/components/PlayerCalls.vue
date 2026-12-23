@@ -1,9 +1,8 @@
 <template>
   <span>
-    <template v-for="(player, index) in players">
+    <template v-for="(player, index) in players" :key="index">
       <button
         v-if="userOf(player) && canInvite(userOf(player))"
-        :key="index"
         type="button"
         :class="{ dead: player.isDead }"
         :disabled="isAsked(player)"
@@ -13,12 +12,11 @@
         <font-awesome-icon icon="phone" />
         {{ player.name }}{{ isAsked(player) ? " " + $t("(asked)") : "" }}
       </button>
-      <small v-else :key="index" :class="{ dead: player.isDead }">{{
+      <small v-else :class="{ dead: player.isDead }">{{
         player.name
       }}</small>
       <button
         v-if="canInform(player)"
-        :key="'info' + index"
         type="button"
         class="inform"
         :title="$t('Show {name} information', { name: player.name })"

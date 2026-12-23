@@ -40,9 +40,9 @@
 
 <script>
 import { mapState } from "vuex";
-import Modal from "./Modal";
-import VoiceStream from "../VoiceStream";
-import { describeMediaError, openDevice } from "../../store/voiceClient";
+import Modal from "./Modal.vue";
+import VoiceStream from "../VoiceStream.vue";
+import { describeMediaError, openDevice } from "../../store/voiceClient.js";
 
 export default {
   components: { Modal, VoiceStream },
@@ -73,7 +73,7 @@ export default {
     this.tracks = {};
     this.requests = { audio: 0, video: 0 };
   },
-  beforeDestroy() {
+  beforeUnmount() {
     this.stop();
   },
   methods: {

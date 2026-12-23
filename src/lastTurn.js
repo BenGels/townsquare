@@ -1,5 +1,5 @@
 // Characters that have something to do at night although they are dead.
-import { hasReminder } from "./votes";
+import { hasReminder } from "./votes.js";
 
 // they have to die at night
 const AT_NIGHT = ["banshee", "farmer", "ravenkeeper", "sage"];

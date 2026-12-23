@@ -1,17 +1,17 @@
 // Languages of the interface and of the game texts. English is the language
 // of the source and of everything that is stored or sent to others, it is only
 // translated when it is shown. So everybody in a session can use their own.
-import Vue from "vue";
+import { reactive } from "vue";
 import de from "./de.json";
 import rolesJSON from "../roles.json";
 
 // official texts of the characters and jinxes, not part of the source: they are fetched
 // with scripts/fetchTranslation.js and may be missing
-const games = require.context("./", false, /\.game\.json$/);
-const gameIn = (id) => {
-  const file = `./${id}.game.json`;
-  return games.keys().includes(file) ? games(file) : {};
-};
+const games = import.meta.glob("./*.game.json", {
+  eager: true,
+  import: "default",
+});
+const gameIn = (id) => games[`./${id}.game.json`] || {};
 
 export const LANGUAGES = [
   { id: "en", name: "English" },
@@ -30,7 +30,7 @@ const preferred = () => {
   return wanted || "en";
 };
 
-const state = Vue.observable({ language: preferred() });
+const state = reactive({ language: preferred() });
 
 const current = () => find(state.language);
 document.documentElement.lang = state.language;
@@ -123,10 +123,12 @@ export const tJinx = (first, second, reason) => {
 export const tReminder = ({ role, name }) =>
   role === "custom" ? name : t(name);
 
-Object.assign(Vue.prototype, {
-  $t: t,
-  $tMessage: tMessage,
-  $tRole: tRole,
-  $tJinx: tJinx,
-  $tReminder: tReminder,
-});
+/** Makes the functions available in every template, for app.use(). */
+export default (app) =>
+  Object.assign(app.config.globalProperties, {
+    $t: t,
+    $tMessage: tMessage,
+    $tRole: tRole,
+    $tJinx: tJinx,
+    $tReminder: tReminder,
+  });

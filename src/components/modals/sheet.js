@@ -1,5 +1,6 @@
 // what the character reference and the night order have in common
 import { mapState } from "vuex";
+import { editionUrl, iconUrl } from "../../images.js";
 
 export default {
   computed: {
@@ -9,7 +10,7 @@ export default {
      */
     logo: function() {
       const { id, logo, isOfficial } = this.edition;
-      if (isOfficial) return require("../../assets/editions/" + id + ".png");
+      if (isOfficial) return editionUrl(id);
       return (this.grimoire.isImageOptIn && logo) || "";
     },
     ...mapState(["edition", "grimoire"])
@@ -19,7 +20,7 @@ export default {
       const url =
         role.image && this.grimoire.isImageOptIn
           ? role.image
-          : require("../../assets/icons/" + (role.imageAlt || role.id) + ".png");
+          : iconUrl(role.imageAlt || role.id);
       return { backgroundImage: `url(${url})` };
     }
   }

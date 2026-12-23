@@ -63,8 +63,8 @@
 </template>
 
 <script>
-import Modal from "./Modal";
-import sheet from "./sheet";
+import Modal from "./Modal.vue";
+import sheet from "./sheet.js";
 import { mapMutations, mapState } from "vuex";
 
 export default {

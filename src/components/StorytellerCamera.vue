@@ -46,7 +46,7 @@
 
 <script>
 import { mapState } from "vuex";
-import CameraTile from "./CameraTile";
+import CameraTile from "./CameraTile.vue";
 
 /** The Storyteller has no seat, so their camera is in the upper left corner. */
 export default {
@@ -91,7 +91,7 @@ export default {
 }
 // the camera is smaller than its name there and the edge of the screen near
 @media (max-width: 600px) {
-  #storyteller ::v-deep .label {
+  #storyteller :deep(.label) {
     left: 0;
     max-width: 140px;
     transform: translate(-6px, -50%);

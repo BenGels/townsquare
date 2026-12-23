@@ -52,7 +52,7 @@ const mutations = {
     }
   },
   addLine(state, { from, to }) {
-    state.lines.push({ id: ++lineId, from, to });
+    state.lines = [...state.lines, { id: ++lineId, from, to }];
   },
   removeLine(state, id) {
     state.lines = state.lines.filter((line) => line.id !== id);

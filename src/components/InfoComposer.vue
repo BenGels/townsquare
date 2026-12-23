@@ -128,8 +128,8 @@
 
 <script>
 import { mapState } from "vuex";
-import InfoItem from "./InfoItem";
-import { CARDS, WORDS } from "../store/modules/info";
+import InfoItem from "./InfoItem.vue";
+import { CARDS, WORDS } from "../store/modules/info.js";
 
 const TEAMS = ["townsfolk", "outsider", "minion", "demon", "traveler"];
 
@@ -139,8 +139,9 @@ const TEAMS = ["townsfolk", "outsider", "minion", "demon", "traveler"];
  */
 export default {
   components: { InfoItem },
+  emits: ["update:modelValue"],
   props: {
-    value: { type: Array, default: () => [] }, // the parts of the message
+    modelValue: { type: Array, default: () => [] }, // the parts of the message
     storyteller: { type: Boolean, default: false },
     label: { type: String, default: "Message:" },
     hint: { type: String, default: "" },
@@ -152,7 +153,7 @@ export default {
     ...mapState(["roles", "otherTravelers"]),
     ...mapState("players", ["players", "bluffs"]),
     items() {
-      return this.value;
+      return this.modelValue;
     },
     // "Got it" is only an answer of the Storyteller, players close instead
     shownWords() {
@@ -184,7 +185,7 @@ export default {
       );
     },
     setItems(items) {
-      this.$emit("input", items);
+      this.$emit("update:modelValue", items);
     },
     add(item) {
       // several parts may be added at once, so the latest value is kept here
@@ -351,7 +352,7 @@ button {
     padding: 0;
     border: none;
     background: none;
-    &:hover ::v-deep .info-item {
+    &:hover :deep(.info-item) {
       border-color: var(--accent);
     }
   }

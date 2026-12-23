@@ -1,20 +1,17 @@
-import Vue from "vue";
-import Vuex from "vuex";
-import persistence from "./persistence";
-import socket from "./socket";
-import account from "./modules/account";
-import chat from "./modules/chat";
-import guide from "./modules/guide";
-import info from "./modules/info";
-import players from "./modules/players";
-import session from "./modules/session";
-import voice from "./modules/voice";
+import { createStore } from "vuex";
+import persistence from "./persistence.js";
+import socket from "./socket.js";
+import account from "./modules/account.js";
+import chat from "./modules/chat.js";
+import guide from "./modules/guide.js";
+import info from "./modules/info.js";
+import players from "./modules/players.js";
+import session from "./modules/session.js";
+import voice from "./modules/voice.js";
 import editionJSON from "../editions.json";
 import rolesJSON from "../roles.json";
 import fabledJSON from "../fabled.json";
 import jinxesJSON from "../hatred.json";
-
-Vue.use(Vuex);
 
 // helper functions
 const getRolesByEdition = (edition = editionJSON[0]) => {
@@ -96,7 +93,7 @@ const customRole = {
   isCustom: true
 };
 
-export default new Vuex.Store({
+export default createStore({
   modules: {
     account,
     chat,

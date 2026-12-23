@@ -70,7 +70,7 @@
 
 <script>
 import { mapGetters, mapState } from "vuex";
-import { EVERYBODY, keyOfMessage, ownChatId } from "../store/modules/chat";
+import { EVERYBODY, keyOfMessage, ownChatId } from "../store/modules/chat.js";
 
 /** Written messages between two people, or for everybody. */
 export default {

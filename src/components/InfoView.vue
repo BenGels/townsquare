@@ -55,9 +55,9 @@
 
 <script>
 import { mapState } from "vuex";
-import InfoItem from "./InfoItem";
-import InfoComposer from "./InfoComposer";
-import InfoThread from "./InfoThread";
+import InfoItem from "./InfoItem.vue";
+import InfoComposer from "./InfoComposer.vue";
+import InfoThread from "./InfoThread.vue";
 
 /**
  * A player sees the Storyteller's information until they confirm it, and

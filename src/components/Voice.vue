@@ -119,9 +119,9 @@
 
 <script>
 import { mapGetters, mapState } from "vuex";
-import VoiceStream from "./VoiceStream";
-import Chat from "./Chat";
-import playChime from "../chime";
+import VoiceStream from "./VoiceStream.vue";
+import Chat from "./Chat.vue";
+import playChime from "../chime.js";
 
 export default {
   components: { VoiceStream, Chat },
@@ -177,7 +177,7 @@ export default {
       this.timer = setInterval(tick, 200);
     },
   },
-  beforeDestroy() {
+  beforeUnmount() {
     clearInterval(this.timer);
   },
   methods: {

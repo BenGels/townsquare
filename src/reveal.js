@@ -1,5 +1,5 @@
 // What a player really was, for the reveal of the grimoire at the end.
-import { alignmentOf, hasReminder } from "./votes";
+import { alignmentOf, hasReminder } from "./votes.js";
 
 // these believe to be somebody else: the seat has the character they know,
 // a reminder says who they really are

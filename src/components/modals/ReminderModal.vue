@@ -6,10 +6,10 @@
     <h3>{{ $t("Choose a reminder token:") }}</h3>
     <ul class="reminders">
       <li
-        v-for="reminder in availableReminders"
+        v-for="(reminder, index) in availableReminders"
         class="reminder"
         :class="[reminder.role]"
-        :key="reminder.role + ' ' + reminder.name"
+        :key="index + reminder.role + ' ' + reminder.name"
         @click="addReminder(reminder)"
       >
         <span
@@ -18,9 +18,7 @@
             backgroundImage: `url(${
               reminder.image && grimoire.isImageOptIn
                 ? reminder.image
-                : require('../../assets/icons/' +
-                    (reminder.imageAlt || reminder.role) +
-                    '.png')
+                : iconUrl(reminder.imageAlt || reminder.role)
             })`
           }"
         ></span>
@@ -42,7 +40,8 @@
 </template>
 
 <script>
-import Modal from "./Modal";
+import Modal from "./Modal.vue";
+import { iconUrl } from "../../images.js";
 import { mapMutations, mapState } from "vuex";
 
 /**
@@ -113,6 +112,7 @@ export default {
     ...mapState("players", ["players"])
   },
   methods: {
+    iconUrl,
     addReminder(reminder) {
       const player = this.$store.state.players.players[this.playerIndex];
       let value;

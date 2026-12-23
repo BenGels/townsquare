@@ -34,7 +34,7 @@
 
 <script>
 import { mapState } from "vuex";
-import sheet from "./modals/sheet";
+import sheet from "./modals/sheet.js";
 
 const WIDTH = 280; // of the text, as in the styles
 
@@ -57,7 +57,7 @@ export default {
   mounted() {
     document.addEventListener("pointerdown", this.closeOutside);
   },
-  beforeDestroy() {
+  beforeUnmount() {
     document.removeEventListener("pointerdown", this.closeOutside);
   },
   methods: {

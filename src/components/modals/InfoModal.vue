@@ -23,8 +23,8 @@
       ref="composer"
       storyteller
       hint="Pick cards, words, players or characters."
-      :value="items"
-      @input="setItems"
+      :model-value="items"
+      @update:model-value="setItems"
     >
       <div class="to">
         <span class="label">{{ $t("To:") }}</span>
@@ -92,11 +92,11 @@
 
 <script>
 import { mapState } from "vuex";
-import Modal from "./Modal";
-import Token from "../Token";
-import InfoComposer from "../InfoComposer";
-import InfoThread from "../InfoThread";
-import { newInfoId } from "../../store/modules/info";
+import Modal from "./Modal.vue";
+import Token from "../Token.vue";
+import InfoComposer from "../InfoComposer.vue";
+import InfoThread from "../InfoThread.vue";
+import { newInfoId } from "../../store/modules/info.js";
 
 /** The Storyteller puts together information for one player and sends it. */
 export default {
@@ -191,13 +191,13 @@ export default {
 </script>
 
 <style scoped lang="scss">
-.info-modal ::v-deep .modal {
+.info-modal :deep(.modal) {
   width: min(760px, 96vw);
   max-height: 90vh;
   overflow-y: auto;
 }
 
-@import "../../vars";
+@import "../../vars.scss";
 
 .who {
   display: flex;
@@ -211,7 +211,7 @@ export default {
   flex: 0 0 auto;
   width: 92px;
   height: 92px;
-  ::v-deep .token {
+  :deep(.token) {
     position: relative;
     height: 100%;
     cursor: default;

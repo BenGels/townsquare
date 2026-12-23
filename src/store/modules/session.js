@@ -5,7 +5,7 @@
  * @param index seat of the player in the circle
  * @param vote true or false
  */
-import { countVotes, handsOf, majorityOf } from "../../votes";
+import { countVotes, handsOf, majorityOf } from "../../votes.js";
 
 const handleVote = (state, [index, vote]) => {
   if (!state.nomination) return;

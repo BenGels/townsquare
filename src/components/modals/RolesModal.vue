@@ -63,9 +63,9 @@
 </template>
 
 <script>
-import Modal from "./Modal";
-import gameJSON from "./../../game";
-import Token from "./../Token";
+import Modal from "./Modal.vue";
+import gameJSON from "../../game.json";
+import Token from "../Token.vue";
 import { mapGetters, mapMutations, mapState } from "vuex";
 
 const randomElement = arr => arr[Math.floor(Math.random() * arr.length)];
@@ -102,10 +102,10 @@ export default {
       this.roleSelection = {};
       this.roles.forEach(role => {
         if (!this.roleSelection[role.team]) {
-          this.$set(this.roleSelection, role.team, []);
+          this.roleSelection[role.team] = [];
         }
         this.roleSelection[role.team].push(role);
-        this.$set(role, "selected", 0);
+        role.selected = 0;
       });
       delete this.roleSelection["traveler"];
       const playerCount = Math.max(5, this.nonTravelers);

@@ -7,7 +7,7 @@
         backgroundImage: `url(${
           role.image && grimoire.isImageOptIn
             ? role.image
-            : require('../assets/icons/' + (role.imageAlt || role.id) + '.png')
+            : iconUrl(role.imageAlt || role.id)
         })`
       }"
     ></span>
@@ -32,7 +32,7 @@
         x="66.6%"
         text-anchor="middle"
         class="label mozilla"
-        :font-size="$tRole(role) | nameToFontSize"
+        :font-size="nameToFontSize($tRole(role))"
       >
         <textPath xlink:href="#curve">
           {{ $tRole(role) }}
@@ -48,9 +48,11 @@
 
 <script>
 import { mapState } from "vuex";
+import { iconUrl } from "../images.js";
 
 export default {
   name: "Token",
+  emits: ["set-role"],
   props: {
     role: {
       type: Object,
@@ -69,11 +71,10 @@ export default {
   data() {
     return {};
   },
-  filters: {
-    nameToFontSize: name =>
-      name.length > 16 ? "72%" : name.length > 10 ? "90%" : "110%"
-  },
   methods: {
+    iconUrl,
+    nameToFontSize: name =>
+      name.length > 16 ? "72%" : name.length > 10 ? "90%" : "110%",
     setRole() {
       this.$emit("set-role");
     }

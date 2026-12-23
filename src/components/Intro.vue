@@ -39,6 +39,7 @@
 import { mapState } from "vuex";
 
 export default {
+  emits: ["host", "join", "add"],
   computed: mapState(["session"])
 };
 </script>

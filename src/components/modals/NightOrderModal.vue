@@ -100,10 +100,10 @@
 
 <script>
 import nightOrder from "../../nightorder.json";
-import Modal from "./Modal";
-import PlayerCalls from "../PlayerCalls";
-import sheet from "./sheet";
-import { hasTurn } from "../../lastTurn";
+import Modal from "./Modal.vue";
+import PlayerCalls from "../PlayerCalls.vue";
+import sheet from "./sheet.js";
+import { hasTurn } from "../../lastTurn.js";
 import { mapGetters, mapMutations, mapState } from "vuex";
 
 export default {
@@ -239,7 +239,7 @@ export default {
     url("../../assets/binding.svg") top left / 40px repeat;
 }
 
-.script-sheet ::v-deep .modal > .top-right-buttons {
+.script-sheet :deep(.modal > .top-right-buttons) {
   top: 18px;
   right: 10%;
 }
@@ -435,7 +435,7 @@ ul {
   .toggle {
     left: 9%;
   }
-  .script-sheet ::v-deep .modal > .top-right-buttons {
+  .script-sheet :deep(.modal > .top-right-buttons) {
     right: 9%;
   }
   .night {

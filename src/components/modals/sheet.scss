@@ -1,14 +1,14 @@
 // what the sheets of a printed script have in common: the character reference
 // and the night order. Their parchment is seamless downwards, the binding is
 // transparent there and comes from binding.svg.
-@import "~@fontsource/almendra-sc/index.css";
-@import "~@fontsource/libre-franklin/400.css";
-@import "~@fontsource/libre-franklin/600.css";
+@import "@fontsource/almendra-sc/index.css";
+@import "@fontsource/libre-franklin/400.css";
+@import "@fontsource/libre-franklin/600.css";
 
 $ink: #1f1a17;
 $gold: #8a6a35;
 
-.script-sheet ::v-deep .modal {
+.script-sheet :deep(.modal) {
   width: 900px;
   max-width: min(900px, 94%);
   max-height: 94%;

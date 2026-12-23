@@ -1,5 +1,4 @@
-import Vue from "vue";
-import { realRoleId, sideOf } from "../../reveal";
+import { realRoleId, sideOf } from "../../reveal.js";
 
 const NEWPLAYER = {
   name: "",
@@ -87,12 +86,12 @@ const turnUp = (entries) => {
   const count = entries.filter(isNew).length;
   let delay = 0;
   entries.filter(isNew).forEach(([player]) => {
-    Vue.set(player, "revealDelay", count > 1 ? delay++ * 180 : 0);
-    Vue.set(player, "isRevealed", true);
+    player.revealDelay = count > 1 ? delay++ * 180 : 0;
+    player.isRevealed = true;
   });
-  entries.forEach(([player, revealed]) =>
-    Vue.set(player, "revealed", revealed),
-  );
+  entries.forEach(([player, revealed]) => {
+    player.revealed = revealed;
+  });
 };
 
 const actions = {
@@ -131,8 +130,8 @@ const actions = {
 
 const mutations = {
   setNightTurn(state, { key, isActive }) {
-    if (isActive === undefined) Vue.delete(state.nightTurns, key);
-    else Vue.set(state.nightTurns, key, isActive);
+    if (isActive === undefined) delete state.nightTurns[key];
+    else state.nightTurns[key] = isActive;
   },
   setNightTurns(state, turns = {}) {
     state.nightTurns = turns;
@@ -157,8 +156,7 @@ const mutations = {
   update(state, { player, property, value }) {
     const index = state.players.indexOf(player);
     if (index >= 0) {
-      // with Vue.set a property a stored player did not have yet works too
-      Vue.set(state.players[index], property, value);
+      state.players[index][property] = value;
     }
   },
   /** The Storyteller reveals players to everybody. */
@@ -174,8 +172,8 @@ const mutations = {
     entries
       .filter(([, revealed]) => !revealed)
       .forEach(([player]) => {
-        Vue.set(player, "isRevealed", false);
-        Vue.set(player, "revealed", null);
+        player.isRevealed = false;
+        player.revealed = null;
       });
     turnUp(entries.filter(([, revealed]) => revealed));
   },
@@ -193,8 +191,6 @@ const mutations = {
       state.players[to],
       state.players[from],
     ];
-    // hack: "modify" the array so that Vue notices something changed
-    state.players.splice(0, 0);
   },
   move(state, [from, to]) {
     state.players.splice(to, 0, state.players.splice(from, 1)[0]);

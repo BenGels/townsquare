@@ -26,8 +26,8 @@
 </template>
 
 <script>
-import Flag from "./Flag";
-import { LANGUAGES, getLanguage, setLanguage } from "../i18n";
+import Flag from "./Flag.vue";
+import { LANGUAGES, getLanguage, setLanguage } from "../i18n/index.js";
 
 /** The flag in the bar: everybody picks the language of their own page. */
 export default {
@@ -41,7 +41,7 @@ export default {
   mounted() {
     document.addEventListener("click", this.clickOutside);
   },
-  beforeDestroy() {
+  beforeUnmount() {
     document.removeEventListener("click", this.clickOutside);
   },
   methods: {
