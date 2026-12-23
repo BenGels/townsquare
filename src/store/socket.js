@@ -315,6 +315,12 @@ class LiveSession {
         if (this._isSpectator) return;
         this._store.commit("info/seen", params || {});
         break;
+      case "newRound":
+        // the notes about the last game are no longer of use
+        if (!this._isSpectator) return;
+        this._store.commit("session/setOutcome", null);
+        this._store.dispatch("players/clearRoles");
+        break;
       case "reveal":
         this._handleReveal(params);
         break;
@@ -560,6 +566,12 @@ class LiveSession {
     if (this._store.state.session.isReveal !== isReveal) {
       this._store.commit("session/setReveal", isReveal);
     }
+  }
+
+  /** The last game is cleared, the players do the same. ST only */
+  sendNewRound() {
+    if (this._isSpectator) return;
+    this._send("newRound", true);
   }
 
   /** Tell everybody who won. ST only */
@@ -1546,6 +1558,9 @@ export default (store) => {
       case "session/setReveal":
       case "players/reveal":
         session.sendReveal();
+        break;
+      case "session/startNewRound":
+        session.sendNewRound();
         break;
       case "session/announceWinner":
         session.sendWinner(payload);

@@ -53,6 +53,7 @@
       <ChatLines></ChatLines>
       <TownInfo v-if="players.length"></TownInfo>
       <RevealPanel />
+      <RoundGuide />
     </main>
     <Voice></Voice>
     <Conversation></Conversation>
@@ -92,6 +93,7 @@ import StorytellerCamera from "./components/StorytellerCamera";
 import ChatLines from "./components/ChatLines";
 import Voice from "./components/Voice";
 import ScriptStrip from "./components/ScriptStrip";
+import RoundGuide from "./components/RoundGuide";
 import RevealPanel from "./components/RevealPanel";
 import Outcome from "./components/Outcome";
 import Gradients from "./components/Gradients";
@@ -110,6 +112,7 @@ export default {
   components: {
     Outcome,
     RevealPanel,
+    RoundGuide,
     ScriptStrip,
     ChatLines,
     StorytellerCamera,

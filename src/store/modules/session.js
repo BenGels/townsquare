@@ -40,6 +40,28 @@ const state = () => ({
 const getters = {};
 
 const actions = {
+  /** Every player on a seat learns their character. */
+  sendRoles({ state, commit, dispatch }) {
+    if (state.isSpectator) return;
+    dispatch("endReveal");
+    commit("distributeRoles", true);
+    setTimeout(() => commit("distributeRoles", false), 2000);
+  },
+  /** Clear the last game for everybody, the seats and the script stay. */
+  newRound({ state, commit, dispatch, rootState }) {
+    if (state.isSpectator) return;
+    const { fabled } = rootState.players;
+    if (state.nomination) commit("nomination");
+    commit("startNewRound");
+    commit("clearVoteHistory");
+    commit("setMarkedPlayer", -1);
+    if (rootState.grimoire.isNight) {
+      commit("toggleNight", false, { root: true });
+    }
+    dispatch("players/clearRoles", null, { root: true });
+    // they belong to the script
+    commit("players/setFabled", { fabled }, { root: true });
+  },
   /** All tokens are turned over, the Storyteller reveals them one by one. */
   startReveal({ state, commit }) {
     if (state.isSpectator) return;
@@ -65,6 +87,7 @@ const mutations = {
   setWaiting: set("isWaiting"),
   setHostVacant: set("isHostVacant"),
   // only passed on to the live session, see socket.js
+  startNewRound() {},
   giveUpStoryteller() {},
   takeStoryteller() {},
   unseat() {},

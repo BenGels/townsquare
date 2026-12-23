@@ -54,7 +54,7 @@
       <button
         type="button"
         class="end"
-        @click="$store.dispatch('session/endReveal')"
+        @click="end"
       >
         {{ $t("End the reveal") }}
       </button>
@@ -68,6 +68,13 @@ import { mapState } from "vuex";
 export default {
   data() {
     return { isFolded: false };
+  },
+  methods: {
+    // the guide goes on with the next round
+    end() {
+      this.$store.dispatch("session/endReveal");
+      this.$store.commit("guide/start", { isNext: true });
+    },
   },
   computed: {
     ...mapState(["session"]),

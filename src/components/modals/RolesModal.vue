@@ -151,6 +151,7 @@ export default {
           }
         });
         this.$store.commit("toggleModal", "roles");
+        this.$store.commit("guide/finish", "roles");
       }
     },
     ...mapMutations(["toggleModal"])

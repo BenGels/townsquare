@@ -64,6 +64,9 @@ module.exports = store => {
   if (localStorage.nightTurns) {
     store.commit("players/setNightTurns", JSON.parse(localStorage.nightTurns));
   }
+  if (localStorage.guide) {
+    store.commit("guide/restore", JSON.parse(localStorage.guide));
+  }
   /**** Session related data *****/
   if (localStorage.getItem("playerId")) {
     store.commit("session/setPlayerId", localStorage.getItem("playerId"));
@@ -76,6 +79,13 @@ module.exports = store => {
 
   // listen to mutations
   store.subscribe(({ type, payload }, state) => {
+    if (type.startsWith("guide/")) {
+      if (state.guide.step) {
+        localStorage.setItem("guide", JSON.stringify(state.guide));
+      } else {
+        localStorage.removeItem("guide");
+      }
+    }
     switch (type) {
       case "toggleGrimoire":
         if (!state.grimoire.isPublic) {

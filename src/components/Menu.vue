@@ -185,6 +185,10 @@
               {{ $t("Copy player link") }}
               <em><font-awesome-icon icon="copy" /></em>
             </li>
+            <li v-if="!session.isSpectator" @click="prepareRound">
+              {{ $t("Prepare the round") }}
+              <em><font-awesome-icon icon="check-square" /></em>
+            </li>
             <li v-if="!session.isSpectator" @click="distributeRoles">
               {{ $t("Send Characters") }}
               <em><font-awesome-icon icon="theater-masks" /></em>
@@ -332,6 +336,7 @@ export default {
         this.$store.commit("session/setSpectator", false);
         this.$store.commit("session/setSessionId", sessionId);
         this.copySessionUrl();
+        this.$store.commit("guide/start");
       }
     },
     copySessionUrl() {
@@ -345,14 +350,7 @@ export default {
         "Do you want to distribute assigned characters to all SEATED players?",
       );
       if (confirm(popup)) {
-        this.$store.dispatch("session/endReveal");
-        this.$store.commit("session/distributeRoles", true);
-        setTimeout(
-          (() => {
-            this.$store.commit("session/distributeRoles", false);
-          }).bind(this),
-          2000,
-        );
+        this.$store.dispatch("session/sendRoles");
       }
     },
     imageOptIn() {
@@ -418,9 +416,16 @@ export default {
     },
     toggleReveal() {
       this.toggleMenu();
-      this.$store.dispatch(
-        this.session.isReveal ? "session/endReveal" : "session/startReveal",
-      );
+      if (this.session.isReveal) {
+        this.$store.dispatch("session/endReveal");
+        this.$store.commit("guide/start", { isNext: true });
+      } else {
+        this.$store.dispatch("session/startReveal");
+      }
+    },
+    prepareRound() {
+      this.toggleMenu();
+      this.$store.commit("guide/start");
     },
     toggleNight() {
       this.$store.commit("toggleNight");
