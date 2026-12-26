@@ -23,9 +23,22 @@
     <header id="bar">
       <img src="/static/logo.svg" alt="" />
       <strong>Town Square</strong>
-      <span class="phase" v-if="players.length">
-        {{ $t(grimoire.isNight ? "Night" : "Day") }}
-      </span>
+      <template v-if="players.length">
+        <span class="phase" v-if="session.isSpectator">
+          {{ $t(grimoire.isNight ? "Night" : "Day") }}
+        </span>
+        <button
+          class="phase"
+          type="button"
+          v-else
+          :title="
+            $t(grimoire.isNight ? 'Switch to Day' : 'Switch to Night') + ' [S]'
+          "
+          @click="$refs.menu.toggleNight()"
+        >
+          {{ $t(grimoire.isNight ? "Night" : "Day") }}
+        </button>
+      </template>
       <Menu ref="menu"></Menu>
     </header>
     <main
@@ -348,6 +361,19 @@ textarea {
     transition:
       background 1s,
       color 1s;
+  }
+  button.phase {
+    border: 0;
+    cursor: pointer;
+    &:hover {
+      box-shadow: 0 0 0 2px var(--text);
+    }
+    // easier to hit with a finger
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -10px -4px;
+    }
   }
 }
 #app.night #bar .phase {
