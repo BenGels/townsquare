@@ -1,5 +1,17 @@
 # Release Notes
 
+### Version 2.21.0
+- Dead characters have no night order number at their seat, unless they still act, like the Zombuul or a Ravenkeeper who died this night
+
+### Version 2.20.0
+- After choosing an edition or a custom script, "Choose & Assign" opens by itself, with at least 5 players
+
+### Version 2.19.0
+- The bar at the top counts the nights and days of a game ("Night 1", "Day 1", "Night 2" …), starting over when characters are dealt or sent
+
+### Version 2.18.0
+- The Storyteller can switch between day and night with a click on "Day" or "Night" in the bar at the top
+
 ### Version 2.17.0
 - new design with its own colors, background and logo, cameras of players in the Town Square are shown next to their seats (a placeholder with the initial otherwise), also while talking elsewhere
 - at night, private talks are only possible with the Storyteller and hidden from everybody else, the corners are closed and cameras in the Town Square are off
@@ -39,10 +51,6 @@
 - The numbers of the night order at the seats are smaller and only shown at night
 - It stays night when the Storyteller reloads the page
 - Quiet sounds like breathing and typing are not transmitted; everybody can set the level with the mark on the microphone bar in "Camera & microphone", all the way to the left switches it off
-- The Storyteller can switch between day and night with a click on "Day" or "Night" in the bar at the top
-- The bar at the top counts the nights and days of a game ("Night 1", "Day 1", "Night 2" …), starting over when characters are dealt or sent
-- After choosing an edition or a custom script, "Choose & Assign" opens by itself, with at least 5 players
-- Dead characters have no night order number at their seat, unless they still act, like the Zombuul or a Ravenkeeper who died this night
 - "Grim reveal" in the menu: all tokens of the players are turned over and empty, the Storyteller reveals them one by one or all at once with their real character (also Drunk, Marionette and Alchemist) and side, and announces with an effect for everybody if good or evil has won
 - hovering a seat shows buttons to ask for a private talk and to write a message, the character is now chosen from the menu of the name
 - the reminder selection has a "More" button that shows the reminders of all characters on the script, and it is no longer empty while the grimoire is hidden
