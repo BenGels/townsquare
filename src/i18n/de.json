@@ -2,6 +2,8 @@
   "Waiting for the Storyteller to start this session…": "Warte, bis der Erzähler diese Runde startet …",
   "Night": "Nacht",
   "Day": "Tag",
+  "Night {number}": "Nacht {number}",
+  "Day {number}": "Tag {number}",
   "Language": "Sprache",
   "Microphone off": "Mikrofon aus",
   "Conversation": "Unterhaltung",

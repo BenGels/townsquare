@@ -264,6 +264,10 @@ class LiveSession {
         if (!this._isSpectator) return;
         this._store.commit("toggleNight", params);
         break;
+      case "nightCount":
+        if (!this._isSpectator) return;
+        this._store.commit("setNightCount", params);
+        break;
       case "isVoteHistoryAllowed":
         if (!this._isSpectator) return;
         this._store.commit("session/setVoteHistoryAllowed", params);
@@ -522,6 +526,7 @@ class LiveSession {
     return {
       gamestate: this._gamestate,
       isNight: grimoire.isNight,
+      nightCount: grimoire.nightCount,
       isVoteHistoryAllowed: session.isVoteHistoryAllowed,
       nomination: session.nomination,
       votingSpeed: session.votingSpeed,
@@ -645,6 +650,7 @@ class LiveSession {
         role: player.role.id || {},
       })),
       isNight: grimoire.isNight,
+      nightCount: grimoire.nightCount,
       isVoteHistoryAllowed: session.isVoteHistoryAllowed,
       votingSpeed: session.votingSpeed,
       markedPlayer: session.markedPlayer,
@@ -720,6 +726,7 @@ class LiveSession {
     store.commit("session/setReveal", !!state.isReveal);
     store.commit("players/setNightTurns", state.nightTurns || {});
     store.commit("toggleNight", !!state.isNight);
+    store.commit("setNightCount", state.nightCount);
     store.commit("session/setVoteHistoryAllowed", !!state.isVoteHistoryAllowed);
     if (state.votingSpeed) {
       store.commit("session/setVotingSpeed", state.votingSpeed);
@@ -753,6 +760,7 @@ class LiveSession {
       gamestate,
       isLightweight,
       isNight,
+      nightCount,
       isVoteHistoryAllowed,
       nomination,
       votingSpeed,
@@ -816,6 +824,7 @@ class LiveSession {
     });
     if (!isLightweight) {
       this._store.commit("toggleNight", !!isNight);
+      this._store.commit("setNightCount", nightCount);
       this._store.commit("session/setVoteHistoryAllowed", isVoteHistoryAllowed);
       // in a secret vote only the own vote is known, keep it
       const { session } = this._store.state;
@@ -1299,7 +1308,14 @@ class LiveSession {
     if (this._isSpectator) return;
     const { isNight } = this._store.state.grimoire;
     this._send("isNight", isNight);
+    this.sendNightCount();
     this.voice.command({ action: "night", isNight });
+  }
+
+  /** Tell everybody which night or day it is. ST only */
+  sendNightCount() {
+    if (this._isSpectator) return;
+    this._send("nightCount", this._store.state.grimoire.nightCount);
   }
 
   /**
@@ -1610,6 +1626,10 @@ export default (store) => {
         break;
       case "toggleNight":
         session.setIsNight();
+        break;
+      case "setNightCount":
+      case "startNightCount":
+        session.sendNightCount();
         break;
       case "setEdition":
         session.sendEdition();

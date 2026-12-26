@@ -120,6 +120,7 @@ const actions = {
       });
     } else {
       commit("session/setReveal", false, { root: true });
+      commit("setNightCount", null, { root: true });
       players = state.players.map(({ name, id, pronouns }) => ({
         ...NEWPLAYER,
         name,

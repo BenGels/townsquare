@@ -16,7 +16,7 @@ test("the ID is made from the key and does not contain it", () => {
 
 test("players can't send what only the Storyteller may send", () => {
   for (const command of [
-    "gs", "edition", "player", "isNight", "reveal", "winner", "newRound",
+    "gs", "edition", "player", "isNight", "nightCount", "reveal", "winner", "newRound",
     "nomination", "lock", "marked", "remove", "unseated", "hostGranted",
     "voiceState", "welcome", "constructor", "__proto__"
   ]) {

@@ -1,6 +1,7 @@
 import { createStore } from "vuex";
 import persistence from "./persistence.js";
 import socket from "./socket.js";
+import { t } from "../i18n/index.js";
 import account from "./modules/account.js";
 import chat from "./modules/chat.js";
 import guide from "./modules/guide.js";
@@ -106,6 +107,7 @@ export default createStore({
   state: {
     grimoire: {
       isNight: false,
+      nightCount: null, // 0 before the first night, null without a game
       isNightOrder: true,
       isPublic: true,
       isMenuOpen: false,
@@ -135,6 +137,11 @@ export default createStore({
     jinxes
   },
   getters: {
+    /** "Night 1", "Day 1", "Night 2" …, without a number before the first night */
+    phase: ({ grimoire: { isNight, nightCount: number } }) =>
+      number
+        ? t(isNight ? "Night {number}" : "Day {number}", { number })
+        : t(isNight ? "Night" : "Day"),
     /** the numbers of the night order at the seats, never by day */
     hasNightOrder: ({ grimoire }) => grimoire.isNight && grimoire.isNightOrder,
     /**
@@ -190,7 +197,21 @@ export default createStore({
     toggleMenu: toggle("isMenuOpen"),
     toggleNightOrder: toggle("isNightOrder"),
     toggleStatic: toggle("isStatic"),
-    toggleNight: toggle("isNight"),
+    toggleNight(state, val) {
+      const { grimoire, session } = state;
+      const wasNight = grimoire.isNight;
+      toggle("isNight")(state, val);
+      // players are told the number by the Storyteller
+      if (session.isSpectator || grimoire.nightCount === null) return;
+      if (grimoire.isNight && !wasNight) grimoire.nightCount++;
+    },
+    setNightCount({ grimoire }, count) {
+      grimoire.nightCount = Number.isInteger(count) && count >= 0 ? count : null;
+    },
+    /** New characters: the next night is the first, or the current one. */
+    startNightCount({ grimoire }) {
+      grimoire.nightCount = grimoire.isNight ? 1 : 0;
+    },
     toggleGrimoire: toggle("isPublic"),
     toggleImageOptIn: toggle("isImageOptIn"),
     openModal({ modals }, name) {

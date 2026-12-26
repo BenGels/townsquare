@@ -128,6 +128,7 @@ export default {
         // new characters must not show up in the reveal of the last game
         this.$store.dispatch("session/endReveal");
         this.$store.commit("players/setNightTurns");
+        this.$store.commit("startNightCount");
         // generate list of selected roles and randomize it
         const roles = Object.values(this.roleSelection)
           .map(roles =>

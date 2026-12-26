@@ -44,6 +44,7 @@ const actions = {
   sendRoles({ state, commit, dispatch }) {
     if (state.isSpectator) return;
     dispatch("endReveal");
+    commit("startNightCount", null, { root: true });
     commit("distributeRoles", true);
     setTimeout(() => commit("distributeRoles", false), 2000);
   },

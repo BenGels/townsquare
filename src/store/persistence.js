@@ -11,6 +11,11 @@ export default store => {
     } else {
       localStorage.removeItem("night");
     }
+    if (grimoire.nightCount !== null && !session.isSpectator) {
+      localStorage.setItem("nightCount", grimoire.nightCount);
+    } else {
+      localStorage.removeItem("nightCount");
+    }
   };
 
   // initialize data
@@ -71,6 +76,9 @@ export default store => {
   // the Storyteller reloaded the page while revealing the grimoire
   if (localStorage.getItem("reveal")) store.commit("session/setReveal", true);
   if (localStorage.getItem("night")) store.commit("toggleNight", true);
+  if (localStorage.getItem("nightCount")) {
+    store.commit("setNightCount", Number(localStorage.getItem("nightCount")));
+  }
   if (localStorage.nightTurns) {
     store.commit("players/setNightTurns", JSON.parse(localStorage.nightTurns));
   }
@@ -106,6 +114,8 @@ export default store => {
         updatePagetitle(state.grimoire.isPublic);
         break;
       case "toggleNight":
+      case "setNightCount":
+      case "startNightCount":
         saveNight(state);
         break;
       case "setBackground":
@@ -232,6 +242,7 @@ export default store => {
           localStorage.removeItem("session");
           // the next session doesn't start in an old night
           localStorage.removeItem("night");
+          localStorage.removeItem("nightCount");
         }
         break;
       case "session/setPlayerId":

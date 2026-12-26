@@ -25,7 +25,7 @@
       <strong>Town Square</strong>
       <template v-if="players.length">
         <span class="phase" v-if="session.isSpectator">
-          {{ $t(grimoire.isNight ? "Night" : "Day") }}
+          {{ phase }}
         </span>
         <button
           class="phase"
@@ -36,7 +36,7 @@
           "
           @click="$refs.menu.toggleNight()"
         >
-          {{ $t(grimoire.isNight ? "Night" : "Day") }}
+          {{ phase }}
         </button>
       </template>
       <Menu ref="menu"></Menu>
@@ -91,7 +91,7 @@
 </template>
 
 <script>
-import { mapState } from "vuex";
+import { mapGetters, mapState } from "vuex";
 import { version } from "../package.json";
 import TownSquare from "./components/TownSquare.vue";
 import TownInfo from "./components/TownInfo.vue";
@@ -165,6 +165,7 @@ export default {
       // pictures or placeholders next to every seat during a live session
       return !!this.session.sessionId;
     },
+    ...mapGetters(["phase"]),
     ...mapState("players", ["players"]),
   },
   created() {
