@@ -23,9 +23,7 @@
 
       <div
         class="night-order first"
-        v-if="
-          !isHidden && hasNightOrder && nightOrder.get(player).first
-        "
+        v-if="hasNightBadge('first')"
       >
         <em>{{ nightOrder.get(player).first }}.</em>
         <span v-if="turnRole.firstNightReminder">{{
@@ -34,9 +32,7 @@
       </div>
       <div
         class="night-order other"
-        v-if="
-          !isHidden && hasNightOrder && nightOrder.get(player).other
-        "
+        v-if="hasNightBadge('other')"
       >
         <em>{{ nightOrder.get(player).other }}.</em>
         <span v-if="turnRole.otherNightReminder">{{
@@ -334,6 +330,7 @@
 
 <script>
 import { iconUrl } from "../images.js";
+import { hasTurn } from "../lastTurn.js";
 import { defaultSideOf } from "../reminders.js";
 import { smallScreen } from "../smallScreen.js";
 import { remindersOnSide, sideOf, tokenSideOf } from "../reveal.js";
@@ -354,7 +351,7 @@ export default {
     },
   },
   computed: {
-    ...mapState("players", ["players"]),
+    ...mapState("players", ["players", "nightTurns"]),
     ...mapState(["grimoire", "session", "voice"]),
     ...mapGetters({
       nightOrder: "players/nightOrder",
@@ -586,6 +583,19 @@ export default {
       const reminders = [...this.player.reminders];
       reminders.splice(this.player.reminders.indexOf(reminder), 1);
       this.updatePlayer("reminders", reminders, true);
+    },
+    /**
+     * The dead have no number, unless they still have a turn or the Storyteller
+     * switched their character on in the night order.
+     * @param night "first" or "other"
+     */
+    hasNightBadge(night) {
+      if (this.isHidden || !this.hasNightOrder) return false;
+      if (!this.nightOrder.get(this.player)[night]) return false;
+      return (
+        hasTurn(this.player) ||
+        this.nightTurns[night + ":" + this.turnRole.id] === true
+      );
     },
     updatePlayer(property, value, closeMenu = false) {
       if (

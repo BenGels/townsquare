@@ -42,6 +42,7 @@
 - The Storyteller can switch between day and night with a click on "Day" or "Night" in the bar at the top
 - The bar at the top counts the nights and days of a game ("Night 1", "Day 1", "Night 2" …), starting over when characters are dealt or sent
 - After choosing an edition or a custom script, "Choose & Assign" opens by itself, with at least 5 players
+- Dead characters have no night order number at their seat, unless they still act, like the Zombuul or a Ravenkeeper who died this night
 - "Grim reveal" in the menu: all tokens of the players are turned over and empty, the Storyteller reveals them one by one or all at once with their real character (also Drunk, Marionette and Alchemist) and side, and announces with an effect for everybody if good or evil has won
 - hovering a seat shows buttons to ask for a private talk and to write a message, the character is now chosen from the menu of the name
 - the reminder selection has a "More" button that shows the reminders of all characters on the script, and it is no longer empty while the grimoire is hidden
