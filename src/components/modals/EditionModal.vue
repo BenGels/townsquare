@@ -11,7 +11,7 @@
             backgroundImage: `url(${editionUrl(edition.id)})`
           }"
           :key="edition.id"
-          @click="setEdition(edition)"
+          @click="chooseEdition(edition)"
         >
           {{ edition.name }}
         </li>
@@ -159,7 +159,7 @@
 
 <script>
 import editionJSON from "../../editions.json";
-import { mapMutations, mapState } from "vuex";
+import { mapGetters, mapMutations, mapState } from "vuex";
 import Modal from "./Modal.vue";
 import { editionUrl } from "../../images.js";
 
@@ -193,8 +193,9 @@ export default {
       }
       return this.isTeensy ? "Teensyville" : "Full";
     },
-    ...mapState(["modals", "account"]),
-    ...mapState("players", ["players"])
+    ...mapState(["modals", "account", "session"]),
+    ...mapState("players", ["players"]),
+    ...mapGetters("players", ["nonTravelers"])
   },
   watch: {
     popularType: "loadPopular"
@@ -333,6 +334,16 @@ export default {
         this.$store.commit("players/setFabled", { fabled });
       }
       this.isCustom = false;
+      this.chooseRoles();
+    },
+    chooseEdition(edition) {
+      this.setEdition(edition);
+      this.chooseRoles();
+    },
+    /** On to the characters, that dialog needs 5 players. */
+    chooseRoles() {
+      if (this.session.isSpectator || this.nonTravelers < 5) return;
+      this.$store.commit("openModal", "roles");
     },
     ...mapMutations(["toggleModal", "setEdition"])
   }
