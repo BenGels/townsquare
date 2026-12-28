@@ -40,7 +40,12 @@
         }}</span>
       </div>
 
-      <Token :role="shownRole" :side="shownSide" />
+      <Token
+        :role="shownRole"
+        :side="shownSide"
+        :class="{ fixed: isHidden }"
+        @set-role="isHidden || changeRole()"
+      />
 
       <!-- the Storyteller reveals this player to everybody -->
       <button
@@ -78,39 +83,6 @@
           "
         />
       </button>
-
-      <!-- Shown on hover: ask for a private talk, write a message, inform -->
-      <div class="talk" v-if="canCall || canChat || canInform">
-        <button
-          v-if="canCall"
-          type="button"
-          :disabled="isAsked"
-          :title="
-            isAsked
-              ? $t('{name} has been asked', { name: player.name })
-              : $t('Ask {name} for a private talk', { name: player.name })
-          "
-          @click.stop="call"
-        >
-          <font-awesome-icon icon="volume-up" />
-        </button>
-        <button
-          v-if="canChat"
-          type="button"
-          :title="$t('Write to {name}', { name: player.name })"
-          @click.stop="$store.dispatch('chat/openWith', player.id)"
-        >
-          <font-awesome-icon icon="comment" />
-        </button>
-        <button
-          v-if="canInform"
-          type="button"
-          :title="$t('Show {name} information', { name: player.name })"
-          @click.stop="$store.commit('info/open', player.id)"
-        >
-          <font-awesome-icon icon="scroll" />
-        </button>
-      </div>
 
       <!-- Overlay icons -->
       <div class="overlay">
@@ -324,7 +296,40 @@
       clickable
       :own="!!player.id && player.id === session.playerId"
       @name-click="isMenuOpen = !isMenuOpen"
-    />
+    >
+      <!-- Shown on hover: ask for a private talk, write a message, inform -->
+      <div class="talk" v-if="canCall || canChat || canInform">
+        <button
+          v-if="canCall"
+          type="button"
+          :disabled="isAsked"
+          :title="
+            isAsked
+              ? $t('{name} has been asked', { name: player.name })
+              : $t('Ask {name} for a private talk', { name: player.name })
+          "
+          @click.stop="call"
+        >
+          <font-awesome-icon icon="volume-up" />
+        </button>
+        <button
+          v-if="canChat"
+          type="button"
+          :title="$t('Write to {name}', { name: player.name })"
+          @click.stop="$store.dispatch('chat/openWith', player.id)"
+        >
+          <font-awesome-icon icon="comment" />
+        </button>
+        <button
+          v-if="canInform"
+          type="button"
+          :title="$t('Show {name} information', { name: player.name })"
+          @click.stop="$store.commit('info/open', player.id)"
+        >
+          <font-awesome-icon icon="scroll" />
+        </button>
+      </div>
+    </CameraTile>
   </li>
 </template>
 
@@ -757,7 +762,7 @@ export default {
 }
 
 /****** Private talk and messages *******/
-.player .token {
+.player .token.fixed {
   cursor: default;
 }
 .player .info-seen {
@@ -807,21 +812,20 @@ export default {
   }
 }
 
-.player .talk {
+// covers the camera, the seats around the circle ignore the mouse
+.seat-camera .talk {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 48%;
-  z-index: 3;
+  inset: 0;
   display: flex;
+  align-items: center;
   justify-content: center;
   gap: 4%;
   opacity: 0;
-  pointer-events: none;
+  pointer-events: auto;
   transition: opacity 150ms;
   button {
-    flex: 0 1 32%; // three buttons share the width
-    min-width: 0;
+    flex: none;
+    width: max(28%, 26px);
     aspect-ratio: 1;
     display: grid;
     place-content: center;
@@ -832,6 +836,7 @@ export default {
     border: 1px solid var(--line);
     border-radius: 50%;
     cursor: pointer;
+    pointer-events: none;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
     svg {
       width: 1.1em;
@@ -848,13 +853,17 @@ export default {
     }
   }
 }
-.circle .player:hover .talk,
-.circle .player:focus-within .talk {
+.seat-camera:hover .talk,
+.seat-camera:focus-within .talk {
   opacity: 1;
-  pointer-events: auto;
+  button {
+    pointer-events: auto;
+    // on phones the tap that shows the buttons must not press one of them
+    transition: pointer-events 0s 100ms allow-discrete;
+  }
 }
 // nothing to talk about during a vote
-#townsquare.vote .player .talk {
+#townsquare.vote .seat-camera .talk {
   display: none;
 }
 

@@ -8,6 +8,8 @@
       <VoiceStream v-if="stream" :stream="stream" muted />
       <span v-else>{{ label.charAt(0) }}</span>
     </div>
+    <!-- buttons on top of the picture -->
+    <slot></slot>
     <!-- name on the edge away from the middle, crossed out microphone if muted -->
     <div
       v-if="name"

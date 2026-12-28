@@ -1,5 +1,9 @@
 # Release Notes
 
+### Version 2.22.0
+- The buttons for a private talk, a message and information appear when the mouse is over the camera (or its placeholder) next to a seat, no longer on the token
+- A click on the token of a player opens the selection of the character again
+
 ### Version 2.21.0
 - Dead characters have no night order number at their seat, unless they still act, like the Zombuul or a Ravenkeeper who died this night
 
