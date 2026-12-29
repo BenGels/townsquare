@@ -297,38 +297,11 @@
       :own="!!player.id && player.id === session.playerId"
       @name-click="isMenuOpen = !isMenuOpen"
     >
-      <!-- Shown on hover: ask for a private talk, write a message, inform -->
-      <div class="talk" v-if="canCall || canChat || canInform">
-        <button
-          v-if="canCall"
-          type="button"
-          :disabled="isAsked"
-          :title="
-            isAsked
-              ? $t('{name} has been asked', { name: player.name })
-              : $t('Ask {name} for a private talk', { name: player.name })
-          "
-          @click.stop="call"
-        >
-          <font-awesome-icon icon="volume-up" />
-        </button>
-        <button
-          v-if="canChat"
-          type="button"
-          :title="$t('Write to {name}', { name: player.name })"
-          @click.stop="$store.dispatch('chat/openWith', player.id)"
-        >
-          <font-awesome-icon icon="comment" />
-        </button>
-        <button
-          v-if="canInform"
-          type="button"
-          :title="$t('Show {name} information', { name: player.name })"
-          @click.stop="$store.commit('info/open', player.id)"
-        >
-          <font-awesome-icon icon="scroll" />
-        </button>
-      </div>
+      <TalkButtons
+        v-if="talkActions.length"
+        :name="player.name"
+        :actions="talkActions"
+      />
     </CameraTile>
   </li>
 </template>
@@ -341,6 +314,7 @@ import { smallScreen } from "../smallScreen.js";
 import { remindersOnSide, sideOf, tokenSideOf } from "../reveal.js";
 import Token from "./Token.vue";
 import CameraTile from "./CameraTile.vue";
+import TalkButtons from "./TalkButtons.vue";
 import { mapGetters, mapState } from "vuex";
 
 export default {
@@ -348,6 +322,7 @@ export default {
   components: {
     Token,
     CameraTile,
+    TalkButtons,
   },
   props: {
     player: {
@@ -471,6 +446,36 @@ export default {
     canInform: function () {
       const { sessionId, isSpectator } = this.session;
       return !!sessionId && !isSpectator && !!this.player.id;
+    },
+    // ask for a private talk, write a message, inform
+    talkActions: function () {
+      const { name, id } = this.player;
+      const actions = [];
+      if (this.canCall)
+        actions.push({
+          icon: "volume-up",
+          label: this.$t(this.isAsked ? "Asked" : "Private talk"),
+          title: this.isAsked
+            ? this.$t("{name} has been asked", { name })
+            : this.$t("Ask {name} for a private talk", { name }),
+          disabled: this.isAsked,
+          run: this.call,
+        });
+      if (this.canChat)
+        actions.push({
+          icon: "comment",
+          label: this.$t("Message"),
+          title: this.$t("Write to {name}", { name }),
+          run: () => this.$store.dispatch("chat/openWith", id),
+        });
+      if (this.canInform)
+        actions.push({
+          icon: "scroll",
+          label: this.$t("Information"),
+          title: this.$t("Show {name} information", { name }),
+          run: () => this.$store.commit("info/open", id),
+        });
+      return actions;
     },
     // a secret vote (Organ Grinder): a player sees no other hands
     isSecretOther: function () {
@@ -812,56 +817,6 @@ export default {
   }
 }
 
-// covers the camera, the seats around the circle ignore the mouse
-.seat-camera .talk {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4%;
-  opacity: 0;
-  pointer-events: auto;
-  transition: opacity 150ms;
-  button {
-    flex: none;
-    width: max(28%, 26px);
-    aspect-ratio: 1;
-    display: grid;
-    place-content: center;
-    padding: 0;
-    font-size: inherit;
-    color: var(--text);
-    background: rgba(13, 22, 29, 0.85);
-    border: 1px solid var(--line);
-    border-radius: 50%;
-    cursor: pointer;
-    pointer-events: none;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
-    svg {
-      width: 1.1em;
-      height: 1.1em;
-    }
-    &:hover:not(:disabled) {
-      color: var(--on-accent);
-      background: var(--accent);
-      border-color: var(--accent);
-    }
-    &:disabled {
-      opacity: 0.55;
-      cursor: default;
-    }
-  }
-}
-.seat-camera:hover .talk,
-.seat-camera:focus-within .talk {
-  opacity: 1;
-  button {
-    pointer-events: auto;
-    // on phones the tap that shows the buttons must not press one of them
-    transition: pointer-events 0s 100ms allow-discrete;
-  }
-}
 // nothing to talk about during a vote
 #townsquare.vote .seat-camera .talk {
   display: none;

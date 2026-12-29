@@ -1,5 +1,9 @@
 # Release Notes
 
+### Version 2.22.1
+- On phones and tablets, a tap on the camera of a player or the Storyteller opens a bar at the bottom with large, labelled buttons for a private talk, a message and information
+- Writing to somebody opens the closed voice panel on phones, before that the message box stayed hidden
+
 ### Version 2.22.0
 - The buttons for a private talk, a message and information appear when the mouse is over the camera (or its placeholder) next to a seat, no longer on the token
 - A click on the token of a player opens the selection of the character again

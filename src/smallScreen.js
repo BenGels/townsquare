@@ -1,10 +1,17 @@
-// Phones and small tablets, where nothing fits next to a seat.
 import { reactive } from "vue";
 
-const query = window.matchMedia("(max-width: 900px), (max-height: 500px)");
+/** Whether a media query matches, kept up to date. */
+const watchMedia = (media) => {
+  const query = window.matchMedia(media);
+  const state = reactive({ matches: query.matches });
+  query.addEventListener("change", ({ matches }) => {
+    state.matches = matches;
+  });
+  return state;
+};
 
-export const smallScreen = reactive({ matches: query.matches });
+// Phones and small tablets, where nothing fits next to a seat.
+export const smallScreen = watchMedia("(max-width: 900px), (max-height: 500px)");
 
-query.addEventListener("change", ({ matches }) => {
-  smallScreen.matches = matches;
-});
+// Fingers can't hover and need larger buttons. Some phones claim to hover.
+export const touchScreen = watchMedia("(hover: none), (pointer: coarse)");

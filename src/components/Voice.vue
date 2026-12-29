@@ -106,7 +106,7 @@
     </div>
 
     <!-- written messages, for everybody by default -->
-    <Chat v-if="session.sessionId" v-show="isOpen" />
+    <Chat v-if="session.sessionId" v-show="isOpen" ref="chat" />
 
     <transition name="blur">
       <div class="countdown" v-if="voice.recallEnd" role="status">
@@ -177,7 +177,17 @@ export default {
       this.timer = setInterval(tick, 200);
     },
   },
+  created() {
+    // writing to somebody needs the panel, which is closed on phones, also if
+    // that conversation was the last one
+    this.unsubscribe = this.$store.subscribeAction(({ type }) => {
+      if (type !== "chat/openWith") return;
+      this.isOpen = true;
+      this.$nextTick(() => this.$refs.chat?.focus());
+    });
+  },
   beforeUnmount() {
+    this.unsubscribe();
     clearInterval(this.timer);
   },
   methods: {

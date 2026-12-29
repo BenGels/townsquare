@@ -5,7 +5,13 @@
       :label="$t('Storyteller')"
       :name="$t('Storyteller')"
       :own="!session.isSpectator"
-    />
+    >
+      <TalkButtons
+        v-if="session.isSpectator && !session.isHostVacant"
+        :name="$t('Storyteller')"
+        :actions="talkActions"
+      />
+    </CameraTile>
     <!-- The Storyteller handed over their role: anybody can take it -->
     <button
       v-if="session.isSpectator && session.isHostVacant"
@@ -16,41 +22,17 @@
     >
       <font-awesome-icon icon="book-open" /> {{ $t("Become Storyteller") }}
     </button>
-    <!-- Shown on hover: ask for a private talk, write a message -->
-    <div class="talk" v-if="session.isSpectator && !session.isHostVacant">
-      <button
-        v-if="canCall"
-        type="button"
-        :disabled="isAsked"
-        :title="
-          $t(
-            isAsked
-              ? 'The Storyteller has been asked'
-              : 'Ask the Storyteller for a private talk',
-          )
-        "
-        @click="call"
-      >
-        <font-awesome-icon icon="volume-up" />
-      </button>
-      <button
-        type="button"
-        :title="$t('Write to the Storyteller')"
-        @click="$store.dispatch('chat/openWith', 'host')"
-      >
-        <font-awesome-icon icon="comment" />
-      </button>
-    </div>
   </div>
 </template>
 
 <script>
 import { mapState } from "vuex";
 import CameraTile from "./CameraTile.vue";
+import TalkButtons from "./TalkButtons.vue";
 
 /** The Storyteller has no seat, so their camera is in the upper left corner. */
 export default {
-  components: { CameraTile },
+  components: { CameraTile, TalkButtons },
   computed: {
     ...mapState(["session", "voice"]),
     user() {
@@ -61,6 +43,30 @@ export default {
     },
     isAsked() {
       return this.canCall && this.voice.invited.includes(this.user.user);
+    },
+    // ask for a private talk, write a message
+    talkActions() {
+      const actions = [
+        {
+          icon: "comment",
+          label: this.$t("Message"),
+          title: this.$t("Write to the Storyteller"),
+          run: () => this.$store.dispatch("chat/openWith", "host"),
+        },
+      ];
+      if (this.canCall)
+        actions.unshift({
+          icon: "volume-up",
+          label: this.$t(this.isAsked ? "Asked" : "Private talk"),
+          title: this.$t(
+            this.isAsked
+              ? "The Storyteller has been asked"
+              : "Ask the Storyteller for a private talk",
+          ),
+          disabled: this.isAsked,
+          run: this.call,
+        });
+      return actions;
     },
   },
   methods: {
@@ -111,46 +117,5 @@ export default {
   50% {
     box-shadow: 0 0 14px var(--accent);
   }
-}
-.talk {
-  position: absolute;
-  top: calc(var(--camera) / 2);
-  left: 0;
-  right: 0;
-  transform: translateY(-50%);
-  display: flex;
-  justify-content: center;
-  gap: 10%;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 150ms;
-  button {
-    width: 34%;
-    max-width: 44px;
-    aspect-ratio: 1;
-    display: grid;
-    place-content: center;
-    padding: 0;
-    color: var(--text);
-    background: rgba(13, 22, 29, 0.85);
-    border: 1px solid var(--line);
-    border-radius: 50%;
-    cursor: pointer;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
-    &:hover:not(:disabled) {
-      color: var(--on-accent);
-      background: var(--accent);
-      border-color: var(--accent);
-    }
-    &:disabled {
-      opacity: 0.55;
-      cursor: default;
-    }
-  }
-}
-#storyteller:hover .talk,
-#storyteller:focus-within .talk {
-  opacity: 1;
-  pointer-events: auto;
 }
 </style>
